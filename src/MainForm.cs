@@ -838,18 +838,19 @@ namespace GlucoPC
         {
             foreach (var pr in people) { try { pr.Engine.Stop(); } catch { } }
             people.Clear();
+            if (PhoneKeys.Assign(S)) S.Save(); // MP-06: every person has their own PhoneBox key before anything is sent
             if (S.MultiEnabled)
                 foreach (var p in S.People.Where(x => x.Enabled && !string.IsNullOrEmpty(x.Source)))
                 {
                     var pr = new PersonRunner(S, p);
                     pr.Alarms.SnoozeUntil = Alarms.SnoozeUntil;
                     pr.Engine.Updated += () => SafeInvoke(UpdateAll);
-                    // a person no longer in the list (removed while a poll ran) never updates another person's PhoneBox key (D01).
-                    // This runs on the poll thread and the send check on a worker: neither reads the list the window changes. The
-                    // position is fixed for this runner's life (the list is only rebuilt whole), and a person is always stopped
+                    // MP-06: each person's own stored key, whatever happens to the others (turned off, removed, reordered). A
+                    // person no longer in the list (removed while a poll ran) sends nothing (D01): this runs on the poll thread
+                    // and the send check on a worker, neither reads the list the window changes, and a person is always stopped
                     // before leaving it, so IsLive is false from then on.
-                    int slot = people.Count;
-                    pr.Engine.NewValue += r => { if (pr.Engine.IsLive(r)) PhoneBox.PushReading(S, r, "glucosa-" + (slot + 2), pr.Name, () => pr.Engine.IsLive(r)); };
+                    string key = PhoneKeys.KeyOf(p);
+                    pr.Engine.NewValue += r => { if (pr.Engine.IsLive(r)) PhoneBox.PushReading(S, r, key, pr.Name, () => pr.Engine.IsLive(r)); };
                     pr.Engine.NewValue += r => SafeInvoke(() => { if (!people.Contains(pr) || !pr.Engine.IsLive(r)) return; if (pr.P.UseAlarms) { pr.Sync(S); pr.Alarms.Check(r); CheckVisualEnd(); } UpdateAll(); });
                     pr.Alarms.Fired += (t, r) => OnAlarm(t, r, pr);
                     people.Add(pr);

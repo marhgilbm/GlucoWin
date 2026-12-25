@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -21,7 +22,8 @@ namespace GlucoPC
         internal const int MaxQueued = 4;
         static int queued;
 
-        /// <summary>Pushes the value for a "Pushed value" widget with the key "glucosa" (or "glucosa-2", ...). stillLive: the
+        /// <summary>Pushes the value for a "Pushed value" widget with the key "glucosa" (the main person) or a person's own key
+        /// (PhoneKeys.KeyOf). stillLive: the
         /// reading still belongs to its connection and history (checked again just before sending).</summary>
         public static void PushReading(AppSettings s, Reading r, string key, string person, Func<bool> stillLive)
         {
@@ -172,6 +174,44 @@ namespace GlucoPC
                 return false;
             }
             catch (Exception ex) { Log.I("PhoneBox: " + ex.GetType().Name); return false; }
+        }
+    }
+
+    /// <summary>MP-06: each followed person's own PhoneBox widget key, kept whatever happens to the others. The main person
+    /// is always "glucosa".</summary>
+    static class PhoneKeys
+    {
+        public static string KeyOf(PersonConfig p) { return "glucosa-" + p.PhoneKey; }
+
+        /// <summary>Gives every person a key of their own. The first time (settings from before 2.10.9), the people sending
+        /// then keep the key their position gave them ("glucosa-2", "-3"...) and the others follow; from then on a new person
+        /// gets a number never used before, and a repeated or invalid key (a copied or damaged file) a fresh one. The first
+        /// holder of a repeated key keeps it. True if anything changed (to be saved).</summary>
+        public static bool Assign(AppSettings s)
+        {
+            if (s == null || s.People == null) return false;
+            bool changed = false;
+            if (!s.PhoneKeysAssigned)
+            {
+                int n = 2;
+                Func<PersonConfig, bool> sending = x => x.Enabled && !string.IsNullOrEmpty(x.Source);
+                foreach (var p in s.People.Where(sending)) p.PhoneKey = n++;
+                foreach (var p in s.People.Where(x => !sending(x))) p.PhoneKey = n++;
+                s.PhoneKeyNext = n;
+                s.PhoneKeysAssigned = true;
+                changed = true;
+            }
+            var used = new HashSet<int>();
+            int max = 1;
+            foreach (var p in s.People)
+            {
+                if (p.PhoneKey >= 2 && used.Add(p.PhoneKey)) max = Math.Max(max, p.PhoneKey);
+                else p.PhoneKey = 0;
+            }
+            if (s.PhoneKeyNext <= max) { s.PhoneKeyNext = max + 1; changed = true; }
+            foreach (var p in s.People)
+                if (p.PhoneKey == 0) { p.PhoneKey = s.PhoneKeyNext++; changed = true; }
+            return changed;
         }
     }
 }

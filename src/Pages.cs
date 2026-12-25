@@ -538,6 +538,7 @@ namespace GlucoPC
                 PersonConfig old;
                 if (committed.TryGetValue(d.Id, out old))
                 {
+                    c.PhoneKey = old.PhoneKey; // MP-06: the draft may be older than the key it was given
                     var change = SourceIdentity.Compare(old, d);
                     if (change == SourceChange.Identity && (d.Source ?? "") == "") change = SourceChange.Options;
                     if (change == SourceChange.Identity)
@@ -687,6 +688,10 @@ namespace GlucoPC
                 else { stl.Text = I18n.T("Conectando..."); stl.ForeColor = Theme.Dim; }
                 var act = p.Section(null);
                 act.Row(I18n.T("Estado"), null, stl);
+                // MP-06: the key this person's PhoneBox widget uses (given when the person is saved)
+                if (S.PhoneBoxEnabled)
+                    act.Row(I18n.T("Clave del widget de PhoneBox"), null, new Label { AutoSize = true, Font = Theme.Base, ForeColor = Theme.Dim, BackColor = Color.Transparent,
+                        Text = pc.PhoneKey >= 2 ? PhoneKeys.KeyOf(pc) : I18n.T("Se asigna al guardar") });
                 // only a LibreLinkUp or Medtrum follower account can follow several patients: a Dexcom Share account, a Nightscout
                 // site or the demo covers one person, so copying it would only make this person a copy of the main one
                 bool shareable = S.Source == "libre" || S.Source == "medtrum";

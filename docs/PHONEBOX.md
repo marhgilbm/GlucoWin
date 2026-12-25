@@ -134,11 +134,11 @@ If you follow several people (GlucoWin's **People** page), each one is sent with
 | Person | Widget key |
 |---|---|
 | Main person | `glucosa` |
-| Second person | `glucosa-2` |
-| Third person | `glucosa-3` |
-| … | … |
+| Each other person | `glucosa-2`, `glucosa-3`, … shown on the **People** page as **PhoneBox widget key** (with **Send glucose and alarms to PhoneBox** turned on) |
 
 Add one **Pushed value** widget per person with their key. Everyone's alarms reach the **Notifications** widget with the person's name.
+
+Each person **keeps their key** if you turn someone off, remove someone, change the order or rename them, so a widget never starts showing someone else. A new person gets a new number; the number of someone you removed is never given to anyone else. That's why the keys may not run in order (for example `glucosa-2` and `glucosa-5`).
 
 ## Troubleshooting
 

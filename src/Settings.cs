@@ -29,6 +29,8 @@ namespace GlucoPC
         public bool Enabled { get; set; }
         /// <summary>Use the alarms for this person too.</summary>
         public bool UseAlarms { get; set; }
+        /// <summary>MP-06: this person's PhoneBox widget number ("glucosa-" + PhoneKey), kept whatever happens to the others.</summary>
+        public int PhoneKey { get; set; }
 
         public string Source { get; set; }
         public string LibreUserEnc { get; set; }
@@ -336,6 +338,10 @@ namespace GlucoPC
         public string DashPerson { get; set; }
         /// <summary>Whose mini chart the overlay shows: "" the main person, else a person's id (chosen by clicking a name).</summary>
         public string OvChartPerson { get; set; }
+        /// <summary>MP-06: the next PhoneBox widget number to give a new person (numbers are never reused), and whether the
+        /// people set up before 2.10.9 were given the numbers their position gave them.</summary>
+        public int PhoneKeyNext { get; set; }
+        public bool PhoneKeysAssigned { get; set; }
         /// <summary>Name shown for the main person (the one in "Data source") when several people are followed.</summary>
         public string MainName { get; set; }
         /// <summary>Show the other people in the overlay.</summary>
@@ -430,6 +436,7 @@ namespace GlucoPC
             if (MainName == null) MainName = "";
             if (DashPerson == null || DashPerson != "" && !Safe.IsPersonId(DashPerson)) DashPerson = "";
             if (OvChartPerson == null || OvChartPerson != "" && !Safe.IsPersonId(OvChartPerson)) OvChartPerson = "";
+            PhoneKeys.Assign(this);
             Alarms.RemoveAll(a => a == null || !AlarmTypes.All.Contains(a.Type));
             foreach (var t in AlarmTypes.All)
                 if (!Alarms.Any(a => a.Type == t)) Alarms.Add(AlarmTypes.Default(t));

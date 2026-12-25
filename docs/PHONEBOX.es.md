@@ -134,11 +134,11 @@ Si sigues a varias personas (página **Personas** de GlucoWin), cada una se env�
 | Persona | Key del widget |
 |---|---|
 | Persona principal | `glucosa` |
-| Segunda persona | `glucosa-2` |
-| Tercera persona | `glucosa-3` |
-| … | … |
+| Cada una de las demás | `glucosa-2`, `glucosa-3`, … aparece en la página **Personas** como **Clave del widget de PhoneBox** (con **Enviar la glucosa y las alarmas a PhoneBox** activado) |
 
 Añade un widget **Pushed value** por persona con su key. Las alarmas de todas llegan al widget **Notifications** con el nombre de la persona.
+
+Cada persona **conserva su clave** aunque desactives o quites a alguien, cambies el orden o le cambies el nombre, así que un widget nunca empieza a mostrar a otra persona. Una persona nueva recibe un número nuevo; el número de alguien que quitaste no se da a nadie más. Por eso las claves pueden no ir seguidas (por ejemplo `glucosa-2` y `glucosa-5`).
 
 ## Problemas frecuentes
 

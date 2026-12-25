@@ -848,3 +848,5 @@
 875|Questa finestra appare perché l'overlay non mostra questa persona e questo allarme viene mostrato solo come animazione.
 876|{0} e {1} seguono lo stesso paziente (o nessuno scelto) con lo stesso account {2}. Fai clic su \"Cerca\" e scegli il paziente di {0}: ogni persona ha bisogno del proprio.
 877|{0} e {1} usano la stessa connessione {2}, quindi mostrerebbero gli stessi valori. Cambia o rimuovi la connessione di {0}.
+878|Chiave del widget PhoneBox
+879|Assegnata al salvataggio

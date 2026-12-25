@@ -272,7 +272,8 @@ namespace GlucoPC.Tests
             var keys = File.ReadAllLines(@"lang\keys.txt");
             foreach (var es in new[] { "También: {0}", "Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.",
                 "{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \\\"Buscar\\\" y elige el paciente de {0}: cada persona necesita el suyo.",
-                "{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}." })
+                "{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}.",
+                "Clave del widget de PhoneBox", "Se asigna al guardar" })
             {
                 var k = keys.FirstOrDefault(l => l.EndsWith("|" + es));
                 Ok(k != null, "key exists: " + es.Substring(0, 12));
@@ -348,6 +349,70 @@ namespace GlucoPC.Tests
             Ok(pg.Contains("static string DuplicateOf("), "one rule for both pages");
             string src = File.ReadAllText(@"src\Sources.cs");
             Ok(src.Contains("if (bound != \"\") return patients != null && patients.ContainsKey(bound) ? bound : null;"), "a bound patient is still never replaced by another");
+        }
+
+
+        static PersonConfig MpP(string name, bool on) { return new PersonConfig { Id = Guid.NewGuid().ToString("N"), Name = name, Enabled = on, Source = "demo" }; }
+
+        /// <summary>MP-06: each person keeps their own PhoneBox widget key whatever happens to the others: existing setups keep
+        /// the keys their position gave them (migrated once), new people get a number never used before, and the main person
+        /// keeps "glucosa".</summary>
+        static void Test_MP06_PhoneBoxKeysStayWithTheirPerson()
+        {
+            var s = new AppSettings { SaveHook = () => { } };
+            s.EnsureDefaults();
+            var a = MpP("Ana", true); var b = MpP("Ben", false); var c = MpP("Cara", true);
+            s.People = new List<PersonConfig> { a, b, c };
+            s.PhoneKeysAssigned = false; s.PhoneKeyNext = 0;
+            Ok(PhoneKeys.Assign(s), "an existing setup is migrated once");
+            Eq(PhoneKeys.KeyOf(a), "glucosa-2", "migration keeps the key the first active person had");
+            Eq(PhoneKeys.KeyOf(c), "glucosa-3", "migration keeps the key the second active person had (the turned-off one is skipped)");
+            Eq(PhoneKeys.KeyOf(b), "glucosa-4", "a turned-off person gets the next number");
+            Ok(!PhoneKeys.Assign(s), "nothing changes the second time");
+
+            a.Enabled = false;                       // disable
+            s.People.Reverse();                      // reorder
+            c.Name = "Carla";                        // rename
+            Ok(!PhoneKeys.Assign(s), "turning off, reordering and renaming keep every key");
+            Eq(PhoneKeys.KeyOf(c), "glucosa-3", "Carla keeps her key when Ana is turned off and the list is reordered");
+
+            s.People.Remove(c);                      // delete
+            var d = MpP("Dan", true);
+            s.People.Add(d);
+            Ok(PhoneKeys.Assign(s), "a new person is given a key");
+            Eq(PhoneKeys.KeyOf(d), "glucosa-5", "a deleted person's key is never given to someone else");
+
+            // restart: what was saved comes back the same
+            var back = Json.De<AppSettings>(Json.Ser(s)); back.SaveHook = () => { }; back.EnsureDefaults();
+            Eq(PhoneKeys.KeyOf(back.People.First(x => x.Id == d.Id)), "glucosa-5", "keys survive a restart");
+            Eq(PhoneKeys.KeyOf(back.People.First(x => x.Id == b.Id)), "glucosa-4", "a turned-off person's key survives a restart");
+
+            // a copied or damaged settings file: a repeated or invalid key gets a fresh number
+            d.PhoneKey = 4; a.PhoneKey = -7;
+            PhoneKeys.Assign(s);
+            Ok(s.People.Select(x => x.PhoneKey).Distinct().Count() == s.People.Count && s.People.All(x => x.PhoneKey >= 2), "repeated or invalid keys are repaired");
+            Eq(PhoneKeys.KeyOf(b), "glucosa-4", "the first holder of a repeated key keeps it");
+
+            // what is actually sent: the person's own key, nothing once they are stopped
+            var sent = new List<string>();
+            var ps = new AppSettings { SaveHook = () => { } }; ps.EnsureDefaults(); ps.PhoneBoxEnabled = true;
+            try
+            {
+                PhoneBox.SendHook = (p, j) => { lock (sent) sent.Add(p); };
+                var r = MpR(120);
+                PhoneBox.PushReading(ps, r, PhoneKeys.KeyOf(b), "Ben", () => true);
+                PhoneBox.PushReading(ps, r, PhoneKeys.KeyOf(d), "Dan", () => false);
+                for (int i = 0; i < 100 && (PhoneBox.Queued > 0); i++) System.Threading.Thread.Sleep(20);
+                lock (sent) Ok(sent.Count == 1 && sent[0] == "/api/push/glucosa-4", "a live person's value goes to their own key; a stopped one sends nothing");
+            }
+            finally { PhoneBox.SendHook = null; }
+
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(!mf.Contains("\"glucosa-\" + (slot + 2)"), "the key no longer depends on the person's position");
+            Ok(mf.Contains("string key = PhoneKeys.KeyOf(p);"), "each runner sends with its person's stored key");
+            Ok(mf.Contains("PhoneBox.PushReading(S, r, \"glucosa\", "), "the main person keeps 'glucosa'");
+            string pg = File.ReadAllText(@"src\Pages.cs");
+            Ok(pg.Contains("c.PhoneKey = old.PhoneKey;"), "saving People keeps each person's key (drafts may be older than the key)");
         }
 
     }
