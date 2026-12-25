@@ -851,3 +851,4 @@
 878|PhoneBox-widgetsleutel
 879|Wordt toegewezen bij opslaan
 880|Tot je dit oplost, tonen beide dezelfde waarden. Wijzig het bij Personen of Gegevensbron.
+881|Kies de patiënt van deze persoon bij Personen (Zoeken): het account is van de hoofdpersoon gekopieerd.

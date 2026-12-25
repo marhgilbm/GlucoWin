@@ -851,3 +851,4 @@
 878|Klucz widżetu PhoneBox
 879|Nadawany przy zapisie
 880|Dopóki tego nie poprawisz, obie osoby pokazują te same odczyty. Zmień to w Osoby lub Źródło danych.
+881|Wybierz pacjenta tej osoby w sekcji Osoby (Szukaj): jej konto skopiowano od osoby głównej.

@@ -80,7 +80,13 @@ namespace GlucoPC
             DexUserEnc = ""; DexPassEnc = ""; DexServer = "eu";
             MedUserEnc = ""; MedPassEnc = ""; MedTld = "eu"; MedPatientId = ""; MedBoundEnc = ""; MedUnit = "";
             NsUrl = ""; NsSecretEnc = ""; NsTokenEnc = ""; NsIobCob = true; NsTrustAll = false;
+            CopyNeedsPatient = "";
         }
+
+        /// <summary>MP-05 follow-up: this connection's account was copied from the main person: until a patient is chosen
+        /// explicitly for this very account and server (the value: SourceIdentity.Account), it fetches, binds, stores and
+        /// alarms nothing. Kept through saves, drafts and restarts; "" = no such requirement.</summary>
+        public string CopyNeedsPatient { get; set; }
 
         public static string NewId() { return Guid.NewGuid().ToString("N").Substring(0, 10); }
 
@@ -202,6 +208,9 @@ namespace GlucoPC
         /// <summary>The unit Medtrum sends this connection's values in, as the user confirmed against their Medtrum app:
         /// "mmol", "mgdl", "" (set up before the check: read as mmol/L) or "pending" (not confirmed: no readings). Medtrum documents none (GW-CALC-06).</summary>
         public string MedUnit { get; set; }
+        /// <summary>MP-05 follow-up: a person's copied account still needs a patient chosen (PersonConfig.CopyNeedsPatient).
+        /// Always "" for the main person.</summary>
+        public string CopyNeedsPatient { get; set; }
         /// <summary>The one-time question for Medtrum connections set up before the unit check (GW-CALC-06) has been asked.</summary>
         public bool MedLegacyAsked { get; set; }
         public string NsUrl { get; set; }

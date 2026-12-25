@@ -853,3 +853,4 @@
 878|Key ng PhoneBox widget
 879|Ibibigay kapag na-save
 880|Hangga't hindi mo ito naaayos, pareho ang ipinapakitang reading ng dalawa. Palitan ito sa Mga tao o sa Pinagkukunan ng data.
+881|Piliin ang pasyente ng taong ito sa Mga tao (Hanapin): kinopya ang account niya mula sa pangunahing tao.

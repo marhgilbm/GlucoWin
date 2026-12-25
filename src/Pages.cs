@@ -363,6 +363,9 @@ namespace GlucoPC
             b = new FlatBtn(I18n.T("Buscar"), false, "", delegate
             {
                 b.Enabled = false; b.Invalidate();
+                // MP-05 follow-up: results for an account or server changed while searching are not offered
+                Func<string> acct = () => { var x = new PersonConfig(); x.CopyFrom(settingsFor != null ? settingsFor() : S); return SourceIdentity.Account(x); };
+                string searched = acct();
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     var ss = settingsFor != null ? settingsFor() : S;
@@ -375,6 +378,7 @@ namespace GlucoPC
                         m.BeginInvoke(new Action(() =>
                         {
                             b.Enabled = true; b.Invalidate();
+                            if (acct() != searched) return;
                             if (res == null || res.Count == 0) { MessageBox.Show(m, err == "" ? "No se encontraron pacientes." : err, "GlucoWin"); return; }
                             string cur = get();
                             c.Items.Clear();
@@ -576,6 +580,8 @@ namespace GlucoPC
                     c.LibreBoundEnc = change == SourceChange.Identity ? "" : old.LibreBoundEnc;
                     c.MedBoundEnc = change == SourceChange.Identity ? "" : old.MedBoundEnc;
                 }
+                // MP-05 follow-up: a copy whose account or server was replaced by another setup no longer waits for a choice
+                if (!string.IsNullOrEmpty(c.CopyNeedsPatient) && !SourceIdentity.NeedsPatient(c)) c.CopyNeedsPatient = "";
                 plan.Add(c);
             }
             // MP-02 follow-up: only the people this save changes, turns off or removes are stopped; the others keep running
@@ -661,7 +667,7 @@ namespace GlucoPC
                 lg.Row(I18n.T("Email"), null, Inp(pc.LibreUser, false, v => { pc.LibreUser = v.Trim(); pc.LibreStateEnc = ""; dirty(); }));
                 lg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(pc.LibrePassEnc), true, v => { pc.LibrePassEnc = Crypto.Protect(v); pc.LibreStateEnc = ""; dirty(); }));
                 lg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("io", I18n.T("Global (libreview.io)")), new UiItem("ru", I18n.T("Rusia (libreview.ru)")) }, pc.LibreTld, v => { pc.LibreTld = v; pc.LibreStateEnc = ""; dirty(); }));
-                lg.Row(I18n.T("Paciente"), I18n.T("Si sigues a varias personas, elige a quién mostrar."), PatientPicker("libre", () => pc.LibrePatientId, v => pc.LibrePatientId = v, temp, dirty));
+                lg.Row(I18n.T("Paciente"), I18n.T("Si sigues a varias personas, elige a quién mostrar."), PatientPicker("libre", () => pc.LibrePatientId, v => SourceIdentity.ChoosePatient(pc, false, v), temp, dirty));
                 fields["libre"] = lg;
 
                 var dg = p.Section(null);
@@ -674,7 +680,7 @@ namespace GlucoPC
                 mg.Row(I18n.T("Usuario"), null, Inp(pc.MedUser, false, v => { pc.MedUser = v.Trim(); dirty(); }));
                 mg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(pc.MedPassEnc), true, v => { pc.MedPassEnc = Crypto.Protect(v); dirty(); }));
                 mg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europa (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, pc.MedTld, v => { pc.MedTld = v; dirty(); }));
-                mg.Row(I18n.T("Paciente"), null, PatientPicker("medtrum", () => pc.MedPatientId, v => pc.MedPatientId = v, temp, dirty));
+                mg.Row(I18n.T("Paciente"), null, PatientPicker("medtrum", () => pc.MedPatientId, v => SourceIdentity.ChoosePatient(pc, true, v), temp, dirty));
                 mg.Row(I18n.T("Unidad de los valores de Medtrum"), I18n.T("Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno."),
                     MedUnitRow(() => pc, temp, dirty));
                 fields["medtrum"] = mg;
@@ -708,7 +714,7 @@ namespace GlucoPC
                 var btns = new List<Control>();
                 if (shareable) btns.Add(new FlatBtn(I18n.T("Usar la cuenta de la persona principal"), false, "", delegate
                 {
-                    pc.CopyFrom(S); pc.LibrePatientId = ""; pc.MedPatientId = ""; if (S.Source == "medtrum") pc.MedUnit = MedtrumSource.Pending; med.ChosenFor.Remove(pc); med.AskedFor.Remove(pc); med.Edited(); peopleDirty = true;
+                    SourceIdentity.CopyMainAccount(pc, S); med.ChosenFor.Remove(pc); med.AskedFor.Remove(pc); med.Edited(); peopleDirty = true;
                     string svc = S.Source == "libre" ? "LibreLinkUp" : "Medtrum";
                     m.RebuildPages();
                     MessageBox.Show(m, I18n.T("Se copió tu cuenta de {0} a {1}. Pulsa \"Buscar\", elige el paciente y luego \"Guardar y conectar\".", svc, title),

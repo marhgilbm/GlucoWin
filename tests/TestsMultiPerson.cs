@@ -274,7 +274,8 @@ namespace GlucoPC.Tests
                 "{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \\\"Buscar\\\" y elige el paciente de {0}: cada persona necesita el suyo.",
                 "{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}.",
                 "Clave del widget de PhoneBox", "Se asigna al guardar",
-                "Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos." })
+                "Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos.",
+                "Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal." })
             {
                 var k = keys.FirstOrDefault(l => l.EndsWith("|" + es));
                 Ok(k != null, "key exists: " + es.Substring(0, 12));
@@ -316,7 +317,9 @@ namespace GlucoPC.Tests
             Ok(MedtrumSource.NeedsConfirm(true, k, k, ""), "choosing 'not checked' for a new connection doesn't skip the check");
 
             string pg = File.ReadAllText(@"src\Pages.cs").Replace("\r\n", "\n");
-            Ok(pg.Contains("pc.CopyFrom(S); pc.LibrePatientId = \"\"; pc.MedPatientId = \"\"; if (S.Source == \"medtrum\") pc.MedUnit = MedtrumSource.Pending;"),
+            var cm = new PersonConfig(); var ms = new AppSettings(); ms.EnsureDefaults(); ms.Source = "medtrum"; ms.MedUnit = "mgdl"; ms.MedPatientId = "x";
+            SourceIdentity.CopyMainAccount(cm, ms);
+            Ok(pg.Contains("SourceIdentity.CopyMainAccount(pc, S);") && cm.MedUnit == MedtrumSource.Pending && cm.MedPatientId == "",
                 "copying a Medtrum account copies it as not confirmed");
             Ok(!pg.Contains("if (!d.Enabled || (d.Source ?? \"\") != \"medtrum\""), "a turned-off Medtrum connection is not skipped by the check");
             string mc = File.ReadAllText(@"src\MedConfirm.cs").Replace("\r\n", "\n");
@@ -1058,6 +1061,164 @@ namespace GlucoPC.Tests
             var g = new Mp4Save(); var c = Mp4D("mp4l", "p1", "mmol"); var dd = Mp4D("mp4m", "p2", "mmol"); g.Drafts.Add(c); g.Drafts.Add(dd);
             g.Save(); g.Calls[0]("mgdl"); g.Calls[1](null);
             Ok(g.Commits == 1 && c.MedUnit == "mgdl" && dd.MedUnit == MedtrumSource.Pending, "MP04-M: one confirmed, one declined: one commit, the second not confirmed");
+        }
+
+
+        // ------------------------------------------------------------------ follow-up handoff: MP-05 (copied accounts)
+
+        /// <summary>A pretend LibreLinkUp or Medtrum account: the production ResolvePatient decides which patient is fetched,
+        /// exactly as the real providers call it.</summary>
+        sealed class Mp5Src : Source
+        {
+            public bool Med; public Dictionary<string, string> Patients = new Dictionary<string, string>(); public int Calls;
+            public override string Name { get { return Med ? "medtrum" : "libre"; } }
+            public override Dictionary<string, string> GetPatients(AppSettings s) { return Patients; }
+            public override Reading Fetch(AppSettings s, DataStore st)
+            {
+                Calls++;
+                string pid = Med ? ResolvePatient(s.MedPatientId, s.MedBoundEnc, Patients, b => { s.MedBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient))
+                                 : ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, Patients, b => { s.LibreBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient));
+                if (pid == null) { LastError = "no patient"; return null; }
+                return new Reading { Time = Gl.Now() - 60000, Mgdl = 120, Rate = 0, Source = Name };
+            }
+        }
+
+        static AppSettings Mp5Main(bool med)
+        {
+            var s = new AppSettings(); s.EnsureDefaults(); s.SaveHook = () => { };
+            s.MultiEnabled = true; s.MainHistoryId = "mp5main";
+            if (med) { s.Source = "medtrum"; s.MedUserEnc = Crypto.Protect("parent@example.test"); s.MedTld = "eu"; s.MedPatientId = "kid1"; s.MedUnit = "mgdl"; }
+            else { s.Source = "libre"; s.LibreUserEnc = Crypto.Protect("parent@example.test"); s.LibreTld = "eu"; s.LibrePatientId = "kid1"; }
+            return s;
+        }
+
+        /// <summary>Polls a person's real runner twice (a first poll may only bind) with the pretend account.</summary>
+        static int Mp5Poll(AppSettings main, PersonConfig p, Mp5Src src, out PersonRunner pr, out int news)
+        {
+            H6Gone(p.Id);
+            pr = new PersonRunner(main, p);
+            pr.Engine.SourceFactory = () => src;
+            int n = 0; pr.Engine.NewValue += r => n++;
+            pr.Engine.Poll(); pr.Engine.Poll();
+            news = n;
+            return pr.Engine.Store.CountBefore(long.MaxValue);
+        }
+
+        /// <summary>MP-05 follow-up. Would fail if a copied LibreLinkUp or Medtrum account, before a patient was chosen
+        /// explicitly, ever fetched, bound a sole patient, stored or showed a reading, even after being saved turned off,
+        /// reloaded, the main person's account changed and the copy turned on; or if a search or the preselected first
+        /// item counted as a choice.</summary>
+        static void Test_MP05_CopiedAccountRequiresExplicitChoice()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (bool med in new[] { false, true })
+                    foreach (int n in new[] { 0, 1, 3 })
+                        foreach (bool mainChanged in new[] { false, true })
+                        {
+                            string w = "MP05-C " + (med ? "medtrum" : "libre") + "/" + n + " patients" + (mainChanged ? "/main changed" : "") + ": ";
+                            var main = Mp5Main(med);
+                            var pc = new PersonConfig { Id = "mp5kid", Name = "Kid", Enabled = false };
+                            SourceIdentity.CopyMainAccount(pc, main);
+                            Ok(SourceIdentity.NeedsPatient(pc) && (med ? pc.MedPatientId : pc.LibrePatientId) == "", w + "the copy waits for a patient");
+                            // saved turned off, GlucoWin restarted (settings read from their text again)
+                            main.People = new List<PersonConfig> { pc };
+                            bool resave;
+                            var back = AppSettings.FromText(Json.Ser(main), out resave);
+                            var again = back.People[0];
+                            Ok(SourceIdentity.NeedsPatient(again), w + "still waiting after saving turned off and a restart");
+                            var draft = SourceIdentity.Clone(again);
+                            Ok(SourceIdentity.NeedsPatient(draft), w + "and in a draft copy");
+                            if (mainChanged) { if (med) main.MedUserEnc = Crypto.Protect("other@example.test"); else main.LibreUserEnc = Crypto.Protect("other@example.test"); }
+                            // a search shows the list; leaving it on the first item (automatic) is no choice
+                            SourceIdentity.ChoosePatient(draft, med, "");
+                            Ok(SourceIdentity.NeedsPatient(draft), w + "the preselected automatic item is not a choice");
+                            draft.Enabled = true;
+                            var src = new Mp5Src { Med = med };
+                            for (int i = 0; i < n; i++) src.Patients["kid" + (i + 1)] = "Kid " + (i + 1);
+                            PersonRunner pr; int news;
+                            int rows = Mp5Poll(main, draft, src, out pr, out news);
+                            Ok(rows == 0 && news == 0 && src.Calls == 0, w + "turned on: nothing fetched, stored or shown (" + src.Calls + " fetches)");
+                            Ok(string.IsNullOrEmpty(med ? pr.Ps.MedBoundEnc : pr.Ps.LibreBoundEnc), w + "no patient bound");
+                            Ok(pr.Engine.LastError.Length > 0, w + "it says why (" + pr.Engine.LastError + ")");
+                            pr.Engine.Stop();
+                            // even if the provider were asked, it would not bind the sole patient
+                            var t = new AppSettings(); draft.ApplyTo(t); t.SaveHook = () => { };
+                            Ok(src.Fetch(t, new DataStore()) == null && string.IsNullOrEmpty(med ? t.MedBoundEnc : t.LibreBoundEnc), w + "the provider itself never binds a sole patient for it");
+                        }
+            }
+            finally { H6Reset(); H6Gone("mp5kid", "mp5main"); }
+        }
+
+        /// <summary>MP-05 follow-up. Would fail if an explicit choice for the copied account didn't let it work, if a choice
+        /// made after the account was changed to another one met the old requirement, if a replaced setup still waited, or
+        /// if a chosen patient that disappeared were replaced by another.</summary>
+        static void Test_MP05_ExplicitChoiceAndDisappearingPatient()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (bool med in new[] { false, true })
+                {
+                    string w = "MP05-E " + (med ? "medtrum" : "libre") + ": ";
+                    var main = Mp5Main(med);
+                    var pc = new PersonConfig { Id = "mp5kid", Name = "Kid" };
+                    SourceIdentity.CopyMainAccount(pc, main);
+                    if (med) pc.MedUnit = "mgdl";
+                    SourceIdentity.ChoosePatient(pc, med, "kid2");
+                    Ok(!SourceIdentity.NeedsPatient(pc) && pc.CopyNeedsPatient == "", w + "an explicit patient for this account meets the requirement");
+                    var src = new Mp5Src { Med = med }; src.Patients["kid1"] = "Kid 1"; src.Patients["kid2"] = "Kid 2";
+                    PersonRunner pr; int news;
+                    Ok(Mp5Poll(main, pc, src, out pr, out news) == 1 && news == 1, w + "then the chosen patient's readings come in");
+                    pr.Engine.Stop();
+                    src.Patients.Remove("kid2");
+                    int before = src.Calls;
+                    Ok(Mp5Poll(main, pc, src, out pr, out news) == 0 && news == 0 && src.Calls > before, w + "the chosen patient gone: no reading of anyone else");
+                    pr.Engine.Stop();
+
+                    // a choice made after the account was changed to another one is about that other account
+                    var c2 = new PersonConfig { Id = "mp5kid2", Name = "Kid2" };
+                    SourceIdentity.CopyMainAccount(c2, main);
+                    if (med) c2.MedUserEnc = Crypto.Protect("else@example.test"); else c2.LibreUserEnc = Crypto.Protect("else@example.test");
+                    Ok(!SourceIdentity.NeedsPatient(c2), w + "a copy changed to another account is a new setup (no longer a copy waiting)");
+                    var c3 = new PersonConfig { Id = "mp5kid3", Name = "Kid3" };
+                    SourceIdentity.CopyMainAccount(c3, main);
+                    string req = c3.CopyNeedsPatient;
+                    if (med) c3.MedTld = "com"; else c3.LibreTld = "us";
+                    SourceIdentity.ChoosePatient(c3, med, "kid1");
+                    Ok(c3.CopyNeedsPatient == req, w + "a choice for another server leaves the copy's requirement as it was");
+                }
+                string pg = File.ReadAllText(@"src\Pages.cs");
+                Ok(pg.Contains("SourceIdentity.CopyMainAccount(pc, S);") && pg.Contains("v => SourceIdentity.ChoosePatient(pc, false, v)") && pg.Contains("v => SourceIdentity.ChoosePatient(pc, true, v)"),
+                    "MP05-E: the People page copies and chooses through these functions");
+                Ok(pg.Contains("if (acct() != searched) return;"), "MP05-E: search results for an account changed meanwhile are not offered");
+                Ok(pg.Contains("if (!string.IsNullOrEmpty(c.CopyNeedsPatient) && !SourceIdentity.NeedsPatient(c)) c.CopyNeedsPatient = \"\";"), "MP05-E: a replaced setup is saved without the requirement");
+            }
+            finally { H6Reset(); H6Gone("mp5kid", "mp5kid2", "mp5kid3", "mp5main"); }
+        }
+
+        /// <summary>MP-05 follow-up. Would fail if an ordinary new setup (not a copy) with one patient stopped binding it, or
+        /// if existing duplicates were no longer found for the warn-once message.</summary>
+        static void Test_MP05_OrdinarySetupAndLegacyDuplicates()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                var main = Mp5Main(false);
+                var pc = new PersonConfig { Id = "mp5own", Name = "Own", Source = "libre", LibreUserEnc = Crypto.Protect("own@example.test"), LibreTld = "eu" };
+                var src = new Mp5Src(); src.Patients["only"] = "Only";
+                PersonRunner pr; int news;
+                Ok(Mp5Poll(main, pc, src, out pr, out news) == 1 && news == 1 && !string.IsNullOrEmpty(pr.Ps.LibreBoundEnc), "MP05-O: an ordinary setup still binds its only patient and reads");
+                pr.Engine.Stop();
+                var s = Mp5Main(false);
+                var a = new PersonConfig { Id = "mp5d1", Name = "A", Source = "libre", LibreUserEnc = Crypto.Protect("x@example.test"), LibreTld = "eu", LibrePatientId = "p" };
+                var b = SourceIdentity.Clone(a); b.Id = "mp5d2"; b.Name = "B";
+                s.People = new List<PersonConfig> { a, b };
+                string sig;
+                Ok(Pages.FindDuplicate(s, out sig) != null, "MP05-O: two people already following the same patient are still found (warned once)");
+            }
+            finally { H6Reset(); H6Gone("mp5own", "mp5main"); }
         }
 
     }

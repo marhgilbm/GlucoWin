@@ -851,3 +851,4 @@
 878|Clé du widget PhoneBox
 879|Attribuée à l'enregistrement
 880|Tant que ce n'est pas corrigé, les deux affichent les mêmes valeurs. Modifiez-le dans Personnes ou Source de données.
+881|Choisissez le patient de cette personne dans Personnes (Rechercher) : son compte a été copié de la personne principale.

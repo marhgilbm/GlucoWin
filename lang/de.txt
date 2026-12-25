@@ -851,3 +851,4 @@
 878|PhoneBox-Widget-Schlüssel
 879|Wird beim Speichern vergeben
 880|Bis du das korrigierst, zeigen beide dieselben Werte. Ändere es unter Personen oder Datenquelle.
+881|Wähle den Patienten dieser Person unter Personen (Suchen): Ihr Konto wurde von der Hauptperson kopiert.

@@ -851,3 +851,4 @@
 878|Chave do widget do PhoneBox
 879|Atribuída ao salvar
 880|Até corrigir, os dois mostram as mesmas leituras. Altere em Pessoas ou em Fonte de dados.
+881|Escolha o paciente desta pessoa em Pessoas (Buscar): a conta foi copiada da pessoa principal.

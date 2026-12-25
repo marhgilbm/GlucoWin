@@ -853,3 +853,4 @@
 878|PhoneBox widget key
 879|Given when saved
 880|Until you fix it, both show the same readings. Change it in People or Data source.
+881|Choose this person's patient in People (Search): their account was copied from the main person.

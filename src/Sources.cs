@@ -67,8 +67,9 @@ namespace GlucoPC
         /// (protected in boundEnc), and never another one in its place, even if it is now the account's only patient; if none
         /// is bound yet, the account's only patient is bound (setBound) and null is returned for this poll, so no reading is
         /// taken in before the binding is saved. Returns null when there is no patient to fetch.</summary>
-        internal string ResolvePatient(string chosen, string boundEnc, Dictionary<string, string> patients, Action<string> setBound)
+        internal string ResolvePatient(string chosen, string boundEnc, Dictionary<string, string> patients, Action<string> setBound, bool copyWaits = false)
         {
+            if (copyWaits) return null; // MP-05 follow-up: a copied account waits for an explicit choice, never binds by itself
             if (!string.IsNullOrEmpty(chosen)) return PickPatient(chosen, patients);
             string bound = string.IsNullOrEmpty(boundEnc) ? "" : (Crypto.Unprotect(boundEnc) ?? "");
             if (bound != "") return patients != null && patients.ContainsKey(bound) ? bound : null;
@@ -372,7 +373,7 @@ namespace GlucoPC
                         patients = p; patientsTime = Gl.Now();
                         if (p.Count == 0) return null;
                     }
-                    string pid = ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, patients, b => { s.LibreBoundEnc = b; s.Save(); });
+                    string pid = ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, patients, b => { s.LibreBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient));
                     if (BoundNow) return null; // the binding is saved before any reading is taken in (GW-20)
                     if (pid == null) { LastError = NoPatient(s.LibrePatientId, s.LibreBoundEnc); return null; }
                     if (!PatientIdOk(pid)) { LastError = I18n.T("LibreLinkUp: respuesta sin datos."); return null; }
@@ -779,7 +780,7 @@ namespace GlucoPC
                         patients = p;
                         if (p.Count == 0) return null;
                     }
-                    string pid = ResolvePatient(s.MedPatientId, s.MedBoundEnc, patients, b => { s.MedBoundEnc = b; s.Save(); });
+                    string pid = ResolvePatient(s.MedPatientId, s.MedBoundEnc, patients, b => { s.MedBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient));
                     if (BoundNow) return null; // the binding is saved before any reading is taken in (GW-20)
                     if (pid == null) { LastError = NoPatient(s.MedPatientId, s.MedBoundEnc); return null; }
 

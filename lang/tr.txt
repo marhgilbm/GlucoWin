@@ -851,3 +851,4 @@
 878|PhoneBox widget anahtarı
 879|Kaydedince atanır
 880|Siz düzeltene kadar ikisi de aynı değerleri gösterir. Bunu Kişiler veya Veri kaynağı bölümünde değiştirin.
+881|Bu kişinin hastasını Kişiler (Ara) bölümünde seçin: hesabı ana kişiden kopyalandı.

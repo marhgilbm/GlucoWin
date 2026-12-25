@@ -71,6 +71,40 @@ namespace GlucoPC
             }
         }
 
+        /// <summary>MP-05 follow-up: the account and server of a connection, without the patient (what a copy is bound to).</summary>
+        public static string Account(PersonConfig c)
+        {
+            if (c == null) return "";
+            var x = Clone(c);
+            x.LibrePatientId = ""; x.MedPatientId = "";
+            return Key(x);
+        }
+
+        /// <summary>MP-05 follow-up: "Use the main person's account": the main person's sign-in and server, no patient, the
+        /// Medtrum unit not confirmed, and the requirement to choose a patient explicitly for this account.</summary>
+        public static void CopyMainAccount(PersonConfig pc, AppSettings s)
+        {
+            pc.CopyFrom(s);
+            pc.LibrePatientId = ""; pc.MedPatientId = "";
+            if (s.Source == "medtrum") pc.MedUnit = MedtrumSource.Pending;
+            pc.CopyNeedsPatient = Account(pc);
+        }
+
+        /// <summary>MP-05 follow-up: the user chose a patient in a person's patient list. Only an explicit patient ("" = automatic
+        /// is not one) for the account and server the copy was made for meets the copy's requirement.</summary>
+        public static void ChoosePatient(PersonConfig pc, bool medtrum, string pid)
+        {
+            if (medtrum) pc.MedPatientId = pid ?? ""; else pc.LibrePatientId = pid ?? "";
+            if (!string.IsNullOrEmpty(pid) && !string.IsNullOrEmpty(pc.CopyNeedsPatient) && Account(pc) == pc.CopyNeedsPatient) pc.CopyNeedsPatient = "";
+        }
+
+        /// <summary>MP-05 follow-up: the connection still waits for its patient to be chosen (a copy whose account wasn't
+        /// replaced by another setup).</summary>
+        public static bool NeedsPatient(PersonConfig pc)
+        {
+            return pc != null && !string.IsNullOrEmpty(pc.CopyNeedsPatient) && Account(pc) == pc.CopyNeedsPatient;
+        }
+
         /// <summary>The connection names an account or server (not blank after an import that left out sign-in details).</summary>
         public static bool Resolved(PersonConfig c)
         {
