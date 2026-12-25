@@ -357,6 +357,9 @@ namespace GlucoPC
         static readonly List<Job> jobs = new List<Job>();
         static Timer timer;
 
+        /// <summary>Stops the animation with this key, if one is running (its step is not called again).</summary>
+        public static void Cancel(object key) { if (key != null) jobs.RemoveAll(j => Equals(j.Key, key)); }
+
         public static double Ease(double t) { return 1 - Math.Pow(1 - t, 3); }
 
         /// <summary>Runs step(0..1) over ms. A new animation with the same key replaces the old one.</summary>

@@ -1218,20 +1218,14 @@ namespace GlucoPC
             sideStatus.Invalidate();
         }
 
-        float shownMg = float.NaN, chartReveal = 1, statsReveal = 1;
-        int animMg = -1;
+        float chartReveal = 1, statsReveal = 1;
+        readonly HeroValue hv = new HeroValue(); // MP-01: the big number, kept with the person it belongs to
 
-        /// <summary>Count-up animation of the big value when a new reading arrives.</summary>
+        /// <summary>Count-up animation of the big value when a new reading arrives (never between two people).</summary>
         void AnimateValue(bool fromLow)
         {
-            var r = ViewEngine.Store.Current;
-            if (r == null) { shownMg = float.NaN; animMg = -1; return; }
-            if (r.Mgdl == animMg && !fromLow) return;
-            float from = fromLow || float.IsNaN(shownMg) ? r.Mgdl * 0.55f : shownMg;
-            float to = r.Mgdl;
-            animMg = r.Mgdl;
-            if (!S.UiValueAnim) { shownMg = to; return; }
-            Anim.Run("value", 800, p => { shownMg = from + (to - from) * (float)p; if (hero != null && !hero.IsDisposed) hero.Invalidate(); }, null);
+            var e = ViewEngine;
+            hv.Update(e, e.Store.Current, fromLow, S.UiValueAnim, () => { if (hero != null && !hero.IsDisposed) hero.Invalidate(); }, DashPeople().Count == 0);
         }
 
         void StartDashAnimations()
@@ -1687,7 +1681,8 @@ namespace GlucoPC
             long now = Gl.Now();
             bool old = r == null || now - r.Time >= S.ObsoleteMin * 60000L;
             Color vc = r == null || old ? Draw.C(S.ColorObsolete) : Draw.ValueColor(S, r.Mgdl);
-            string val = r == null ? "---" : Gl.Fmt(float.IsNaN(shownMg) ? r.Mgdl : Math.Max(Gl.Min, (int)Math.Round(shownMg)), S.UseMmol);
+            int shownVal = hv.Display(ViewEngine, r);
+            string val = r == null ? "---" : Gl.Fmt(shownVal, S.UseMmol);
 
             bool named = DashPeople().Count > 0 && ViewName != "";
             float x = Theme.S(30), y = named ? Theme.S(50) : Theme.S(26), blockRight = x, leftBottom = 0;
