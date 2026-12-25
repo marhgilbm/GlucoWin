@@ -1373,7 +1373,7 @@ namespace GlucoPC.Tests
                                     var sz = TextRenderer.MeasureText(g, shown[i], font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                                     if (set[i].EndsWith(" (2)")) Ok(shown[i].EndsWith("2") || shown[i].EndsWith("(2)"), w + "the number of '" + set[i] + "' stays visible (" + shown[i] + ")");
                                     // four-fixes 4: what is drawn always fits (no exception when no short form would)
-                                    var taken = new HashSet<string>(set.Where((x, j) => j != i).SelectMany(SideCard.Forms).Select(x => x.ToUpperInvariant()));
+                                    var taken = new HashSet<string>(set.Where((x, j) => j != i).SelectMany(Mp8Forms).Select(x => x.ToUpperInvariant()));
                                     Ok(sz.Width <= width, w + "'" + set[i] + "' is drawn within the width (" + shown[i] + ", " + sz.Width + " px)");
                                     Ok(!taken.Contains(shown[i].ToUpperInvariant()), w + "'" + shown[i] + "' can't be mistaken for another person's label");
                                 }
@@ -2010,7 +2010,7 @@ namespace GlucoPC.Tests
                                     Ok(pairs, w + "'" + x + "' cuts no character in two");
                                     for (int j = 0; j < set.Length; j++)
                                         if (j != i && !string.Equals(set[j], set[i], StringComparison.OrdinalIgnoreCase))
-                                            Ok(!string.Equals(x, set[j], StringComparison.OrdinalIgnoreCase) && !SideCard.Forms(set[j]).Any(o => string.Equals(o, x, StringComparison.OrdinalIgnoreCase)),
+                                            Ok(!string.Equals(x, set[j], StringComparison.OrdinalIgnoreCase) && !Mp8Forms(set[j]).Any(o => string.Equals(o, x, StringComparison.OrdinalIgnoreCase)),
                                                 w + "'" + x + "' is not another person's label or short form ('" + set[j] + "')");
                                 }
                                 // the single-label call the window makes gives the same as the group
@@ -2159,11 +2159,11 @@ namespace GlucoPC.Tests
         /// "#3" even where "Ch…nson" fits), or if the sidebar skipped a readable short form that fits and tells the people apart.</summary>
         static void Test_MP08_ShortFormsAreReadable()
         {
-            var forms = SideCard.Forms("Alexandra");
+            var forms = SideCard.Candidates("Alexandra").ToList();
             Ok(forms.Count > 0 && forms[0] == "Al…", "MP08-S: the first short form of 'Alexandra' is 'Al…' (" + (forms.Count > 0 ? forms[0] : "none") + ")");
             Ok(forms.Contains("Al…ra"), "MP08-S: 'Alexandra' can be shown as 'Al…ra'");
             Ok(forms.All(x => x.IndexOf("System.", StringComparison.Ordinal) < 0), "MP08-S: no short form contains a type name");
-            Ok(SideCard.Forms("Ben (2)").Contains("B… (2)") || SideCard.Forms("Ben (2)").Contains("B…(2)") || SideCard.Forms("Ben (2)").Any(x => x.StartsWith("B") && x.EndsWith("2")),
+            Ok(SideCard.Candidates("Ben (2)").Contains("B… (2)") || SideCard.Candidates("Ben (2)").Contains("B…(2)") || SideCard.Candidates("Ben (2)").Any(x => x.StartsWith("B") && x.EndsWith("2")),
                 "MP08-S: a short form keeps the person's number");
             using (var bmp = new Bitmap(10, 10))
             using (var g = Graphics.FromImage(bmp))
@@ -2186,6 +2186,516 @@ namespace GlucoPC.Tests
                 Ok(s2[0] != s2[1] && s2.All(x => x.StartsWith("Al…") && x.Length > 3 && Mp8Width(g, x, font) <= w2),
                     "MP08-S: 'Alexandra' / 'Alexander' in " + w2 + " px show readable, different short forms that fit, like 'Al…a' / 'Al…r' (" + string.Join(" / ", s2) + ")");
             }
+        }
+
+        // ------------------------------------------------------------------ sidebar performance handoff: MP-08
+
+        /// <summary>The label split as the sidebar splits it: the name and its " (2)" number.</summary>
+        static void Mp8Split(string label, out string b, out string k)
+        {
+            b = (label ?? "").Trim(); k = "";
+            int i = b.LastIndexOf(" (", StringComparison.Ordinal);
+            if (i > 0 && b.EndsWith(")") && b.Length - i - 3 > 0 && b.Substring(i + 2, b.Length - i - 3).All(char.IsDigit))
+            { k = b.Substring(i + 2, b.Length - i - 3); b = b.Substring(0, i).Trim(); }
+        }
+
+        static string[] Mp8Elems(string s)
+        {
+            var l = new List<string>();
+            var e = System.Globalization.StringInfo.GetTextElementEnumerator(s ?? "");
+            while (e.MoveNext()) l.Add(e.GetTextElement());
+            return l.ToArray();
+        }
+
+        /// <summary>The test oracle (independent of the app's code): every short form a label could be read as, listed
+        /// exhaustively as the sidebar did before the performance fix (every prefix, with every end), then the full label.
+        /// Only used on names of up to a few dozen characters.</summary>
+        static List<string> Mp8Forms(string label)
+        {
+            string b, k; Mp8Split(label, out b, out k);
+            var el = Mp8Elems(b);
+            var l = new List<string>(); var seen = new HashSet<string>(StringComparer.Ordinal);
+            Action<string> add = s => { if (seen.Add(s)) l.Add(s); };
+            var lens = new List<int>(); for (int n = 2; n < el.Length; n++) lens.Add(n); if (el.Length > 1) lens.Add(1);
+            foreach (int n in lens)
+            {
+                string pre = string.Concat(el.Take(n)) + "…";
+                add(pre + k);
+                for (int e = 1; n + e < el.Length; e++) add(pre + string.Concat(el.Skip(el.Length - e)) + k);
+            }
+            if (b != "") add(k == "" ? b : b + " (" + k + ")");
+            return l;
+        }
+
+        static string Mp8Initials(string label)
+        {
+            string b, k; Mp8Split(label, out b, out k);
+            var words = b.Split(new[] { ' ', '\t', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+            return words.Length < 2 ? "" : string.Concat(words.Select(x => Mp8Elems(x)[0].ToUpperInvariant())) + k;
+        }
+
+        /// <summary>Everything a label could be read as (oracle): itself, its short forms and its initials.</summary>
+        static HashSet<string> Mp8Reads(string label)
+        {
+            var r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if ((label ?? "").Trim() != "") r.Add(label.Trim());
+            foreach (var x in Mp8Forms(label)) r.Add(x);
+            string ini = Mp8Initials(label); if (ini != "") r.Add(ini);
+            return r;
+        }
+
+        /// <summary>The labels the sidebar showed before the performance fix (oracle: the exhaustive algorithm, unchanged).</summary>
+        static List<string> Mp8OldFitAll(Graphics g, IList<string> labels, Font f, int w)
+        {
+            Func<string, int> width = s => Mp8Width(g, s, f);
+            var reads = labels.Select(Mp8Reads).ToList();
+            var times = new Dictionary<string, int>();
+            foreach (var r in reads) foreach (var x in r) { int c; times.TryGetValue(x.ToUpperInvariant(), out c); times[x.ToUpperInvariant()] = c + 1; }
+            var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var res = new List<string>();
+            for (int i = 0; i < labels.Count; i++)
+            {
+                string label = labels[i] ?? ""; var mine = reads[i];
+                Func<string, bool> taken = s => { if (shown.Contains(s)) return true; int c; times.TryGetValue(s.ToUpperInvariant(), out c); return c - (mine.Contains(s) ? 1 : 0) > 0; };
+                Func<string, bool> ok = s => s.Trim() != "" && !taken(s) && width(s) <= w;
+                string pick = null;
+                if (label.Trim() != "" && ok(label)) pick = label;
+                if (pick == null)
+                {
+                    string b, k; Mp8Split(label, out b, out k); var el = Mp8Elems(b); bool wide = false;
+                    var lens = new List<int>(); for (int n = 2; n < el.Length; n++) lens.Add(n); if (el.Length > 1) lens.Add(1);
+                    foreach (int n in lens)
+                    {
+                        if (pick != null) break;
+                        if (wide && n > 1) continue;
+                        string pre = string.Concat(el.Take(n)) + "…";
+                        if (width(pre + k) > w) { if (n > 1) { wide = true; continue; } break; }
+                        if (!taken(pre + k)) { pick = pre + k; break; }
+                        for (int e = 1; n + e < el.Length; e++)
+                        {
+                            string s = pre + string.Concat(el.Skip(el.Length - e)) + k;
+                            if (taken(s)) continue;
+                            if (width(s) <= w) pick = s;
+                            break;
+                        }
+                    }
+                }
+                if (pick == null) { string ini = Mp8Initials(label); if (ini != "" && ok(ini)) pick = ini; }
+                for (int k2 = i + 1; pick == null && k2 < i + 1 + 10 * (labels.Count + 1); k2 += labels.Count + 1)
+                {
+                    if (ok("#" + k2)) pick = "#" + k2; else if (ok(k2.ToString())) pick = k2.ToString();
+                }
+                if (pick == null) pick = "#" + (i + 1);
+                shown.Add(pick); res.Add(pick);
+            }
+            return res;
+        }
+
+        static void Mp8Reset() { SideCard.Built = 0; SideCard.BuiltChars = 0; SideCard.Measured = 0; SideCard.MeasuredChars = 0; SideCard.Compared = 0; }
+
+        /// <summary>A shown label is made of the label's own whole characters: the label, its initials, a number, or a start of
+        /// the name, "…", an end of it and its number (oracle, by text elements).</summary>
+        static bool Mp8Whole(string shown, string label)
+        {
+            if (shown == (label ?? "").Trim() || shown == Mp8Initials(label)) return true;
+            if (System.Text.RegularExpressions.Regex.IsMatch(shown, @"^#?\d+$")) return true;
+            string b, k; Mp8Split(label, out b, out k);
+            var el = Mp8Elems(b);
+            int d = shown.IndexOf('…');
+            if (d <= 0 || !shown.EndsWith(k)) return false;
+            var pre = Mp8Elems(shown.Substring(0, d));
+            var end = Mp8Elems(shown.Substring(d + 1, shown.Length - d - 1 - k.Length));
+            if (pre.Length + end.Length >= el.Length) return false;
+            for (int i = 0; i < pre.Length; i++) if (pre[i] != el[i]) return false;
+            for (int i = 0; i < end.Length; i++) if (end[i] != el[el.Length - end.Length + i]) return false;
+            return true;
+        }
+
+        /// <summary>The fixed work budget per label (sidebar performance handoff), for one fit of a group of n labels at one
+        /// width: candidates made, their characters, width measurements, the characters measured and collision comparisons.
+        /// From SideCard's caps: at most MaxPrefix prefixes, each alone and with at most MaxEnd ends; two measurements per
+        /// prefix, two for the full label and two for the initials, 20 for the numbers; text over MeasureCap characters is
+        /// measured only by its first MeasureCap characters.</summary>
+        static void Mp8Budget(string w, int n, int kLen)
+        {
+            long built = (long)SideCard.MaxPrefix * (SideCard.MaxEnd + 1);
+            long chars = built * (SideCard.MaxPrefix + SideCard.MaxEnd + 1 + kLen);
+            long measured = 2 * SideCard.MaxPrefix + 2 + 2 + 2 + 20;
+            long mchars = measured * (2 * SideCard.MeasureCap + 4);
+            long compared = (built + 2 + 20) * Math.Max(1, n - 1);
+            Ok(SideCard.Built <= built * n, w + "candidates made " + SideCard.Built + " (budget " + built * n + ")");
+            Ok(SideCard.BuiltChars <= chars * n, w + "candidate characters " + SideCard.BuiltChars + " (budget " + chars * n + ")");
+            Ok(SideCard.Measured <= measured * n, w + "width measurements " + SideCard.Measured + " (budget " + measured * n + ")");
+            Ok(SideCard.MeasuredChars <= mchars * n, w + "characters measured " + SideCard.MeasuredChars + " (budget " + mchars * n + ")");
+            Ok(SideCard.Compared <= compared * n, w + "collision comparisons " + SideCard.Compared + " (budget " + compared * n + ")");
+        }
+
+        static string Mp8Rep(string unit, int len) { var sb = new System.Text.StringBuilder(); while (sb.Length < len) sb.Append(unit); return sb.ToString(0, len); }
+
+        /// <summary>Sidebar performance. Would fail if the work of fitting a group of names grew with the length of the names:
+        /// before the fix a 400-character name made 79,805 candidate strings (about 200 MB allocated, 0.6 s). Checks a fixed
+        /// budget of candidates, candidate characters, measurements, characters measured and collision comparisons per label
+        /// at both sidebar widths and 100 to 200 %, for 50 to 4,096 characters, names differing only in the middle, repeated
+        /// characters and many short words; and that 4,096 characters cost exactly as much work as 400.</summary>
+        static void Test_MP08_LongNamesBoundCandidateWork()
+        {
+            float keep = OverlayForm.Dpi;
+            AppDomain.MonitoringIsEnabled = true;
+            try
+            {
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    OverlayForm.Dpi = dpi;
+                    using (var font = new Font("Segoe UI", 8.5f * dpi))
+                    using (var bmp = new Bitmap(10, 10))
+                    using (var g = Graphics.FromImage(bmp))
+                    {
+                        Rectangle cap, val, arr;
+                        SideCard.FoldedLayout(new RectangleF(Theme.S(8), Theme.S(4), Theme.S(68) - Theme.S(16), Theme.S(80)), true, out cap, out val, out arr);
+                        var open = SideCard.OpenTextRect(SideCard.OpenCaptionRect(Theme.S(18), Theme.S(240) - Theme.S(36)));
+                        foreach (int width in new[] { cap.Width, open.Width })
+                        {
+                            var work = new Dictionary<int, string>();
+                            foreach (int len in new[] { 50, 100, 200, 400, 1024, 4096 })
+                            {
+                                var groups = new List<string[]>
+                                {
+                                    new[] { Mp8Rep("Abcdefghij", len), "Ben" },
+                                    new[] { Mp8Rep("M", len / 2) + "Xx" + Mp8Rep("M", len / 2), Mp8Rep("M", len / 2) + "Yy" + Mp8Rep("M", len / 2), "Main person" },
+                                    new[] { Mp8Rep("a", len), Mp8Rep("a", len - 1) + "b", Mp8Rep("A", len) + " (2)" },
+                                    new[] { Mp8Rep("ab cd ", len), Mp8Rep("ab ce ", len), "Anna" },
+                                };
+                                foreach (var set in groups)
+                                {
+                                    string w = "MP08-P " + dpi + "x/" + width + "px, " + len + " chars [" + set[0].Substring(0, 6) + "…]: ";
+                                    SideCard.ClearCache(); Mp8Reset();
+                                    long a0 = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
+                                    var shown = SideCard.FitAll(g, set, font, width);
+                                    long kb = (AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize - a0) / 1024;
+                                    Mp8Budget(w, set.Length, 3);
+                                    Ok(kb < 4096 + set.Sum(x => x.Length) / 64, w + "allocated " + kb + " KB for the fit");
+                                    Ok(shown.Count == set.Length && shown.All(x => x.Trim() != "" && Mp8Width(g, x, font) <= width)
+                                        && shown.Select(x => x.ToUpperInvariant()).Distinct().Count() == set.Length, w + "every label shown, fits and differs (" + string.Join(" | ", shown.Select(x => x.Length > 12 ? x.Substring(0, 12) + "…" : x)) + ")");
+                                    for (int i = 0; i < set.Length; i++)
+                                        for (int j = 0; j < set.Length; j++)
+                                            if (i != j) Ok(!SideCard.ReadsAs(set[j], shown[i]) && !string.Equals(set[j].Trim(), shown[i], StringComparison.OrdinalIgnoreCase),
+                                                w + "'" + shown[i] + "' can't be read as person " + j);
+                                    if (set == groups[0] && len >= 400) work[len] = SideCard.Built + "/" + SideCard.BuiltChars + "/" + SideCard.Measured + "/" + SideCard.MeasuredChars + "/" + SideCard.Compared;
+                                }
+                            }
+                            Ok(work[400] == work[1024] && work[400] == work[4096], "MP08-P " + dpi + "x/" + width + "px: 400, 1,024 and 4,096 characters cost the same work (" + work[400] + " / " + work[1024] + " / " + work[4096] + ")");
+                        }
+                    }
+                }
+            }
+            finally { OverlayForm.Dpi = keep; SideCard.ClearCache(); }
+        }
+
+        /// <summary>Sidebar performance. Would fail if an unchanged repaint fitted the names again, if a changed name, roster,
+        /// order, width, font or display scaling reused an old result, if the remembered results grew without bound (in groups
+        /// or in characters held, also with very long names), if results changed after being forgotten, or if a caller could
+        /// change a remembered result.</summary>
+        static void Test_MP08_ColdAndWarmSidebarFits()
+        {
+            try
+            {
+                using (var font = new Font("Segoe UI", 8.5f))
+                using (var font2 = new Font("Segoe UI", 10.5f))
+                using (var bmp = new Bitmap(10, 10))
+                using (var bmp2 = new Bitmap(10, 10))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    bmp2.SetResolution(192, 192);
+                    using (var g2 = Graphics.FromImage(bmp2))
+                    {
+                        Func<IList<string>, Font, int, Graphics, List<string>> fresh = (l, f, w, gr) => Mp8OldFitAll(gr, l, f, w);
+                        var set = new List<string> { "Alexandra Marie Robinson", "Alexandra Jane Robinson", "Christopher Robinson", "Ben" };
+                        SideCard.ClearCache(); Mp8Reset();
+                        var cold = SideCard.FitAll(g, set, font, 46);
+                        Ok(SideCard.Built > 0 && SideCard.Measured > 0, "MP08-C: a first fit does the work (" + SideCard.Built + " made, " + SideCard.Measured + " measured)");
+                        Ok(cold.SequenceEqual(fresh(set, font, 46, g)), "MP08-C: the first fit is right (" + string.Join(" | ", cold) + ")");
+                        for (int i = 0; i < 50; i++)
+                        {
+                            Mp8Reset();
+                            var warm = SideCard.FitAll(g, set, font, 46);
+                            foreach (var l in set) SideCard.Fit(g, l, set, font, 46);
+                            if (i == 0) Ok(SideCard.Built == 0 && SideCard.Measured == 0 && SideCard.Compared == 0 && warm.SequenceEqual(cold), "MP08-C: unchanged repaints reuse the fit (no work, same labels)");
+                        }
+                        Ok(SideCard.Built == 0 && SideCard.Measured == 0, "MP08-C: 50 unchanged repaints did no fitting work");
+                        // a returned list can't change what is remembered
+                        var mine = SideCard.FitAll(g, set, font, 46); mine[0] = "HACKED"; mine.Clear();
+                        Ok(SideCard.FitAll(g, set, font, 46).SequenceEqual(cold), "MP08-C: changing a returned list doesn't change the next result");
+                        // each change gives fresh, right labels
+                        var variants = new List<Tuple<string, IList<string>, Font, int, Graphics>>
+                        {
+                            Tuple.Create("renamed", (IList<string>)new List<string> { "Alexandra Marie Robinson", "Alexandra Jane Robinson-Smith", "Christopher Robinson", "Ben" }, font, 46, g),
+                            Tuple.Create("roster", (IList<string>)new List<string> { "Alexandra Marie Robinson", "Alexandra Jane Robinson", "Christopher Robinson", "Christopher Robertson", "Ben" }, font, 46, g),
+                            Tuple.Create("reordered", (IList<string>)new List<string> { "Ben", "Christopher Robinson", "Alexandra Jane Robinson", "Alexandra Marie Robinson" }, font, 46, g),
+                            Tuple.Create("wider", (IList<string>)set, font, 88, g),
+                            Tuple.Create("font", (IList<string>)set, font2, 46, g),
+                            Tuple.Create("dpi", (IList<string>)set, font, 46, g2),
+                        };
+                        foreach (var v in variants)
+                        {
+                            Mp8Reset();
+                            var got = SideCard.FitAll(v.Item5, v.Item2, v.Item3, v.Item4);
+                            Ok(SideCard.Measured > 0, "MP08-C " + v.Item1 + ": fitted afresh");
+                            Ok(got.SequenceEqual(fresh(v.Item2, v.Item3, v.Item4, v.Item5)), "MP08-C " + v.Item1 + ": right labels (" + string.Join(" | ", got) + ")");
+                        }
+                        // renamed on every keystroke: always the label of the current name, never a stale one; memory stays bounded
+                        string typed = "";
+                        int maxCount = 0, maxSize = 0;
+                        foreach (char ch in Mp8Rep("Alexandra Jane Robinson the Third of Somewhere Far Away ", 400))
+                        {
+                            typed += ch;
+                            var l = new List<string> { typed, "Alexandra Marie Robinson", "Ben" };
+                            var got = SideCard.FitAll(g, l, font, 46);
+                            if (typed.Length <= 60 && (typed.Length % 5 == 0 || typed.Length < 30))
+                                Ok(got.SequenceEqual(fresh(l, font, 46, g)), "MP08-C typing " + typed.Length + ": right labels (" + string.Join(" | ", got) + ")");
+                            Ok(Mp8Whole(got[0], typed) && !SideCard.ReadsAs("Alexandra Marie Robinson", got[0]) && !SideCard.ReadsAs("Ben", got[0]),
+                                "MP08-C typing " + typed.Length + ": the label '" + got[0] + "' comes from the name as typed now and is no one else's");
+                            Ok(got.Count == 3 && got.All(x => x.Trim() != "" && Mp8Width(g, x, font) <= 46) && got.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 3,
+                                "MP08-C typing " + typed.Length + ": fits and differs");
+                            maxCount = Math.Max(maxCount, SideCard.CacheCount); maxSize = Math.Max(maxSize, SideCard.CacheSize);
+                        }
+                        Ok(maxCount <= 64 && maxSize <= 65536, "MP08-C: typing a 400-character name kept at most " + maxCount + " groups and " + maxSize + " characters remembered");
+                        // past the capacity: bounded, and an early group gives the same labels after being forgotten
+                        SideCard.ClearCache();
+                        var first = SideCard.FitAll(g, set, font, 46);
+                        for (int i = 0; i < 300; i++) SideCard.FitAll(g, new List<string> { "Person number " + i, "Ben" }, font, 46);
+                        Ok(SideCard.CacheCount <= 64 && SideCard.CacheSize <= 65536, "MP08-C: 300 groups later, " + SideCard.CacheCount + " groups and " + SideCard.CacheSize + " characters remembered");
+                        Ok(SideCard.FitAll(g, set, font, 46).SequenceEqual(first), "MP08-C: the same labels after being forgotten");
+                        // very long names: not remembered beyond the character limit, still right on every call
+                        var huge = Enumerable.Range(0, 20).Select(i => Mp8Rep("Abcdefghij", 4096) + i).ToList();
+                        var h1 = SideCard.FitAll(g, huge, font, 46);
+                        var h2 = SideCard.FitAll(g, huge, font, 46);
+                        Ok(SideCard.CacheSize <= 65536 && h1.SequenceEqual(h2) && h1.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 20,
+                            "MP08-C: twenty 4,096-character names: " + SideCard.CacheSize + " characters remembered, same 20 different labels each time");
+                    }
+                }
+            }
+            finally { SideCard.ClearCache(); }
+        }
+
+        /// <summary>Sidebar performance. Would fail if the bounded fitting changed what people see: the labels must equal the
+        /// exhaustive algorithm's for ordinary names (AMR / AJR at 46 px, readable Christopher and Alexandra short forms), be
+        /// not blank, all different, within their actual place at both widths and 100 to 200 %, drawn unclipped and different
+        /// on screen, made of whole characters (accents, combining marks, non-Latin, emoji), and never readable as another
+        /// person's label, short form, initials or number; and the app's direct collision check must agree with the oracle.</summary>
+        static void Test_MP08_LongLabelsRemainUniqueAndReadable()
+        {
+            float keep = OverlayForm.Dpi;
+            var sets = new List<string[]>(Mp8Sets)
+            {
+                new[] { "Alexandra", "Alexander", "Main person" },
+                new[] { "AMR", "Alexandra Marie Robinson", "Alexandra Jane Robinson" },
+                new[] { "#1", "1", "#2", "2", "Ben" },
+                new[] { "Jose\u0301 Garci\u0301a", "José García (2)", "Αλέξανδρος Παπαδόπουλος", "Αλέξανδρος Παπαδάκης", "محمد عبد الله", "محمد عبد الرحمن" },
+                new[] { "Ben \U0001F44D", "Ben \U0001F44E", "Main person" },
+                new[] { Mp8Rep("Abcdefghij", 400), Mp8Rep("Abcdefghij", 399) + "k", "Ben" },
+            };
+            // names as the app makes them: duplicates and blanks numbered by PeopleNames
+            var ps = new AppSettings { SaveHook = () => { } }; ps.EnsureDefaults(); ps.MainName = "Sam";
+            ps.People = new List<PersonConfig> { new PersonConfig { Id = "d1", Name = "Sam" }, new PersonConfig { Id = "d2", Name = "sam" }, new PersonConfig { Id = "d3", Name = " " }, new PersonConfig { Id = "d4", Name = "" } };
+            var made = PeopleNames.Labels(ps);
+            sets.Add(new[] { "", "d1", "d2", "d3", "d4" }.Select(id => PeopleNames.Pick(made, id)).ToArray());
+            try
+            {
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    OverlayForm.Dpi = dpi;
+                    using (var small = new Font("Segoe UI", 8.5f * dpi))
+                    using (var big = new Font("Segoe UI Semibold", 12f * dpi))
+                    {
+                        int side = Theme.S(68);
+                        var rc = new RectangleF(Theme.S(8), Theme.S(4), side - Theme.S(16), Theme.S(80));
+                        Rectangle cap, val, arr;
+                        SideCard.FoldedLayout(rc, true, out cap, out val, out arr);
+                        int sw = Theme.S(240);
+                        var lr = SideCard.OpenCaptionRect(Theme.S(18), sw - Theme.S(36));
+                        foreach (var set in sets)
+                            foreach (bool folded in new[] { true, false })
+                            {
+                                int width = folded ? cap.Width : SideCard.OpenTextRect(lr).Width;
+                                string w = "MP08-U " + (folded ? "folded " : "open ") + dpi + "x/" + width + "px [" + string.Join(" | ", set.Select(x => x.Length > 14 ? x.Substring(0, 14) + "…" : x)) + "]: ";
+                                List<string> shown;
+                                using (var b0 = new Bitmap(10, 10)) using (var g0 = Graphics.FromImage(b0))
+                                {
+                                    SideCard.ClearCache();
+                                    shown = SideCard.FitAll(g0, set, small, width);
+                                    bool shortNames = set.All(x => x.Length <= 60);
+                                    if (shortNames) Ok(shown.SequenceEqual(Mp8OldFitAll(g0, set, small, width)), w + "the same labels as the exhaustive algorithm (" + string.Join(" | ", shown) + ")");
+                                    Ok(shown.Select(x => x.ToUpperInvariant()).Distinct().Count() == set.Length, w + "all different (" + string.Join(" | ", shown) + ")");
+                                    for (int i = 0; i < set.Length; i++)
+                                    {
+                                        string x = shown[i];
+                                        Ok(x.Trim() != "" && Mp8Width(g0, x, small) <= width, w + "'" + x + "' is not blank and fits (" + Mp8Width(g0, x, small) + " px)");
+                                        Ok(Mp8Whole(x, set[i]), w + "'" + x + "' is made of whole characters of '" + set[i] + "'");
+                                        for (int j = 0; j < set.Length; j++)
+                                        {
+                                            if (j == i) continue;
+                                            Ok(!string.Equals(x, (set[j] ?? "").Trim(), StringComparison.OrdinalIgnoreCase), w + "'" + x + "' is not person " + j + "'s label");
+                                            if (set[j].Length <= 60) Ok(!Mp8Reads(set[j]).Contains(x), w + "'" + x + "' can't be read as '" + set[j] + "' (oracle)");
+                                            else Ok(!SideCard.ReadsAs(set[j], x), w + "'" + x + "' can't be read as person " + j);
+                                        }
+                                    }
+                                }
+                                if (set.Distinct(StringComparer.Ordinal).Count() != set.Length) continue; // the window never has two identical labels
+                                // drawn by the window's own sidebar code: inside its place, unclipped, and different on screen
+                                var looks = new List<string>();
+                                for (int i = 0; i < set.Length; i++)
+                                {
+                                    string label = set[i], x = shown[i];
+                                    using (var b = new Bitmap(sw, Theme.S(90)))
+                                    using (var g = Graphics.FromImage(b))
+                                    {
+                                        g.Clear(Color.White);
+                                        Rectangle place = folded ? cap : lr;
+                                        if (folded) SideCard.DrawFolded(g, rc, label, set, "", null, small, big, Color.Black, Color.White);
+                                        else SideCard.DrawOpenCaption(g, lr, label, set, small, Color.Black);
+                                        var ink = Mp8Ink(b); var box = Mp8Box(ink);
+                                        Ok(ink.Count > 0 && place.Contains(box), w + "'" + x + "' drawn inside its place (" + box + " in " + place + ")");
+                                        using (var full = new Bitmap(sw * 4, Theme.S(90)))
+                                        using (var fg = Graphics.FromImage(full))
+                                        {
+                                            fg.Clear(Color.White);
+                                            var fl = (folded ? TextFormatFlags.HorizontalCenter : TextFormatFlags.Right) | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.NoClipping;
+                                            TextRenderer.DrawText(fg, x, small, folded ? cap : SideCard.OpenTextRect(lr), Color.Black, fl);
+                                            Ok(Mp8Ink(full).Count == ink.Count, w + "'" + x + "' not clipped");
+                                        }
+                                        looks.Add(string.Join(";", ink.Select(p => p.X + "," + p.Y)));
+                                    }
+                                }
+                                Ok(looks.Distinct().Count() == set.Length, w + "every label looks different on screen");
+                            }
+                    }
+                }
+                // named cases at 100 %
+                OverlayForm.Dpi = 1f;
+                using (var f = new Font("Segoe UI", 8.5f))
+                using (var b = new Bitmap(10, 10)) using (var g = Graphics.FromImage(b))
+                {
+                    SideCard.ClearCache();
+                    var a = SideCard.FitAll(g, new[] { "Alexandra Marie Robinson", "Alexandra Jane Robinson" }, f, 46);
+                    Ok(a[0] == "AMR" && a[1] == "AJR", "MP08-U: Alexandra Marie / Jane Robinson at 46 px are still AMR / AJR (" + string.Join(" / ", a) + ")");
+                    var c = SideCard.FitAll(g, new[] { "Christopher Robinson", "Christopher Robertson" }, f, 46);
+                    Ok(c.All(x => x.StartsWith("C") && x.Contains("…") && x.Length > 3) && c[0] != c[1] && c[0].EndsWith("nson") && c[1].EndsWith("tson"),
+                        "MP08-U: the Christopher pair stays readable at 46 px (" + string.Join(" / ", c) + ")");
+                    var x2 = SideCard.FitAll(g, new[] { "Alexandra", "Alexander" }, f, Math.Max(Mp8Width(g, "Al…a", f), Mp8Width(g, "Al…r", f)));
+                    Ok(x2[0] == "Al…a" && x2[1] == "Al…r", "MP08-U: Alexandra / Alexander stay readable when shortened (" + string.Join(" / ", x2) + ")");
+                }
+                // the app's direct collision check agrees with the exhaustive oracle on every candidate of short names
+                var names = new[] { "Alexandra Marie Robinson", "Alexandra Jane Robinson", "Christopher Robinson", "Christopher Robertson", "Sam", "Sam (2)", "Ben (12)", "Zoë Ångström", "Jose\u0301 Garci\u0301a", "\U0001F600 Emoji Kid", "李小龍", "AMR", "a…b", "Ana…na" };
+                var probes = new HashSet<string>(names.SelectMany(Mp8Reads));
+                foreach (var p in names.SelectMany(n => Mp8Forms(n))) { probes.Add(p.ToUpperInvariant()); probes.Add(p.ToLowerInvariant()); }
+                foreach (var p in new[] { "", "…", "A…", "…a", "Sam…", "S…2", "S… (2)", "#1", "1", "Al…on", "AL…ON", "C…n", "Ana…a", "a…", "A…B" }) probes.Add(p);
+                int bad = 0, checkedN = 0;
+                foreach (var n in names)
+                {
+                    var r = Mp8Reads(n);
+                    foreach (var p in probes)
+                    {
+                        checkedN++;
+                        if (SideCard.ReadsAs(n, p) != r.Contains(p)) { if (bad++ < 5) Ok(false, "MP08-U: the collision check differs from the oracle for '" + n + "' / '" + p + "'"); }
+                    }
+                }
+                Ok(bad == 0, "MP08-U: the collision check agrees with the oracle on " + checkedN + " label/text pairs (" + bad + " differ)");
+            }
+            finally { OverlayForm.Dpi = keep; SideCard.ClearCache(); }
+        }
+
+        /// <summary>Sidebar performance. Would fail if, through the window's own caption, label and tooltip functions and its
+        /// card drawing (100 % and 200 %, both widths), renaming the main person and others to long names, choosing Ben,
+        /// folding, unfolding, turning Ben off and back on, both units and missing or stale readings, the card, tooltip and
+        /// accessible name didn't name the same person with that person's reading on the first paint; if the main person
+        /// weren't shown when the one chosen isn't running; if a reload changed or cut the full saved names; or if one person
+        /// alone got a label.</summary>
+        static void Test_MP08_RenameAndFallbackPreserveOwnership()
+        {
+            float keep = OverlayForm.Dpi;
+            string long400 = Mp8Rep("Alexandra Marie Robinson ", 400).Trim(), long1024 = Mp8Rep("Benjamin ", 1024).Trim() + "X";
+            try
+            {
+                var s = new AppSettings(); s.EnsureDefaults(); s.MultiEnabled = true; s.MainName = "Parent";
+                s.People = new List<PersonConfig>
+                {
+                    new PersonConfig { Id = "mp8ra", Name = "Anna", Source = "demo", Enabled = true },
+                    new PersonConfig { Id = "mp8rb", Name = "Ben", Source = "demo", Enabled = true },
+                };
+                var readings = new Dictionary<string, Reading> { { "", MpR(110) }, { "mp8ra", MpR(280) }, { "mp8rb", MpR(60) } };
+                Func<string, string> who = id => id == "" ? s.MainName : s.People.First(p => p.Id == id).Name;
+                Action<string, string> check = (step, expectId) =>
+                {
+                    var running = s.People.Where(p => p.Enabled).Select(p => p.Id).ToList();
+                    foreach (float dpi in new[] { 1f, 2f })
+                        foreach (bool mmol in new[] { false, true })
+                            foreach (bool folded in new[] { true, false })
+                            {
+                                OverlayForm.Dpi = dpi;
+                                string w = "MP08-O " + step + " (" + dpi + "x, " + (mmol ? "mmol/L" : "mg/dL") + ", " + (folded ? "folded" : "open") + "): ";
+                                List<string> labels;
+                                string capText = MainForm.SideCaptionOf(s, running, out labels);
+                                string id = MainForm.ViewId(s.DashPerson, running, s.MultiEnabled);
+                                var r = readings.ContainsKey(id) ? readings[id] : null;
+                                string tip = MainForm.SideTipText(capText, r, mmol);
+                                Ok(id == expectId, w + "the card shows person '" + expectId + "' (" + id + ")");
+                                Ok(capText == PeopleNames.Pick(PeopleNames.Labels(s), expectId) && capText.StartsWith(who(expectId).Trim().Length > 0 ? who(expectId).Trim().Substring(0, Math.Min(10, who(expectId).Trim().Length)) : "", StringComparison.Ordinal),
+                                    w + "the caption is that person's full label");
+                                string expectTip = capText + ": " + (r == null ? "---" : Gl.Fmt(r.Mgdl, mmol) + " " + Gl.Unit(mmol) + " " + Gl.ArrowChar(r.Rate));
+                                Ok(tip == expectTip, w + "tooltip and accessible name '" + (tip.Length > 40 ? tip.Substring(0, 20) + "…" + tip.Substring(tip.Length - 18) : tip) + "'");
+                                using (var small = new Font("Segoe UI", 8.5f * dpi))
+                                using (var big = new Font("Segoe UI Semibold", 12f * dpi))
+                                {
+                                    int sw = folded ? Theme.S(68) : Theme.S(240);
+                                    var rc = new RectangleF(Theme.S(8), Theme.S(4), sw - Theme.S(16), Theme.S(80));
+                                    Rectangle cap, val, arr; SideCard.FoldedLayout(rc, true, out cap, out val, out arr);
+                                    var lr = SideCard.OpenCaptionRect(Theme.S(18), sw - Theme.S(36));
+                                    using (var b = new Bitmap(sw, Theme.S(90))) using (var g = Graphics.FromImage(b))
+                                    using (var b2 = new Bitmap(sw, Theme.S(90))) using (var g2 = Graphics.FromImage(b2))
+                                    {
+                                        // the first paint after the change, then the same paint with nothing remembered: identical
+                                        g.Clear(Color.White);
+                                        if (folded) SideCard.DrawFolded(g, rc, capText, labels, r == null ? "---" : Gl.Fmt(r.Mgdl, mmol), r == null ? null : Gl.ArrowChar(r.Rate), small, big, Color.Black, Color.Black);
+                                        else SideCard.DrawOpenCaption(g, lr, capText, labels, small, Color.Black);
+                                        string shown = SideCard.Fit(g, capText, labels, small, folded ? cap.Width : SideCard.OpenTextRect(lr).Width);
+                                        SideCard.ClearCache();
+                                        g2.Clear(Color.White);
+                                        if (folded) SideCard.DrawFolded(g2, rc, capText, labels, r == null ? "---" : Gl.Fmt(r.Mgdl, mmol), r == null ? null : Gl.ArrowChar(r.Rate), small, big, Color.Black, Color.Black);
+                                        else SideCard.DrawOpenCaption(g2, lr, capText, labels, small, Color.Black);
+                                        var i1 = Mp8Ink(b); var i2 = Mp8Ink(b2);
+                                        Ok(i1.Count > 0 && i1.Count == i2.Count && i1.SequenceEqual(i2), w + "the first paint draws the current label ('" + shown + "'), not a remembered older one");
+                                        Ok(Mp8Whole(shown, capText) && !labels.Where(l => l != capText).Any(l => l.Length <= 60 ? Mp8Reads(l).Contains(shown) : SideCard.ReadsAs(l, shown)),
+                                            w + "'" + shown + "' belongs to that person only");
+                                    }
+                                }
+                            }
+                    OverlayForm.Dpi = keep;
+                };
+                SideCard.ClearCache();
+                s.DashPerson = ""; check("main person", "");
+                s.DashPerson = "mp8rb"; check("Ben chosen", "mp8rb");
+                s.MainName = long400; check("main renamed to 400 characters, Ben chosen", "mp8rb");
+                s.DashPerson = ""; check("main (400 characters) chosen", "");
+                s.People[0].Name = long1024; s.DashPerson = "mp8ra"; check("Anna renamed to 1,024 characters and chosen", "mp8ra");
+                s.People[0].Name = long400; check("Anna renamed to the main person's name (numbered)", "mp8ra");
+                s.SideCollapsed = true; s.DashPerson = "mp8rb"; check("folded, Ben chosen", "mp8rb");
+                s.SideCollapsed = false;
+                s.People[1].Enabled = false; check("Ben turned off: back to the main person", "");
+                readings[""] = null; check("main person without a reading", "");
+                readings[""] = new Reading { Time = Gl.Now() - 3 * 3600000L, Mgdl = 75, Rate = 0 }; check("main person with a stale reading", "");
+                s.People[1].Enabled = true; check("Ben back on: Ben again", "mp8rb");
+                // reload: the full names are kept as typed
+                s.Save();
+                var back = AppSettings.Load();
+                Ok(back.MainName == long400 && back.People[0].Name == long400 && back.People[1].Name == "Ben" && back.DashPerson == "mp8rb",
+                    "MP08-O: after a reload the saved names are whole (" + back.MainName.Length + " and " + back.People[0].Name.Length + " characters) and Ben is still chosen");
+                back.People[0].Name = long1024; back.Save();
+                Ok(AppSettings.Load().People[0].Name == long1024, "MP08-O: a 1,024-character name is saved and reloaded whole");
+                // one person: no label, the folded card as before
+                s.MultiEnabled = false; List<string> none;
+                Ok(MainForm.SideCaptionOf(s, new List<string> { "mp8ra", "mp8rb" }, out none) == null && MainForm.SideTipText(null, MpR(110), false) == null,
+                    "MP08-O: one person: no label and no person in the tooltip");
+            }
+            finally { OverlayForm.Dpi = keep; SideCard.ClearCache(); try { File.Delete(AppSettings.FilePath); } catch { } }
         }
 
     }
