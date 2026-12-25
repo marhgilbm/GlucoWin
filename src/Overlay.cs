@@ -16,6 +16,8 @@ namespace GlucoPC
         public bool Flash;
         /// <summary>An alarm is active: animate the number even if no level animation matches.</summary>
         public bool AlarmFx;
+        /// <summary>MP-03: whose alarms are on ("" = the main person): with several people shown, their lines are marked.</summary>
+        public HashSet<string> AlarmOwners = new HashSet<string>();
         bool flashOn;
         bool adjust;
         /// <summary>Adjust mode: highlighted border, always draggable, never click-through.</summary>
@@ -735,6 +737,7 @@ namespace GlucoPC
             if (others.Length > 0)
             {
                 if (S.MainName != "") { var mn = Txt(S.MainName, small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn); }
+                if (AlarmOwners.Contains("")) AlarmMark(row1, S.MainName != "" ? row1[0] : null, small);
                 float pv = big * 0.72f;
                 foreach (var pr in others)
                 {
@@ -744,6 +747,7 @@ namespace GlucoPC
                     var nameEl = Txt(pr.Name, small, txt, S.OvFontText, S.OvBoldText);
                     if (S.OvShowChart && pr == chartRun) nameEl.Underline = true;
                     var row = new List<El> { nameEl };
+                    if (AlarmOwners.Contains(pr.P.Id)) AlarmMark(row, nameEl, small);
                     var pvEl = Txt(pc == null ? "---" : Gl.Fmt(pc.Mgdl, mmol), pv, pcol, S.OvFont, S.OvBold);
                     pvEl.Strike = pc != null && pold;
                     row.Add(pvEl);
@@ -848,6 +852,16 @@ namespace GlucoPC
             rowHits = hits;
             foreach (var row in rows) foreach (var e in row) if (e.Path != null) e.Path.Dispose();
             return bmp;
+        }
+
+        /// <summary>MP-03: marks a person's line as the one alarming: their name in the alarm colour and a "!" before it (at
+        /// the start of the line when the main person has no name).</summary>
+        void AlarmMark(List<El> row, El name, float size)
+        {
+            var ac = Draw.C(S.ColorAlarm);
+            if (name != null) name.Color = ac;
+            int at = name != null ? row.IndexOf(name) : 0;
+            row.Insert(Math.Max(0, at), Txt("!", size, ac, S.OvFontText, true));
         }
 
         void DrawEl(Graphics g, El e, float x, float y, float outline, FxState fx = null)

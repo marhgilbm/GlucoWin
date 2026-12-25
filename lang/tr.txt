@@ -844,3 +844,5 @@
 871|GlucoWin artık Medtrum biriminin onaylanmasını istiyor. {0} bağlantıları, siz Kişiler bölümünde onaylayana kadar değerleri mmol/L olarak okumaya devam eder.
 872|Kişi:
 873|{0} hesabınız {1} için kopyalandı. \"Ara\"ya tıklayın, hastayı seçin, ardından \"Kaydet ve bağlan\"a tıklayın.
+874|Ayrıca: {0}
+875|Bu pencere, overlay bu kişiyi göstermediği ve bu alarm yalnızca animasyonla gösterildiği için açıldı.

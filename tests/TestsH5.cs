@@ -170,13 +170,13 @@ namespace GlucoPC.Tests
                 Ok(!AllControls(f).Any(c => c.Name == "note"), "an ordinary alarm window has no note");
 
             string mf = File.ReadAllText(@"src\MainForm.cs");
-            int visual = mf.IndexOf("if (mode == \"visual\")", StringComparison.Ordinal);
-            int fallback = mf.IndexOf("Fallback.Start(type, r, name);", StringComparison.Ordinal);
-            int sound = mf.IndexOf("AlarmSound.Play(cfg);", StringComparison.Ordinal);
-            Ok(visual > 0 && fallback > visual && fallback < sound, "a visual-only alarm starts the fallback before returning, without playing a sound");
-            Ok(mf.Contains("            Fallback.Update();\r\n") || mf.Contains("            Fallback.Update();\n"), "settings changes (turning the overlay off) update the fallback");
-            Ok(mf.Contains("if (a != null && !mgr.Active.Contains(a)) { Fallback.End(); AlarmDone(); }"), "the window closes when the alarm condition ends");
-            Ok(mf.Contains("if (Fallback.Alarm != null) { Fallback.End(); AlarmDone(); }"), "snoozing ends the visual alarm and its window");
+            // MP-02: alarms now go through the alarm centre (src\AlarmCenter.cs); its behaviour is tested in TestsMultiPerson
+            string ac = File.ReadAllText(@"src\AlarmCenter.cs").Replace("\r\n", "\n");
+            Ok(ac.Contains("            if (e.Mode != \"visual\")\n            {\n                OpenPopup(e, true);") && ac.Contains("if (sound) PlaySound(cfg);"),
+                "a visual-only alarm never plays a sound; it is shown by the overlay or the stand-in window");
+            Ok(mf.Contains("            Center.Present();\r\n") || mf.Contains("            Center.Present();\n"), "settings changes (turning the overlay off) update the fallback");
+            Ok(mf.Contains("Center.Reconcile(false);") && ac.Contains("if (e.Mgr == null || !e.Mgr.Active.Contains(e.Type)) return false;"), "the window closes when the alarm condition ends");
+            Ok(mf.Contains("Center.Reconcile(true);"), "snoozing ends the visual alarm and its window");
             Ok(mf.Contains("bool OverlayShowing { get { return S.OvEnabled && overlay != null && overlay.Visible; } }"), "the overlay counts as showing only when it is on and visible");
         }
 

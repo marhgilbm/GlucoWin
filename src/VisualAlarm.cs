@@ -33,6 +33,8 @@ namespace GlucoPC
         public Reading Reading { get; private set; }
         public string Name { get; private set; }
         public bool WindowOpen { get { return window != null && !window.IsDisposed; } }
+        /// <summary>The window open now, or null.</summary>
+        public Form Window { get { return WindowOpen ? window : null; } }
 
         /// <summary>A visual-only alarm starts (replacing any earlier one): the window opens if the overlay is off.</summary>
         public void Start(string type, Reading r, string name)

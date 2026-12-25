@@ -846,3 +846,5 @@
 871|Hinihiling na ngayon ng GlucoWin na kumpirmahin ang unit ng Medtrum. Patuloy na binabasa ng mga koneksyon ni {0} ang mga value bilang mmol/L hangga't hindi mo ito kinukumpirma sa Mga Tao.
 872|Tao:
 873|Nakopya ang iyong {0} account kay {1}. I-click ang \"Hanapin\", piliin ang pasyente, saka ang \"I-save at ikonekta\".
+874|Pati: {0}
+875|Lumabas ang window na ito dahil hindi ipinapakita ng overlay ang taong ito at animasyon lang ang paraan ng pagpapakita ng alarm na ito.

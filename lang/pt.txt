@@ -844,3 +844,5 @@
 871|O GlucoWin agora pede para confirmar a unidade do Medtrum. As conexões de {0} continuam lendo os valores em mmol/L até você confirmá-la em Pessoas.
 872|Pessoa:
 873|Sua conta {0} foi copiada para {1}. Clique em \"Buscar\", escolha o paciente e depois \"Salvar e conectar\".
+874|Também: {0}
+875|Esta janela aparece porque o overlay não mostra esta pessoa e este alarme só é mostrado como animação.

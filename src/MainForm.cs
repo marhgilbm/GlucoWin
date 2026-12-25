@@ -34,7 +34,6 @@ namespace GlucoPC
         OverlayForm overlay;
         NotifyIcon tray;
         System.Windows.Forms.Timer tick;
-        AlarmForm alarmForm;
         QuickPanel quick;
         bool allowShow, exiting, started, balloonShown;
         readonly ShowGate showGate = new ShowGate(); // another copy asked to show this window (kept until the window exists)
@@ -663,8 +662,7 @@ namespace GlucoPC
         {
             Alarms.SnoozeUntil = Gl.Now() + minutes * 60000L;
             foreach (var pr in people) pr.Alarms.SnoozeUntil = Alarms.SnoozeUntil;
-            if (alarmForm != null && !alarmForm.IsDisposed) alarmForm.Close();
-            if (Fallback.Alarm != null) { Fallback.End(); AlarmDone(); }
+            Center.Reconcile(true); // MP-02: every snoozed alarm ends (a forced very low stays)
             tray.ShowBalloonTip(3000, "GlucoWin", I18n.T("Alarmas pospuestas {0} min.", minutes), ToolTipIcon.Info);
             UpdateAll();
         }
@@ -810,8 +808,8 @@ namespace GlucoPC
                 overlay.Render();
             }
             else if (overlay.Visible) overlay.Hide();
-            // D04-c: the overlay was turned off during a visual-only alarm: show it in the alarm window instead
-            Fallback.Update();
+            // D04-c and MP-03: the overlay (or a person's line on it) was turned off or on during an alarm: show it there or in a window
+            Center.Present();
             Engine.Recalc();
             SyncPeople();
             foreach (var pr in people) pr.Engine.Recalc();
@@ -832,6 +830,7 @@ namespace GlucoPC
         {
             foreach (var pr in people) { try { pr.Engine.Stop(); } catch { } }
             people.Clear();
+            CheckVisualEnd(); // MP-02: their alarms end with them, nobody else's
             UpdateAll();
         }
 
@@ -856,6 +855,7 @@ namespace GlucoPC
                     people.Add(pr);
                     pr.Engine.Start();
                 }
+            CheckVisualEnd(); // MP-02: alarms of people no longer followed (or of an earlier runner) end; the others stay
             lastTrayKey = "";
             UpdateAll();
         }
@@ -2868,50 +2868,42 @@ namespace GlucoPC
             string mode = AlarmMode(S, cfg);
             string name = who != null ? who.Name : (S.MultiEnabled && people.Count > 0 && S.MainName != "" ? S.MainName : null);
             Log.I("Aviso " + type + (who != null ? " [" + who.P.Id + "]" : "") + ": " + mode);
-            // end the previous alarm first (closing it resets the overlay state)
-            if (alarmForm != null && !alarmForm.IsDisposed) { alarmForm.Close(); alarmForm.Dispose(); }
-            AlarmDone();
-            Fallback.End();
-            visualMgr = who != null ? who.Alarms : Alarms;
-            if (mode != "sound")
-            {
-                overlay.Flash = S.OvFlash || mode == "visual";
-                overlay.AlarmFx = true;
-            }
-            if (mode == "visual")
-            {
-                // animation only: keeps going while the alarm condition lasts. D04-c: with the overlay off the
-                // animation can't be seen, so the alarm window stands in for it (no sound)
-                overlay.Render();
-                Fallback.Start(type, r, name);
-                return;
-            }
-            AlarmSound.Play(cfg);
-            tray.ShowBalloonTip(5000, (name != null ? name + " · " : "") + I18n.T("Alarma: {0}", AlarmTypes.Name(type)), Gl.Fmt(r.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + " " + Gl.ArrowChar(r.Rate), ToolTipIcon.Warning);
-            alarmForm = new AlarmForm(this, type, r, cfg, name);
-            alarmForm.FormClosed += delegate { AlarmDone(); };
-            if (cfg.Popup) alarmForm.Show();
-            else alarmForm.StartSilent(AlarmDone);
+            // MP-02: kept per person until each one is over; only this newly fired alarm sounds and is notified
+            Center.Fire(who != null ? who.P.Id : "", name, type, r, who != null ? who.Alarms : Alarms, test);
         }
 
-        AlarmManager visualMgr;
-        VisualAlarmFallback fallback;
+        AlarmCenter center;
 
-        /// <summary>The visual-only alarm in progress and its stand-in window (D04-c).</summary>
-        VisualAlarmFallback Fallback
+        /// <summary>MP-02/MP-03: every alarm in progress, for every person, and how it is shown.</summary>
+        internal AlarmCenter Center
         {
             get
             {
-                return fallback ?? (fallback = new VisualAlarmFallback(
-                    () => OverlayShowing,
-                    (type, r, name) =>
+                if (center != null) return center;
+                center = new AlarmCenter(S)
+                {
+                    RowShown = RowShownOnOverlay,
+                    Current = AlarmStillCurrent,
+                    SetOverlay = (flash, fx, owners) =>
                     {
-                        Log.I("Aviso " + type + ": ventana, porque el overlay está oculto");
-                        return new AlarmForm(S, Snooze, type, r, S.Alarm(type), name,
-                            I18n.T("Esta ventana aparece porque el overlay está oculto y esta alarma solo se muestra con una animación."));
+                        if (overlay == null) return;
+                        overlay.Flash = flash; overlay.AlarmFx = fx; overlay.AlarmOwners = new HashSet<string>(owners);
+                        overlay.Render();
                     },
-                    w => w.Show(),
-                    AlarmDone));
+                    MakePopup = (e, others, sound) => new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, null, others),
+                    MakeWindow = (e, others) =>
+                    {
+                        // D04-c and MP-03: the overlay is off, or doesn't show this person's line
+                        bool shown = OverlayShowing;
+                        Log.I("Aviso " + e.Type + ": ventana, porque " + (shown ? "el overlay no muestra a esta persona" : "el overlay está oculto"));
+                        return new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, shown
+                            ? I18n.T("Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.")
+                            : I18n.T("Esta ventana aparece porque el overlay está oculto y esta alarma solo se muestra con una animación."), others);
+                    },
+                    Balloon = e => tray.ShowBalloonTip(5000, (e.Name != null ? e.Name + " · " : "") + I18n.T("Alarma: {0}", AlarmTypes.Name(e.Type)),
+                        Gl.Fmt(e.Reading.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + " " + Gl.ArrowChar(e.Reading.Rate), ToolTipIcon.Warning),
+                };
+                return center;
             }
         }
 
@@ -2924,20 +2916,26 @@ namespace GlucoPC
 
         bool OverlayShowing { get { return S.OvEnabled && overlay != null && overlay.Visible; } }
 
-        /// <summary>Stops an animation-only alarm once its condition is over, closing its stand-in window too.</summary>
-        void CheckVisualEnd()
+        /// <summary>MP-03: whether the overlay is on screen and shows this person's line ("" = the main person). Other people
+        /// have a line only while following several people and showing them on the overlay are both on.</summary>
+        bool RowShownOnOverlay(string owner)
         {
-            var mgr = visualMgr ?? Alarms;
-            string a = Fallback.Alarm;
-            if (a != null && !mgr.Active.Contains(a)) { Fallback.End(); AlarmDone(); }
+            if (!OverlayShowing) return false;
+            if (string.IsNullOrEmpty(owner)) return true;
+            return S.MultiEnabled && S.MultiOverlay && people.Any(p => p.P.Id == owner);
         }
 
-        void AlarmDone()
+        /// <summary>MP-02: an alarm's person is still followed (the very runner that raised it) with their alarms on.</summary>
+        bool AlarmStillCurrent(AlarmEntry e)
         {
-            AlarmSound.Stop();
-            overlay.Flash = false;
-            overlay.AlarmFx = false;
-            overlay.Render();
+            if (string.IsNullOrEmpty(e.Owner)) return ReferenceEquals(e.Mgr, Alarms);
+            return people.Any(p => p.P.Id == e.Owner && ReferenceEquals(p.Alarms, e.Mgr) && p.P.UseAlarms);
+        }
+
+        /// <summary>Ends the alarms that are over (any person's) and shows those still in progress.</summary>
+        void CheckVisualEnd()
+        {
+            Center.Reconcile(false);
         }
 
         public void TestAlarm(string type)
@@ -2958,7 +2956,12 @@ namespace GlucoPC
 
         /// <summary>note: an optional line under the reading saying why the window appears (the visual alarm fallback).
         /// The window itself never plays a sound.</summary>
-        public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note)
+        public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note) : this(s, snooze, type, r, cfg, who, note, null) { }
+
+        Label others;
+
+        /// <summary>others: the other alarms in progress (MP-02), shown under the reading; "" or null = none.</summary>
+        public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note, string others)
         {
             ScreenCapture.Track(this);
             Text = "GlucoWin - " + I18n.T("Alarma");
@@ -2982,6 +2985,9 @@ namespace GlucoPC
             if (type == AlarmTypes.Obsolete) v = I18n.T("Sin datos nuevos desde las {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
             bool hasNote = !string.IsNullOrEmpty(note);
             lay.Controls.Add(new Label { Text = v, Font = Theme.Semi(15f), AutoSize = true, ForeColor = Draw.ValueColor(s, r.Mgdl), Margin = new Padding(3, Theme.S(6), 3, Theme.S(hasNote ? 8 : 16)) });
+            this.others = new Label { Name = "others", Text = others ?? "", Font = Theme.Base, ForeColor = Theme.Warn, AutoSize = true, Visible = !string.IsNullOrEmpty(others),
+                MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(12)) };
+            lay.Controls.Add(this.others);
             if (hasNote)
                 lay.Controls.Add(new Label { Name = "note", Text = note, Font = Theme.Small, ForeColor = Theme.Dim, AutoSize = true,
                     MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(16)) });
@@ -2999,6 +3005,14 @@ namespace GlucoPC
         }
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+
+        /// <summary>The other alarms in progress changed (MP-02).</summary>
+        public void SetOthers(string text)
+        {
+            if (IsDisposed || others == null) return;
+            others.Text = text ?? "";
+            others.Visible = !string.IsNullOrEmpty(text);
+        }
 
         public void StartSilent(Action done)
         {

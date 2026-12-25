@@ -87,5 +87,199 @@ namespace GlucoPC.Tests
             string mf = File.ReadAllText(@"src\MainForm.cs");
             Ok(mf.Contains("int shownVal = hv.Display(ViewEngine, r);") && !mf.Contains("shownMg"), "MP01: the card draws the number for the person it shows");
         }
+
+        /// <summary>The real alarm managers and the alarm centre, with pretend windows that are created but never put on screen.</summary>
+        class MpAlarms
+        {
+            public readonly AppSettings S = new AppSettings();
+            public readonly AlarmCenter C;
+            public readonly Dictionary<string, AlarmManager> M = new Dictionary<string, AlarmManager>();
+            public readonly HashSet<AlarmManager> Live = new HashSet<AlarmManager>();
+            public readonly HashSet<string> Rows = new HashSet<string>();   // owners whose line the overlay shows
+            public int Sounds, Stops, Balloons, Popups, Windows;
+            public bool Flash, Fx; public List<string> FxOwners = new List<string>();
+            public Form Popup, Window;   // the last made
+            public readonly List<Action> SilentDone = new List<Action>();
+            public MpAlarms(string mode)
+            {
+                S.AlarmsEnabled = true; S.InactiveEnabled = false; S.AlarmSilent = false;
+                foreach (var t in new[] { AlarmTypes.Low, AlarmTypes.High, AlarmTypes.VeryLow, AlarmTypes.VeryHigh }) { S.Alarm(t).Mode = mode; S.Alarm(t).Popup = true; }
+                C = new AlarmCenter(S)
+                {
+                    RowShown = o => Rows.Contains(o),
+                    Current = e => Live.Contains(e.Mgr),
+                    SetOverlay = (f, x, o) => { Flash = f; Fx = x; FxOwners = o.ToList(); },
+                    MakePopup = (e, others, sound) => { Popups++; Popup = new Form { Text = "P|" + e.Type + "|" + e.Reading.Mgdl + "|" + e.Name + "|" + (sound ? "sound" : "silent") + "|" + others }; return Popup; },
+                    MakeWindow = (e, others) => { Windows++; Window = new Form { Text = "W|" + e.Type + "|" + e.Reading.Mgdl + "|" + e.Name + "|" + others }; return Window; },
+                    Show = f => { var h = f.Handle; },
+                    StartSilent = (f, done) => SilentDone.Add(done),
+                    PlaySound = c => Sounds++, StopSound = () => Stops++, Balloon = e => Balloons++,
+                    UpdateOthers = (f, t) => { f.Tag = t; },
+                };
+                foreach (var who in new[] { "", "anna", "ben", "carla" })
+                {
+                    var m = new AlarmManager(S); string w = who;
+                    m.Fired += (t, r) => C.Fire(w, w == "" ? null : w, t, r, m, false);
+                    M[who] = m; Live.Add(m);
+                }
+            }
+            public void Reading(string who, int mg) { M[who].Check(MpR(mg)); C.Reconcile(false); }
+            public string Shown { get { var w = C.WindowForm; return w != null ? w.Text : "-"; } }
+            public string PopupShown { get { var p = C.PopupForm; return p != null ? p.Text : "-"; } }
+        }
+
+        /// <summary>MP-02. Would fail if, after a second person's alarm replaced the first and then cleared, the first person's
+        /// alarm (still true) were no longer shown, or came back only with a new sound.</summary>
+        static void Test_MP02_OverlappingAlarmsStayShownUntilEachClears()
+        {
+            // visual-only alarms, overlay hidden: the stand-in window shows them
+            var a = new MpAlarms("visual");
+            a.Reading("ben", 60);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Ben's low is shown (" + a.Shown + ")");
+            a.Reading("anna", 280);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.High + "|280|anna|") && a.Shown.Contains("ben"), "MP02: Anna's high is shown, and names Ben's low too (" + a.Shown + ")");
+            int made = a.Windows;
+            a.Reading("anna", 110);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Anna back in range: Ben's low is shown again at once (" + a.Shown + ")");
+            Eq(0, a.Sounds, "MP02: visual-only alarms never sound");
+            Ok(a.C.Pending.Count == 1 && a.C.Pending[0].Owner == "ben", "MP02: only Ben's alarm is still pending");
+            a.Reading("ben", 110);
+            Ok(a.Shown == "-" && a.C.Pending.Count == 0 && !a.Fx, "MP02: Ben back in range: nothing left to show");
+
+            // the other order: clear the first one first
+            a = new MpAlarms("visual");
+            a.Reading("anna", 280); a.Reading("ben", 60);
+            a.Reading("anna", 110);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: other order, clearing the earlier alarm keeps Ben's shown");
+            a.Reading("ben", 110);
+            Ok(a.Shown == "-", "MP02: and ends when Ben clears");
+
+            // the same alarm type for two people at once
+            a = new MpAlarms("visual");
+            a.Reading("ben", 60); a.Reading("carla", 62);
+            Eq(2, a.C.Pending.Count, "MP02: two people's lows are both pending");
+            a.Reading("carla", 110);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Carla clears: Ben's low is shown");
+            a.Reading("ben", 61);
+            Eq(1, a.C.Pending.Count, "MP02: a repeat reading inside the repeat time adds nothing");
+
+            // overlay showing everyone: the overlay marks each alarming person; one clearing leaves the other marked
+            a = new MpAlarms("visual"); a.Rows.UnionWith(new[] { "", "anna", "ben" });
+            a.Reading("ben", 60); a.Reading("anna", 280);
+            Ok(a.Fx && a.FxOwners.Contains("ben") && a.FxOwners.Contains("anna") && a.Shown == "-", "MP02: overlay on: both people marked, no window");
+            a.Reading("anna", 110);
+            Ok(a.Fx && a.FxOwners.SequenceEqual(new[] { "ben" }), "MP02: Anna clears: the overlay still shows Ben's alarm");
+
+            // the user dismisses one alarm's window: the other is shown, the dismissed one does not come back
+            a = new MpAlarms("visual");
+            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.C.WindowForm.Close();
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: closing Anna's window shows Ben's");
+            a.Reading("anna", 281);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Anna's dismissed alarm does not come back inside its repeat time");
+
+            // snooze: every alarm ends (global snooze), unless a forced very low
+            a = new MpAlarms("visual");
+            a.Reading("ben", 60); a.Reading("anna", 280);
+            foreach (var m in a.M.Values) m.SnoozeUntil = Gl.Now() + 3600000;
+            a.C.Reconcile(true);
+            Ok(a.C.Pending.Count == 0 && a.Shown == "-", "MP02: snoozing ends every alarm shown");
+
+            // a person removed or their runner rebuilt: only their alarm goes
+            a = new MpAlarms("visual");
+            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Live.Remove(a.M["anna"]); a.C.Reconcile(false);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|") && a.C.Pending.Count == 1, "MP02: removing Anna ends her alarm and shows Ben's");
+            a.Live.Remove(a.M["ben"]); a.C.Reconcile(false);
+            Ok(a.C.Pending.Count == 0 && a.Shown == "-", "MP02: removing Ben too: nothing stranded");
+
+            // alarms turned off for a type, or altogether, while one is shown
+            a = new MpAlarms("visual");
+            a.Reading("ben", 60);
+            a.S.Alarm(AlarmTypes.Low).Enabled = false; a.C.Reconcile(false);
+            Eq(0, a.C.Pending.Count, "MP02: turning that alarm off ends it");
+
+            // sound and window: the newer alarm sounds; closing it shows the earlier one again without sound
+            a = new MpAlarms("both");
+            a.Reading("ben", 60);
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.Low + "|60|ben|sound"), "MP02: Ben's alarm sounds with its window");
+            a.Reading("anna", 280);
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.High + "|280|anna|sound") && a.PopupShown.Contains("ben"), "MP02: Anna's alarm sounds and names Ben's");
+            Eq(2, a.Sounds, "MP02: two alarms, two sounds");
+            a.C.PopupForm.Close();
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.Low + "|60|ben|silent"), "MP02: closing Anna's window shows Ben's again, silently (" + a.PopupShown + ")");
+            Eq(2, a.Sounds, "MP02: no sound is played twice");
+            Eq(2, a.Balloons, "MP02: no notification is shown twice");
+            a.C.PopupForm.Close();
+            Ok(a.PopupShown == "-" && a.C.Pending.Count == 0 && !a.Fx, "MP02: closing Ben's window ends everything");
+
+            // the window is kept for an alarm whose condition cleared until the user closes it (as before), then the rest shows
+            a = new MpAlarms("both");
+            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("anna", 110);
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.High + "|280|anna|"), "MP02: Anna's open window stays until closed");
+            a.C.PopupForm.Close();
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.Low + "|60|ben|silent"), "MP02: then Ben's is shown");
+
+            // a late 'done' from an earlier sound-only alarm never ends a newer one
+            a = new MpAlarms("both");
+            foreach (var t in new[] { AlarmTypes.Low, AlarmTypes.High }) a.S.Alarm(t).Popup = false;
+            a.Reading("ben", 60); a.Reading("anna", 280);
+            Eq(2, a.SilentDone.Count, "MP02: two sound-only alarms");
+            a.SilentDone[0]();
+            Ok(a.C.Pending.Any(e => e.Owner == "anna"), "MP02: Ben's late end never ends Anna's alarm");
+            a.SilentDone[1]();
+            Ok(!a.C.Pending.Any(e => e.Owner == "anna"), "MP02: Anna's own end does");
+
+            string center = File.ReadAllText(@"src\AlarmCenter.cs");
+            Ok(!center.Contains("PhoneBox"), "MP02: showing an alarm again never sends it to PhoneBox");
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("Center.Fire(who != null ? who.P.Id : \"\", name, type, r, who != null ? who.Alarms : Alarms, test);"), "MP02: every alarm goes to the alarm centre, by person ID");
+            Ok(System.Text.RegularExpressions.Regex.IsMatch(mf, @"void CheckVisualEnd\(\)\s*\{\s*Center\.Reconcile\(false\);"), "MP02: every check reconciles every pending alarm");
+            Ok(mf.Contains("            Center.Reconcile(true);"), "MP02: snoozing reconciles (and ends snoozed alarms)");
+        }
+
+        /// <summary>MP-03. Would fail if another person's visual alarm could flash an overlay that shows only the main person, with
+        /// nothing saying whose alarm it is.</summary>
+        static void Test_MP03_VisualAlarmNamesThePerson()
+        {
+            // the overlay shows the main person only
+            var a = new MpAlarms("visual"); a.Rows.Add("");
+            a.Reading("ben", 60);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP03: Ben's alarm opens a window naming him (" + a.Shown + ")");
+            Ok(!a.Fx, "MP03: the overlay showing only the main person does not flash for Ben");
+            // showing everyone during the alarm: the overlay marks Ben's line, the window closes
+            a.Rows.Add("ben"); a.C.Present();
+            Ok(a.Fx && a.FxOwners.SequenceEqual(new[] { "ben" }) && a.Shown == "-", "MP03: everyone shown: Ben's line is marked instead of the window");
+            a.Rows.Remove("ben"); a.C.Present();
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|") && !a.Fx, "MP03: hidden again: the window comes back");
+            // the main person and Ben both alarming with only the main line shown
+            a.Reading("", 280);
+            Ok(a.Fx && a.FxOwners.SequenceEqual(new[] { "" }) && a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP03: main's alarm on the overlay, Ben's in the window");
+            Eq(0, a.Sounds, "MP03: silent stays silent");
+
+            string ov = File.ReadAllText(@"src\Overlay.cs");
+            Ok(ov.Contains("public HashSet<string> AlarmOwners"), "MP03: the overlay is told whose alarms are on");
+            Ok(ov.Contains("AlarmMark(") , "MP03: an alarming person's line is marked");
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("bool RowShownOnOverlay(string owner)") && mf.Contains("S.MultiEnabled && S.MultiOverlay"), "MP03: a person counts as shown only when their line is on the overlay");
+        }
+
+
+        /// <summary>MP-02/MP-03: the new alarm texts are translated in every language.</summary>
+        static void Test_MP02_NewTextsTranslated()
+        {
+            var keys = File.ReadAllLines(@"lang\keys.txt");
+            foreach (var es in new[] { "También: {0}", "Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación." })
+            {
+                var k = keys.FirstOrDefault(l => l.EndsWith("|" + es));
+                Ok(k != null, "key exists: " + es.Substring(0, 12));
+                if (k == null) continue;
+                string id = k.Substring(0, k.IndexOf('|') + 1);
+                foreach (var f in Directory.GetFiles("lang", "*.txt").Where(f => !f.EndsWith("keys.txt")))
+                    Ok(File.ReadAllLines(f).Any(l => l.StartsWith(id) && l.Length > id.Length), Path.GetFileName(f) + " translates " + es.Substring(0, 12));
+            }
+        }
+
     }
 }
