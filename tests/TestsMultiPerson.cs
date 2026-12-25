@@ -478,8 +478,11 @@ namespace GlucoPC.Tests
             int i = mf.IndexOf("void PaintSideStatus(", StringComparison.Ordinal);
             int j = mf.IndexOf("// ------------------------------------------------------------------ alarms", i, StringComparison.Ordinal);
             string body = i > 0 && j > i ? mf.Substring(i, j - i) : "";
-            Ok(body.Contains("string cap = SideCaption;") && body.Contains("SideCard.Fit(g, cap, SideLabels()"), "the expanded card shows the person's label, shortened so it still tells people apart");
-            Ok(mf.Contains("string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }"), "the label shows only with several people followed");
+            Ok(body.Contains("string cap = SideCaption;") && body.Contains("SideCard.DrawOpenCaption(g, SideCard.OpenCaptionRect(x, sideStatus.Width - Theme.S(36)), cap, SideLabels(), Theme.Small, Theme.Dim);"),
+                "the expanded card shows the person's label, shortened so it still tells people apart");
+            var one = new AppSettings { SaveHook = () => { } }; one.EnsureDefaults(); one.MultiEnabled = true; List<string> oneLabels;
+            Ok(MainForm.SideCaptionOf(one, new List<string>(), out oneLabels) == null
+                && mf.Contains("string SideCaption { get { List<string> l; return SideCaptionOf(S, people.Select(p => p.P.Id).ToList(), out l); } }"), "the label shows only with several people followed");
             Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName ="), "folded or not, a tooltip and accessible name say whose value it is");
             Ok(mf.Contains("            UpdateSideTip();"), "the tooltip follows the person shown and new values");
         }
@@ -620,7 +623,11 @@ namespace GlucoPC.Tests
             public readonly AlarmCenter C;
             public readonly PeopleRoster R = new PeopleRoster();
             public int Made, Started, Fires, Sounds, Balloons, Popups, Windows;
-            public MpRoster(string mode)
+            public bool Flash; public List<string> FxOwners = new List<string>();
+            /// <summary>src: the people's (and the main person's) service: "nightscout" (each their own site), or "libre" /
+            /// "medtrum": the main person's follower account, which Anna (no patient chosen, bound to kid2 earlier) and Ben
+            /// (kid3 chosen) also use.</summary>
+            public MpRoster(string mode, string src = "nightscout")
             {
                 try { File.Delete(AppSettings.FilePath); } catch { }
                 S = new AppSettings(); S.EnsureDefaults();
@@ -628,6 +635,12 @@ namespace GlucoPC.Tests
                 S.MultiEnabled = true; S.MultiOverlay = false; S.AlarmsEnabled = true; S.InactiveEnabled = false; S.AlarmSilent = false;
                 foreach (var t in new[] { AlarmTypes.Low, AlarmTypes.High, AlarmTypes.VeryLow, AlarmTypes.VeryHigh }) { S.Alarm(t).Mode = mode; S.Alarm(t).Popup = true; S.Alarm(t).Enabled = true; }
                 S.People = new List<PersonConfig> { Mp2P("mp2anna", "Anna"), Mp2P("mp2ben", "Ben") };
+                if (src != "nightscout")
+                {
+                    var m = MpAcct(src, "x", "x", "kid1", "");
+                    m.ApplyTo(S); S.NsUrl = "";
+                    S.People = new List<PersonConfig> { MpAcct(src, "mp2anna", "Anna", "", "kid2"), MpAcct(src, "mp2ben", "Ben", "kid3", "") };
+                }
                 S.Save();
                 Main = new AlarmManager(S);
                 C = new AlarmCenter(S)
@@ -641,10 +654,12 @@ namespace GlucoPC.Tests
                     PlaySound = c => Sounds++, StopSound = () => { }, Balloon = e => Balloons++,
                     UpdateOthers = (f, t) => { f.Tag = t; },
                     RenameForm = (f, e) => { f.Text = f.Text.Substring(0, 2) + e.Name + "|" + e.Type; },
+                    SetOverlay = (f, x, o) => { Flash = f; FxOwners = o.ToList(); },
                 };
                 C.NameOf = id => { var p = R.List.FirstOrDefault(x => x.P.Id == id); return p == null ? null : p.Name; };
                 Main.Fired += (t, r) => { Fires++; C.Fire("", null, t, r, Main, false); };
-                R.Make = p => { Made++; return new PersonRunner(S, p); };
+                // as MainForm.MakeRunner: a new runner starts with the snooze of every alarm (the global snooze)
+                R.Make = p => { Made++; var pr = new PersonRunner(S, p); pr.Alarms.SnoozeUntil = Main.SnoozeUntil; return pr; };
                 R.Start = pr => Started++;
                 R.Fired = (pr, t, r) => { Fires++; C.Fire(pr.P.Id, pr.Name, t, r, pr.Alarms, false); };
                 R.Retarget = C.Retarget;
@@ -674,6 +689,24 @@ namespace GlucoPC.Tests
         }
 
         static void Mp2Cleanup() { H6Reset(); H6Gone("mp2main", "mp2anna", "mp2ben", "mp2carla", "mp2anna2"); }
+
+        /// <summary>A LibreLinkUp or Medtrum connection of the synthetic parent account (pid: the chosen patient, bound: the
+        /// patient bound earlier, both may be "").</summary>
+        static PersonConfig MpAcct(string src, string id, string name, string pid, string bound, string user = "parent@example.test")
+        {
+            var p = new PersonConfig { Id = id, Name = name, Source = src, Enabled = true, UseAlarms = true };
+            if (src == "medtrum")
+            {
+                p.MedUserEnc = Crypto.Protect(user); p.MedPassEnc = Crypto.Protect("synthetic-pass"); p.MedTld = "eu"; p.MedPatientId = pid;
+                p.MedBoundEnc = bound == "" ? "" : Crypto.Protect(bound); p.MedUnit = "mgdl";
+            }
+            else
+            {
+                p.LibreUserEnc = Crypto.Protect(user); p.LibrePassEnc = Crypto.Protect("synthetic-pass"); p.LibreTld = "eu"; p.LibrePatientId = pid;
+                p.LibreBoundEnc = bound == "" ? "" : Crypto.Protect(bound);
+            }
+            return p;
+        }
 
         /// <summary>MP-02 follow-up. Would fail if removing or turning off one person (through the People page's own commit
         /// sequence) ended another person's alarm in progress, restarted their connection, or sounded or notified again.</summary>
@@ -1072,14 +1105,17 @@ namespace GlucoPC.Tests
         sealed class Mp5Src : Source
         {
             public bool Med; public Dictionary<string, string> Patients = new Dictionary<string, string>(); public int Calls;
+            /// <summary>The patient the last fetch read (null: none).</summary>
+            public string LastPid;
             public override string Name { get { return Med ? "medtrum" : "libre"; } }
             public override Dictionary<string, string> GetPatients(AppSettings s) { return Patients; }
             public override Reading Fetch(AppSettings s, DataStore st)
             {
                 Calls++;
-                string pid = Med ? ResolvePatient(s.MedPatientId, s.MedBoundEnc, Patients, b => { s.MedBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient))
-                                 : ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, Patients, b => { s.LibreBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient));
+                string pid = Med ? ResolvePatient(s.MedPatientId, s.MedBoundEnc, Patients, b => { s.MedBoundEnc = b; s.Save(); }, s.CopyWaits)
+                                 : ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, Patients, b => { s.LibreBoundEnc = b; s.Save(); }, s.CopyWaits);
                 if (pid == null) { LastError = "no patient"; return null; }
+                LastPid = pid;
                 return new Reading { Time = Gl.Now() - 60000, Mgdl = 120, Rate = 0, Source = Name };
             }
         }
@@ -1168,7 +1204,9 @@ namespace GlucoPC.Tests
                     SourceIdentity.CopyMainAccount(pc, main);
                     if (med) pc.MedUnit = "mgdl";
                     SourceIdentity.ChoosePatient(pc, med, "kid2");
-                    Ok(!SourceIdentity.NeedsPatient(pc) && pc.CopyNeedsPatient == "", w + "an explicit patient for this account meets the requirement");
+                    Ok(!SourceIdentity.NeedsPatient(pc) && pc.CopyWaits, w + "an explicit patient for this account meets the requirement (once saved)");
+                    SourceIdentity.FinalizeChoice(pc);
+                    Ok(!pc.CopyWaits, w + "saved: the copy no longer waits");
                     var src = new Mp5Src { Med = med }; src.Patients["kid1"] = "Kid 1"; src.Patients["kid2"] = "Kid 2";
                     PersonRunner pr; int news;
                     Ok(Mp5Poll(main, pc, src, out pr, out news) == 1 && news == 1, w + "then the chosen patient's readings come in");
@@ -1185,16 +1223,16 @@ namespace GlucoPC.Tests
                     Ok(!SourceIdentity.NeedsPatient(c2), w + "a copy changed to another account is a new setup (no longer a copy waiting)");
                     var c3 = new PersonConfig { Id = "mp5kid3", Name = "Kid3" };
                     SourceIdentity.CopyMainAccount(c3, main);
-                    string req = c3.CopyNeedsPatient;
                     if (med) c3.MedTld = "com"; else c3.LibreTld = "us";
                     SourceIdentity.ChoosePatient(c3, med, "kid1");
-                    Ok(c3.CopyNeedsPatient == req, w + "a choice for another server leaves the copy's requirement as it was");
+                    if (med) c3.MedTld = "eu"; else c3.LibreTld = "eu";
+                    Ok(c3.CopyWaits && SourceIdentity.NeedsPatient(c3), w + "a choice for another server leaves the copy's requirement as it was");
                 }
                 string pg = File.ReadAllText(@"src\Pages.cs");
                 Ok(pg.Contains("SourceIdentity.CopyMainAccount(pc, S);") && pg.Contains("v => SourceIdentity.ChoosePatient(pc, false, v)") && pg.Contains("v => SourceIdentity.ChoosePatient(pc, true, v)"),
                     "MP05-E: the People page copies and chooses through these functions");
                 Ok(pg.Contains("if (acct() != searched) return;"), "MP05-E: search results for an account changed meanwhile are not offered");
-                Ok(pg.Contains("if (!string.IsNullOrEmpty(c.CopyNeedsPatient) && !SourceIdentity.NeedsPatient(c)) c.CopyNeedsPatient = \"\";"), "MP05-E: a replaced setup is saved without the requirement");
+                Ok(pg.Contains("SourceIdentity.FinalizeChoice(c);\r\n                plan.Add(c);"), "MP05-E: what is saved goes through FinalizeChoice (a replaced setup is saved without the requirement)");
             }
             finally { H6Reset(); H6Gone("mp5kid", "mp5kid2", "mp5kid3", "mp5main"); }
         }
@@ -1334,11 +1372,9 @@ namespace GlucoPC.Tests
                                 {
                                     var sz = TextRenderer.MeasureText(g, shown[i], font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                                     if (set[i].EndsWith(" (2)")) Ok(shown[i].EndsWith("2") || shown[i].EndsWith("(2)"), w + "the number of '" + set[i] + "' stays visible (" + shown[i] + ")");
-                                    // a form that fits and no one else's label could also show: then what is drawn must fit
+                                    // four-fixes 4: what is drawn always fits (no exception when no short form would)
                                     var taken = new HashSet<string>(set.Where((x, j) => j != i).SelectMany(SideCard.Forms).Select(x => x.ToUpperInvariant()));
-                                    Func<string, int> wd = x => TextRenderer.MeasureText(g, x, font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
-                                    bool canFit = SideCard.Forms(set[i]).Any(f => wd(f) <= width && !taken.Contains(f.ToUpperInvariant()));
-                                    Ok(!canFit || sz.Width <= width, w + "'" + set[i] + "' is drawn within the width (" + shown[i] + ", " + sz.Width + " px)");
+                                    Ok(sz.Width <= width, w + "'" + set[i] + "' is drawn within the width (" + shown[i] + ", " + sz.Width + " px)");
                                     Ok(!taken.Contains(shown[i].ToUpperInvariant()), w + "'" + shown[i] + "' can't be mistaken for another person's label");
                                 }
                                 using (var red = new Bitmap(width + 20, 40))
@@ -1356,7 +1392,7 @@ namespace GlucoPC.Tests
                 SideCard.FoldedLayout(new RectangleF(8, 4, 52, 80), false, out c0, out v0, out a0);
                 Ok(c0.IsEmpty && v0.Y == (int)4 + Theme.S(10), "MP08-W: one person: the folded card is as before (no label)");
                 string mf = File.ReadAllText(@"src\MainForm.cs");
-                Ok(mf.Contains("SideCard.FoldedLayout(rc, fcap != null, out capR, out top, out bottom);") && mf.Contains("SideCard.Fit(g, cap, SideLabels(), Theme.Small, lr.Width)")
+                Ok(mf.Contains("SideCard.DrawFolded(g, rc, SideCaption, SideLabels(),") && mf.Contains("SideCard.DrawOpenCaption(g, SideCard.OpenCaptionRect(x, sideStatus.Width - Theme.S(36)), cap, SideLabels(),")
                     && !mf.Contains("TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);"), "MP08-W: both widths of the real card draw the fitted label");
             }
             finally { OverlayForm.Dpi = keep; }
@@ -1389,11 +1425,11 @@ namespace GlucoPC.Tests
             {
                 int made = x.Made;
                 var plan = x.Plan();
-                plan.First(p => p.Id == "mp2anna").CopyNeedsPatient = SourceIdentity.Account(plan.First(p => p.Id == "mp2anna"));
+                plan.First(p => p.Id == "mp2anna").CopyWaits = true;
                 Ok(SourceIdentity.Compare(x.Of("mp2anna").P, plan.First(p => p.Id == "mp2anna")) == SourceChange.None, "MP05-S setup: the settings key is unchanged");
                 Ok(x.Save(plan), "MP05-S: saved");
                 var anna = x.Of("mp2anna");
-                Ok(x.Made == made + 1 && !string.IsNullOrEmpty(anna.Ps.CopyNeedsPatient), "MP05-S: Anna's connection is restarted with the wait (made " + (x.Made - made) + ")");
+                Ok(x.Made == made + 1 && anna.Ps.CopyWaits, "MP05-S: Anna's connection is restarted with the wait (made " + (x.Made - made) + ")");
                 Ok(x.Of("mp2ben").P.Id == "mp2ben" && x.Made == made + 1, "MP05-S: Ben's connection is not restarted");
             }
             finally { x.Done(); Mp2Cleanup(); }
@@ -1419,6 +1455,703 @@ namespace GlucoPC.Tests
             }
             string mf = File.ReadAllText(@"src\MainForm.cs");
             Ok(mf.Contains("RelabelPicker(personPick, S);"), "MP07-P: RelabelPeople refreshes the Dashboard's list");
+        }
+
+        // ------------------------------------------------------------------ four-fixes handoff: MP-02, MP-05, MP-08
+
+        /// <summary>s, or s read as base64 (UTF-8 or UTF-16 text), contains the address (letter case ignored).</summary>
+        static bool MpHasText(string s, string email)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            if (s.IndexOf(email, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            try
+            {
+                var b = Convert.FromBase64String(s);
+                foreach (var enc in new System.Text.Encoding[] { System.Text.Encoding.UTF8, System.Text.Encoding.Unicode })
+                    if (enc.GetString(b).IndexOf(email, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        /// <summary>Where a settings text shows the address: the raw text, or any string value once JSON escapes are undone
+        /// and base64 is decoded (never by decrypting a protected value).</summary>
+        static List<string> MpLeaks(string json, string email)
+        {
+            var found = new List<string>();
+            if (json.IndexOf(email, StringComparison.OrdinalIgnoreCase) >= 0) found.Add("raw text");
+            Action<object, string> walk = null;
+            walk = (o, path) =>
+            {
+                var d = o as Dictionary<string, object>;
+                if (d != null) { foreach (var kv in d) walk(kv.Value, path + "." + kv.Key); return; }
+                var a = o as object[];
+                if (a != null) { for (int i = 0; i < a.Length; i++) walk(a[i], path + "[" + i + "]"); return; }
+                var s = o as string;
+                if (s != null && MpHasText(s, email)) found.Add(path);
+            };
+            walk(Json.Parse(json), "");
+            return found;
+        }
+
+        /// <summary>Files in the data folder written since t that show the address (as UTF-8 or UTF-16).</summary>
+        static List<string> MpLeakFiles(DateTime since, string email)
+        {
+            var bad = new List<string>();
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(AppSettings.FilePath), "*", SearchOption.AllDirectories))
+            {
+                if (File.GetLastWriteTimeUtc(f) < since) continue;
+                byte[] b; try { b = File.ReadAllBytes(f); } catch { continue; }
+                if (System.Text.Encoding.UTF8.GetString(b).IndexOf(email, StringComparison.OrdinalIgnoreCase) >= 0
+                    || System.Text.Encoding.Unicode.GetString(b).IndexOf(email, StringComparison.OrdinalIgnoreCase) >= 0) bad.Add(Path.GetFileName(f));
+            }
+            return bad;
+        }
+
+        /// <summary>Disk-backed main settings (the test data folder) following the synthetic parent account's kid1.</summary>
+        static AppSettings MpDiskMain(bool med, string email)
+        {
+            try { File.Delete(AppSettings.FilePath); } catch { }
+            var s = new AppSettings(); s.EnsureDefaults();
+            s.MultiEnabled = true; s.MainHistoryId = "mp5main"; s.MainName = "Parent";
+            MpAcct(med ? "medtrum" : "libre", "x", "x", "kid1", "", email).ApplyTo(s);
+            s.People = new List<PersonConfig>();
+            Ok(s.CommitSource(() => { }), "MP05 setup: settings written");
+            return s;
+        }
+
+        /// <summary>The People page's save of a plan: what is saved goes through FinalizeChoice, then one atomic commit.</summary>
+        static bool MpCommitPeople(AppSettings s, IEnumerable<PersonConfig> drafts)
+        {
+            var plan = drafts.Select(SourceIdentity.Clone).ToList();
+            foreach (var c in plan) SourceIdentity.FinalizeChoice(c);
+            return s.CommitSource(() => { s.People = plan; });
+        }
+
+        /// <summary>Four-fixes 1. Would fail if copying the main person's LibreLinkUp or Medtrum account into another person
+        /// put the account's email address anywhere in the settings text, in any decoded string value, or in a file written
+        /// meanwhile, through a copy, a save, a reload and a second save; or if the copy then stopped waiting for a patient
+        /// or could not follow the chosen patient with the pretend account.</summary>
+        static void Test_MP05_CopyMarkerDoesNotExposeAccount()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (bool med in new[] { false, true })
+                {
+                    string w = "MP05-L " + (med ? "medtrum" : "libre") + ": ";
+                    string email = (med ? "Mp5Leak.Med+" : "Mp5Leak.Libre+") + Guid.NewGuid().ToString("N").Substring(0, 8) + "@Example.TEST";
+                    var since = DateTime.UtcNow.AddSeconds(-2);
+                    var s = MpDiskMain(med, email);
+                    var pc = new PersonConfig { Id = "mp5leak", Name = "Kid", Enabled = false };
+                    SourceIdentity.CopyMainAccount(pc, s);
+                    Ok(SourceIdentity.NeedsPatient(pc), w + "setup: the copy waits for a patient");
+                    var l = MpLeaks(Json.Ser(pc), email.ToUpperInvariant());
+                    Ok(l.Count == 0, w + "the copied person's settings don't show the address (" + string.Join(", ", l) + ")");
+                    Ok(MpCommitPeople(s, new[] { pc }), w + "saved turned off");
+                    l = MpLeaks(File.ReadAllText(AppSettings.FilePath), email);
+                    Ok(l.Count == 0, w + "settings.json doesn't show the address after the save (" + string.Join(", ", l) + ")");
+                    var back = AppSettings.Load();
+                    Ok(back.People.Count == 1 && SourceIdentity.NeedsPatient(back.People[0]), w + "reloaded: still waiting for a patient");
+                    back.Save();
+                    var again = AppSettings.Load();
+                    l = MpLeaks(File.ReadAllText(AppSettings.FilePath), email);
+                    Ok(l.Count == 0, w + "settings.json doesn't show the address after a second save (" + string.Join(", ", l) + ")");
+                    Ok(SourceIdentity.NeedsPatient(again.People[0]), w + "second reload: still waiting");
+                    var files = MpLeakFiles(since, email);
+                    Ok(files.Count == 0, w + "no file written meanwhile shows the address (" + string.Join(", ", files) + ")");
+                    Ok(SourceIdentity.Account(again.People[0]) == SourceIdentity.Account(SourceIdentity.MainOf(again)), w + "the copy still names the main person's account (decrypted in memory only)");
+
+                    // turned on without a choice: nothing fetched; with a patient chosen and saved: that patient's readings
+                    var src = new Mp5Src { Med = med }; src.Patients["kid1"] = "Kid 1"; src.Patients["kid2"] = "Kid 2";
+                    var on = SourceIdentity.Clone(again.People[0]); on.Enabled = true;
+                    PersonRunner pr; int news;
+                    Ok(Mp5Poll(again, on, src, out pr, out news) == 0 && src.Calls == 0, w + "turned on without a choice: nothing fetched");
+                    pr.Engine.Stop();
+                    SourceIdentity.ChoosePatient(on, med, "kid2");
+                    if (med) on.MedUnit = "mgdl";
+                    Ok(MpCommitPeople(again, new[] { on }), w + "patient chosen and saved");
+                    var done = AppSettings.Load();
+                    Ok(!SourceIdentity.NeedsPatient(done.People[0]), w + "after the saved choice: no longer waiting");
+                    Ok(Mp5Poll(done, done.People[0], src, out pr, out news) == 1 && news == 1 && src.LastPid == "kid2", w + "the chosen patient's readings come in with the pretend account");
+                    pr.Engine.Stop();
+                    l = MpLeaks(File.ReadAllText(AppSettings.FilePath), email);
+                    Ok(l.Count == 0 && MpLeakFiles(since, email).Count == 0, w + "and still nothing shows the address");
+                    l = MpLeaks(SettingsTransfer.ForExport(done), email);
+                    Ok(l.Count == 0, w + "an exported settings file doesn't show it either");
+                }
+            }
+            finally { H6Reset(); H6Gone("mp5leak", "mp5main"); try { File.Delete(AppSettings.FilePath); } catch { } }
+        }
+
+        /// <summary>A settings.json text as an earlier build wrote it: the person's "CopyNeedsPatient" holds marker (a JSON
+        /// value) in plain text. Made from a dictionary, independently of the current writer.</summary>
+        static string MpLegacyText(string baseText, object marker)
+        {
+            var raw = (Dictionary<string, object>)Json.Parse(baseText);
+            var people = (object[])raw["People"];
+            var p = (Dictionary<string, object>)people[0];
+            p["CopyNeedsPatient"] = marker;
+            raw["CopyNeedsPatient"] = "";
+            return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(raw);
+        }
+
+        /// <summary>Four-fixes 1. Would fail if a settings file from the earlier build, with the copied account's email in
+        /// plain text, kept it after loading, lost the wait for a patient, changed anything else (sign-in, history ID, PhoneBox
+        /// key), wrote again on every start, treated files without the marker differently, or, when the file could not be
+        /// written or the marker could not be read, let the connection run or reported the file as cleaned.</summary>
+        static void Test_MP05_LegacyCopyMarkerMigratesSafely()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (bool med in new[] { false, true })
+                {
+                    string w = "MP05-M " + (med ? "medtrum" : "libre") + ": ";
+                    string email = "Mp5Old." + (med ? "med" : "libre") + Guid.NewGuid().ToString("N").Substring(0, 6) + "@example.test";
+                    var s = MpDiskMain(med, email);
+                    var kid = MpAcct(med ? "medtrum" : "libre", "mp5old", "Kid", "", "", email); kid.Enabled = false;
+                    if (med) kid.MedUnit = MedtrumSource.Pending;
+                    Ok(s.CommitSource(() => { s.People = new List<PersonConfig> { kid }; }), w + "setup written");
+                    AppSettings.Load(); // PhoneBox keys given once, as on any start
+                    string baseText = File.ReadAllText(AppSettings.FilePath);
+                    var before = AppSettings.Load().People[0];
+
+                    // files without the marker keep their meaning and are not written again
+                    var t0 = File.GetLastWriteTimeUtc(AppSettings.FilePath);
+                    var plain = AppSettings.Load();
+                    Ok(!SourceIdentity.NeedsPatient(plain.People[0]) && File.ReadAllText(AppSettings.FilePath) == baseText,
+                        w + "a file without the marker: no wait, nothing rewritten");
+
+                    string legacy = MpLegacyText(baseText, (med ? "medtrum|eu|" : "libre|eu|") + email.ToLowerInvariant() + "|");
+                    Ok(legacy.IndexOf(email, StringComparison.OrdinalIgnoreCase) >= 0, w + "setup: the old file shows the address");
+                    File.WriteAllText(AppSettings.FilePath, legacy);
+                    var m1 = AppSettings.Load();
+                    string after1 = File.ReadAllText(AppSettings.FilePath);
+                    var l = MpLeaks(after1, email);
+                    Ok(l.Count == 0, w + "after loading, settings.json no longer shows the address (" + string.Join(", ", l) + ")");
+                    var p1 = m1.People[0];
+                    Ok(SourceIdentity.NeedsPatient(p1), w + "the copy still waits for a patient");
+                    Ok(SourceIdentity.Key(p1) == SourceIdentity.Key(before) && p1.Id == before.Id && p1.PhoneKey == before.PhoneKey
+                        && (med ? p1.MedUserEnc == before.MedUserEnc && p1.MedPassEnc == before.MedPassEnc && p1.MedUnit == before.MedUnit
+                                : p1.LibreUserEnc == before.LibreUserEnc && p1.LibrePassEnc == before.LibrePassEnc),
+                        w + "sign-in, history ID, PhoneBox key and unit unchanged");
+                    Ok(m1.MainHistoryId == "mp5main" && SourceIdentity.Key(SourceIdentity.MainOf(m1)) == SourceIdentity.Key(SourceIdentity.MainOf(s)), w + "the main person unchanged");
+                    var m2 = AppSettings.Load(); var m3 = AppSettings.Load();
+                    Ok(File.ReadAllText(AppSettings.FilePath) == after1 && SourceIdentity.NeedsPatient(m2.People[0]) && SourceIdentity.NeedsPatient(m3.People[0]),
+                        w + "loading twice more: the same file, still waiting (nothing migrated again)");
+
+                    // the file can't be written: nothing reported as cleaned, the original file kept, the copy still blocked
+                    File.WriteAllText(AppSettings.FilePath, legacy);
+                    long logAt = File.Exists(Log.LogFile) ? new FileInfo(Log.LogFile).Length : 0;
+                    AppSettings locked;
+                    using (new FileStream(AppSettings.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        locked = AppSettings.Load();
+                    Ok(File.ReadAllText(AppSettings.FilePath) == legacy, w + "write failed: the original file is still there, unchanged");
+                    Ok(locked.People.Count == 1 && SourceIdentity.NeedsPatient(locked.People[0]), w + "write failed: the copy still waits (not unlocked)");
+                    string log = "";
+                    try { using (var fs = new FileStream(Log.LogFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { fs.Seek(logAt, SeekOrigin.Begin); log = new StreamReader(fs).ReadToEnd(); } } catch { }
+                    Ok(log.Contains("Marca de copia") && !log.Contains("Marca de copia migrada"), w + "write failed: the log says so, not that the file was cleaned");
+                    Ok(log.IndexOf(email, StringComparison.OrdinalIgnoreCase) < 0, w + "the log never shows the address");
+                    var unlocked = AppSettings.Load();
+                    Ok(MpLeaks(File.ReadAllText(AppSettings.FilePath), email).Count == 0 && SourceIdentity.NeedsPatient(unlocked.People[0]), w + "next start: migrated, still waiting");
+
+                    // a marker that can't be read safely: the connection stays blocked, and choosing the patient recovers it
+                    foreach (object odd in new object[] { "garbage", 12345, new Dictionary<string, object> { { "a", "b" } }, "nightscout|https://x|" })
+                    {
+                        File.WriteAllText(AppSettings.FilePath, MpLegacyText(baseText, odd));
+                        var u = AppSettings.Load();
+                        string ow = w + "unreadable marker " + Json.Ser(odd) + ": ";
+                        Ok(u.People.Count == 1, ow + "the settings still load (the person is there)");
+                        if (u.People.Count != 1) continue;
+                        Ok(SourceIdentity.NeedsPatient(u.People[0]), ow + "still blocked");
+                        var src = new Mp5Src { Med = med }; src.Patients["kid1"] = "Kid 1"; src.Patients["kid2"] = "Kid 2";
+                        var on = SourceIdentity.Clone(u.People[0]); on.Enabled = true; if (med) on.MedUnit = "mgdl";
+                        PersonRunner pr; int news;
+                        Ok(Mp5Poll(u, on, src, out pr, out news) == 0 && src.Calls == 0 && pr.Engine.LastError.Length > 0, ow + "turned on: nothing fetched, and it says what to do");
+                        pr.Engine.Stop();
+                        SourceIdentity.ChoosePatient(on, med, "kid2");
+                        Ok(MpCommitPeople(u, new[] { on }), ow + "recovery: the patient chosen and saved");
+                        var r = AppSettings.Load();
+                        Ok(!SourceIdentity.NeedsPatient(r.People[0]) && Mp5Poll(r, r.People[0], src, out pr, out news) == 1 && src.LastPid == "kid2", ow + "then only the chosen patient is followed");
+                        pr.Engine.Stop();
+                    }
+                }
+            }
+            finally { H6Reset(); H6Gone("mp5old", "mp5main"); try { File.Delete(AppSettings.FilePath); } catch { } }
+        }
+
+        /// <summary>A re-copy of the main person's account into Anna's (as the People page does), saved through the roster.</summary>
+        static List<PersonConfig> MpRecopyPlan(MpRoster f, string id)
+        {
+            var plan = f.Plan();
+            SourceIdentity.CopyMainAccount(plan.First(p => p.Id == id), f.S);
+            foreach (var c in plan) SourceIdentity.FinalizeChoice(c);
+            return plan;
+        }
+
+        /// <summary>Four-fixes 2. Would fail if Anna's alarm in progress (her account and server unchanged, no patient chosen,
+        /// bound automatically before) moved to her re-copied connection, which now waits for a patient and polls nothing:
+        /// her entry, overlay marker or window stayed, or Ben's alarm was ended, restarted, sounded or sent again.</summary>
+        static void Test_MP02_RecopyClearsOnlyUnresolvedAlarm()
+        {
+            int sends = 0;
+            try
+            {
+                Gl.Clock = () => H6Now;
+                PhoneBox.SendHook = (p, j) => sends++;
+                foreach (var src in new[] { "libre", "medtrum" })
+                    foreach (var mode in new[] { "visual", "both" })
+                        foreach (bool benFirst in new[] { false, true })
+                            foreach (bool alone in new[] { false, true })
+                            {
+                                if (alone && benFirst) continue;
+                                string w = "MP02-C " + src + "/" + mode + (alone ? "/Anna alone" : benFirst ? "/Ben first" : "/Anna first") + ": ";
+                                var f = new MpRoster(mode, src);
+                                try
+                                {
+                                    if (benFirst) f.Reading("mp2ben", 60);
+                                    f.Reading("mp2anna", 280);
+                                    if (!alone && !benFirst) f.Reading("mp2ben", 60);
+                                    var annaRunner = f.Of("mp2anna");
+                                    Ok(f.Entry("mp2anna") != null && (alone || f.Entry("mp2ben") != null), w + "setup: alarms in progress");
+                                    var benEntry = f.Entry("mp2ben"); var benRunner = f.Of("mp2ben");
+                                    int made = f.Made, fires = f.Fires, sounds = f.Sounds, balloons = f.Balloons; sends = 0;
+                                    var plan = MpRecopyPlan(f, "mp2anna");
+                                    Ok(f.Save(plan), w + "re-copy saved");
+                                    var anna = f.Of("mp2anna");
+                                    Ok(anna != null && !ReferenceEquals(anna, annaRunner) && SourceIdentity.NeedsPatient(anna.P), w + "Anna's connection was replaced and waits for a patient");
+                                    Ok(f.Entry("mp2anna") == null, w + "Anna has no alarm entry any more");
+                                    Ok(anna.Alarms.Active.Count == 0, w + "her new connection carries no condition (" + string.Join(",", anna.Alarms.Active) + ")");
+                                    Ok(!f.FxOwners.Contains("mp2anna"), w + "the overlay doesn't mark Anna");
+                                    Ok(!f.Shown.Contains("|Anna|"), w + "no window for Anna (" + f.Shown + ")");
+                                    Ok(f.Made == made + 1 && f.Fires == fires && f.Sounds == sounds && f.Balloons == balloons && sends == 0,
+                                        w + "nothing restarted but Anna, nothing fired, sounded, notified or sent");
+                                    if (alone)
+                                        Ok(f.C.Pending.Count == 0 && f.C.PopupForm == null && f.C.WindowForm == null && !f.Flash, w + "nothing is shown any more");
+                                    else
+                                    {
+                                        Ok(ReferenceEquals(f.Entry("mp2ben"), benEntry) && ReferenceEquals(f.Of("mp2ben"), benRunner), w + "Ben's alarm and connection are the same ones");
+                                        Ok(f.Shown.Contains("|Ben|"), w + "Ben's alarm is what is shown (" + f.Shown + ")");
+                                    }
+                                }
+                                finally { f.Done(); }
+                            }
+            }
+            finally { Mp2Cleanup(); }
+        }
+
+        /// <summary>Four-fixes 2. Would fail if a re-copy that could not be written lost Anna's working connection or her alarm,
+        /// if after a successful retry anything from her retired connections (an alarm check, a reading, a late window close)
+        /// changed a current alarm, if choosing her patient later brought the old alarm back, if her new patient's first
+        /// reading could not alarm, or if the global snooze was lost.</summary>
+        static void Test_MP02_RecopyRollbackAndLateCallbacks()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (var src in new[] { "libre", "medtrum" })
+                    foreach (var mode in new[] { "visual", "both" })
+                    {
+                        string w = "MP02-K " + src + "/" + mode + ": ";
+                        bool med = src == "medtrum";
+                        var f = new MpRoster(mode, src);
+                        try
+                        {
+                            f.Reading("mp2anna", 280);
+                            var firstForm = f.C.PopupForm ?? f.C.WindowForm; // Anna's window
+                            Ok(firstForm != null && firstForm.Text.Contains("|Anna|"), w + "setup: Anna's window (" + (firstForm == null ? "-" : firstForm.Text) + ")");
+                            f.Reading("mp2ben", 60);
+                            var e = f.Entry("mp2anna"); var benE = f.Entry("mp2ben"); var first = f.Of("mp2anna");
+
+                            AppSettings.ForceSaveFailure = true;
+                            Ok(!f.Save(MpRecopyPlan(f, "mp2anna")), w + "the re-copy can't be written");
+                            AppSettings.ForceSaveFailure = false;
+                            var back = f.Of("mp2anna");
+                            Ok(back != null && !SourceIdentity.NeedsPatient(back.P) && !SourceIdentity.NeedsPatient(f.S.People.First(p => p.Id == "mp2anna")),
+                                w + "failed: Anna follows her patient as before (no wait in memory or settings)");
+                            Ok(ReferenceEquals(f.Entry("mp2anna"), e) && ReferenceEquals(e.Mgr, back.Alarms) && ReferenceEquals(f.Entry("mp2ben"), benE),
+                                w + "failed: her alarm in progress continues with her working connection; Ben's too");
+
+                            int fires = f.Fires, sounds = f.Sounds;
+                            Ok(f.Save(MpRecopyPlan(f, "mp2anna")), w + "retried: saved");
+                            var waiting = f.Of("mp2anna");
+                            Ok(f.Entry("mp2anna") == null && waiting.Alarms.Active.Count == 0, w + "retried: Anna's old alarm is gone");
+                            Ok(ReferenceEquals(f.Entry("mp2ben"), benE) && f.Fires == fires && f.Sounds == sounds, w + "Ben's alarm is the same one, nothing sounded again");
+
+                            // late callbacks of both retired connections
+                            foreach (var old in new[] { first, back })
+                            {
+                                var r = MpR(300);
+                                old.Alarms.Check(r);
+                                Ok(!f.R.Accepts(old, r) && f.Entry("mp2anna") == null && f.Fires == fires, w + "a retired connection's reading or alarm check changes nothing");
+                            }
+                            if (firstForm != null && !firstForm.IsDisposed) firstForm.Close();
+                            Ok(ReferenceEquals(f.Entry("mp2ben"), benE) && f.Entry("mp2anna") == null, w + "a late close of Anna's old window changes nothing");
+
+                            // the global snooze (every alarm, MainForm.Snooze; it ends the alarms in progress by design)
+                            long snooze = H6Now + 20 * 60000L;
+                            f.Main.SnoozeUntil = snooze; foreach (var pr in f.R.List) pr.Alarms.SnoozeUntil = snooze;
+                            f.C.Reconcile(true);
+
+                            // her patient chosen later: no old alarm comes back; her new patient's own reading alarms normally
+                            var plan = f.Plan();
+                            var a = plan.First(p => p.Id == "mp2anna");
+                            SourceIdentity.ChoosePatient(a, med, "kid2"); if (med) a.MedUnit = "mgdl";
+                            foreach (var c in plan) SourceIdentity.FinalizeChoice(c);
+                            Ok(f.Save(plan), w + "patient chosen and saved");
+                            var chosen = f.Of("mp2anna");
+                            Ok(!SourceIdentity.NeedsPatient(chosen.P) && f.Entry("mp2anna") == null && chosen.Alarms.Active.Count == 0, w + "chosen: no old alarm comes back");
+                            Ok(chosen.Alarms.SnoozeUntil == snooze && f.Of("mp2ben").Alarms.SnoozeUntil == snooze && f.Main.SnoozeUntil == snooze, w + "chosen: the global snooze stays, her new connection included");
+                            foreach (var x in new[] { f.Main }.Concat(f.R.List.Select(p => p.Alarms))) x.SnoozeUntil = 0;
+                            f.Reading("mp2anna", 280);
+                            var fresh = f.Entry("mp2anna");
+                            Ok(fresh != null && fresh != e && ReferenceEquals(fresh.Mgr, chosen.Alarms) && f.Fires == fires + 1, w + "her new patient's first high alarms once (" + (f.Fires - fires) + ")");
+                        }
+                        finally { f.Done(); AppSettings.ForceSaveFailure = false; }
+                    }
+            }
+            finally { Mp2Cleanup(); }
+        }
+
+        /// <summary>Four-fixes 3. Would fail if, after copying the main person's account, choosing a patient and then going
+        /// back to Automatic before saving, the copy no longer waited: after a save turned off, a restart, the main person's
+        /// account changed (so the duplicate check can't stop it) and the copy turned on, it bound or fetched a patient,
+        /// stored a reading, alarmed or sent anything.</summary>
+        static void Test_MP05_ExplicitThenAutomaticStillWaits()
+        {
+            int sends = 0;
+            try
+            {
+                Gl.Clock = () => H6Now;
+                PhoneBox.SendHook = (p, j) => sends++;
+                foreach (bool med in new[] { false, true })
+                    foreach (int n in new[] { 0, 1, 3 })
+                    {
+                        string w = "MP05-A " + (med ? "medtrum" : "libre") + "/" + n + " patients: ";
+                        var main = Mp5Main(med);
+                        var pc = new PersonConfig { Id = "mp5auto", Name = "Kid", Enabled = false };
+                        SourceIdentity.CopyMainAccount(pc, main);
+                        SourceIdentity.ChoosePatient(pc, med, "kid2");
+                        SourceIdentity.ChoosePatient(pc, med, "");
+                        Ok(SourceIdentity.NeedsPatient(pc), w + "back to Automatic: the copy waits again");
+                        var plan = SourceIdentity.Clone(pc); SourceIdentity.FinalizeChoice(plan);
+                        main.People = new List<PersonConfig> { plan };
+                        bool resave;
+                        var back = AppSettings.FromText(Json.Ser(main), out resave);
+                        Ok(SourceIdentity.NeedsPatient(back.People[0]), w + "saved turned off and reloaded: still waiting");
+                        if (med) back.MedUserEnc = Crypto.Protect("other@example.test"); else back.LibreUserEnc = Crypto.Protect("other@example.test");
+                        var on = SourceIdentity.Clone(back.People[0]); on.Enabled = true;
+                        back.People = new List<PersonConfig> { on };
+                        string sig;
+                        Ok(Pages.FindDuplicate(back, out sig) == null, w + "setup: with the main person's account changed, no duplicate is reported");
+                        var saved = SourceIdentity.Clone(on); SourceIdentity.FinalizeChoice(saved);
+                        Ok(SourceIdentity.NeedsPatient(saved), w + "turned on and saved: still waiting");
+                        var src = new Mp5Src { Med = med };
+                        for (int i = 0; i < n; i++) src.Patients["kid" + (i + 1)] = "Kid " + (i + 1);
+                        PersonRunner pr; int news; int fired = 0; sends = 0;
+                        H6Gone(saved.Id);
+                        pr = new PersonRunner(back, saved);
+                        pr.Engine.SourceFactory = () => src;
+                        pr.Alarms.Fired += (t, r) => fired++;
+                        news = 0; pr.Engine.NewValue += r => { news++; pr.Alarms.Check(r); };
+                        pr.Engine.Poll(); pr.Engine.Poll();
+                        Ok(src.Calls == 0 && news == 0 && pr.Engine.Store.CountBefore(long.MaxValue) == 0, w + "nothing fetched, shown or stored (" + src.Calls + " fetches)");
+                        Ok(string.IsNullOrEmpty(med ? pr.Ps.MedBoundEnc : pr.Ps.LibreBoundEnc) && fired == 0 && sends == 0, w + "no patient bound, no alarm, nothing sent");
+                        pr.Engine.Stop();
+                    }
+            }
+            finally { H6Reset(); H6Gone("mp5auto", "mp5main"); }
+        }
+
+        /// <summary>Four-fixes 3. Would fail if a patient choice ended the copy's wait before it was saved: a cancelled save, a
+        /// failed write and a retry, a choice made for another account or server; or if a choice saved successfully didn't
+        /// survive a restart, followed another patient, or replaced a patient that disappeared; or if an ordinary one-patient
+        /// setup no longer bound its patient.</summary>
+        static void Test_MP05_ChoiceFinalizesOnlyOnSuccessfulSave()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (bool med in new[] { false, true })
+                {
+                    string w = "MP05-F " + (med ? "medtrum" : "libre") + ": ";
+                    var s = MpDiskMain(med, "parent@example.test");
+                    var draft = new PersonConfig { Id = "mp5fin", Name = "Kid" };
+                    SourceIdentity.CopyMainAccount(draft, s);
+                    if (med) draft.MedUnit = "mgdl";
+
+                    // cancelled: the page made its copy to save, then the user cancelled (nothing committed)
+                    SourceIdentity.ChoosePatient(draft, med, "kid2");
+                    var cancelled = SourceIdentity.Clone(draft); SourceIdentity.FinalizeChoice(cancelled);
+                    SourceIdentity.ChoosePatient(draft, med, "");
+                    Ok(SourceIdentity.NeedsPatient(draft), w + "cancelled save, back to Automatic: waits");
+
+                    // the write fails
+                    SourceIdentity.ChoosePatient(draft, med, "kid2");
+                    AppSettings.ForceSaveFailure = true;
+                    Ok(!MpCommitPeople(s, new[] { draft }), w + "the write fails");
+                    AppSettings.ForceSaveFailure = false;
+                    Ok(s.People.Count == 0 && AppSettings.Load().People.Count == 0, w + "failed: nothing saved");
+                    SourceIdentity.ChoosePatient(draft, med, "");
+                    Ok(SourceIdentity.NeedsPatient(draft), w + "failed, back to Automatic: waits");
+
+                    // a choice made while another server was set, then the server set back: no choice for this account
+                    if (med) draft.MedTld = "com"; else draft.LibreTld = "us";
+                    SourceIdentity.ChoosePatient(draft, med, "kid2");
+                    if (med) draft.MedTld = "eu"; else draft.LibreTld = "eu";
+                    Ok(SourceIdentity.NeedsPatient(draft), w + "a choice made for another server doesn't count for this one");
+                    var other = SourceIdentity.Clone(draft); SourceIdentity.FinalizeChoice(other);
+                    Ok(SourceIdentity.NeedsPatient(other), w + "and it isn't saved as a choice");
+
+                    // retry: the choice for this account saved successfully, kept after a restart, only that patient followed
+                    SourceIdentity.ChoosePatient(draft, med, "kid2");
+                    Ok(!SourceIdentity.NeedsPatient(draft), w + "a choice for this account meets the requirement");
+                    Ok(MpCommitPeople(s, new[] { draft }), w + "retry: saved");
+                    var r1 = AppSettings.Load();
+                    var kid = r1.People[0];
+                    Ok(!SourceIdentity.NeedsPatient(kid) && (med ? kid.MedPatientId : kid.LibrePatientId) == "kid2", w + "restart: the choice is kept");
+                    var src = new Mp5Src { Med = med }; src.Patients["kid1"] = "Kid 1"; src.Patients["kid2"] = "Kid 2"; src.Patients["kid3"] = "Kid 3";
+                    PersonRunner pr; int news;
+                    Ok(Mp5Poll(r1, kid, src, out pr, out news) == 1 && news == 1 && src.LastPid == "kid2", w + "only kid2 is followed");
+                    pr.Engine.Stop();
+                    src.Patients.Remove("kid2"); src.LastPid = null;
+                    Ok(Mp5Poll(r1, kid, src, out pr, out news) == 0 && news == 0 && src.LastPid == null, w + "kid2 gone: no one else instead");
+                    pr.Engine.Stop();
+                    string sig;
+                    Ok(Pages.FindDuplicate(r1, out sig) == null, w + "kid2 and the main person's kid1 are not duplicates");
+
+                    // the Medtrum check may read the chosen patient before the save, but ingestion waits for the save
+                    if (!med) continue;
+                    var check = new PersonConfig { Id = "mp5chk", Name = "Chk" };
+                    SourceIdentity.CopyMainAccount(check, s);
+                    SourceIdentity.ChoosePatient(check, med, "kid3");
+                    var t = new AppSettings(); check.ApplyTo(t); t.SaveHook = () => { };
+                    var src3 = new Mp5Src { Med = med }; src3.Patients["kid1"] = "Kid 1"; src3.Patients["kid3"] = "Kid 3";
+                    Ok(MedtrumSource.CheckPatient(t.MedPatientId, t, src3.Patients) == "kid3", w + "the unit check reads the chosen patient");
+                    var pend = new AppSettings(); check.ApplyTo(pend); pend.SaveHook = () => { };
+                    var eng = new PersonRunner(s, check); eng.Engine.SourceFactory = () => src3; H6Gone(check.Id);
+                    eng.Engine.Poll(); eng.Engine.Poll();
+                    Ok(src3.Calls == 0 && eng.Engine.Store.CountBefore(long.MaxValue) == 0, w + "but before the save nothing is taken in for it");
+                    eng.Engine.Stop();
+                    var t2 = new AppSettings(); var auto = new PersonConfig(); SourceIdentity.CopyMainAccount(auto, s); auto.ApplyTo(t2);
+                    var one = new Dictionary<string, string> { { "kid1", "Kid 1" } };
+                    Ok(MedtrumSource.CheckPatient(t2.MedPatientId, t2, one) == null, w + "the unit check of a copy without a choice never reads the account's only patient");
+                    Ok(MedtrumSource.CheckPatient("gone", t2, one) == null, w + "the unit check never reads another patient for one that disappeared");
+                }
+                // an ordinary new setup (not a copy) with one patient still binds it and reads
+                var main = Mp5Main(false);
+                var own = new PersonConfig { Id = "mp5own2", Name = "Own", Source = "libre", LibreUserEnc = Crypto.Protect("own@example.test"), LibreTld = "eu" };
+                var so = new Mp5Src(); so.Patients["only"] = "Only";
+                PersonRunner p2; int n2;
+                Ok(Mp5Poll(main, own, so, out p2, out n2) == 1 && n2 == 1 && so.LastPid == "only", "MP05-F: an ordinary one-patient setup still binds and reads");
+                p2.Engine.Stop();
+                var single = new AppSettings(); single.MedUserEnc = Crypto.Protect("own@example.test");
+                Ok(MedtrumSource.CheckPatient("", single, new Dictionary<string, string> { { "only", "Only" } }) == "only", "MP05-F: an ordinary Medtrum check reads the account's only patient");
+                string pg = File.ReadAllText(@"src\Pages.cs");
+                Ok(pg.Contains("if (acct() != searched) return;"), "MP05-F: search results for an account changed meanwhile are not offered");
+            }
+            finally { H6Reset(); H6Gone("mp5fin", "mp5chk", "mp5own2", "mp5main"); try { File.Delete(AppSettings.FilePath); } catch { } }
+        }
+
+        static readonly string[][] Mp8Sets =
+        {
+            new[] { "Alexandra Marie Robinson", "Alexandra Jane Robinson" },
+            new[] { "Christopher Robinson", "Christopher Robertson", "Main person" },
+            new[] { "Maximilian Alexander Fitzgerald-Smythe of Somewhere", "Maximilian Alexandra Fitzgerald-Smythe of Somewhere", "Maximilian Alexander Fitzgerald-Smythe of Elsewhere" },
+            new[] { "Sam", "Sam", "sam", "SAM" },
+            new[] { "", " ", "Ben", "" },
+            new[] { "1", "2", "#1", "Person 2", "Person 2 (2)", "12", "#2" },
+            new[] { "Zoë Ångström", "Zoë Ångströn", "李小龍", "李小明", "\U0001F600 Emoji Kid", "\U0001F600 Emoji Kim" },
+            new[] { "Anna", "Ben" },
+        };
+
+        static int Mp8Width(Graphics g, string s, Font f)
+        {
+            return TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+        }
+
+        /// <summary>Four-fixes 4. Would fail if any label shown in the sidebar (folded or open, 100 to 200 %) were wider than
+        /// its place, blank, the same as another person's (letter case ignored), the same as another person's full label or
+        /// short form, or cut through a character; for names that differ only in the middle, share long beginnings and
+        /// endings, are the same, blank, numbers or not Latin; or if fitting long names took long.</summary>
+        static void Test_MP08_LongMiddleDifferenceAlwaysFits()
+        {
+            float keep = OverlayForm.Dpi;
+            try
+            {
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    OverlayForm.Dpi = dpi;
+                    using (var font = new Font("Segoe UI", 8.5f * dpi))
+                    using (var bmp = new Bitmap(10, 10))
+                    using (var g = Graphics.FromImage(bmp))
+                    {
+                        Rectangle cap, val, arr;
+                        SideCard.FoldedLayout(new RectangleF(Theme.S(8), Theme.S(4), Theme.S(68) - Theme.S(16), Theme.S(80)), true, out cap, out val, out arr);
+                        var open = SideCard.OpenCaptionRect(Theme.S(18), Theme.S(240) - Theme.S(36));
+                        foreach (int width in new[] { cap.Width, open.Width })
+                            foreach (var set in Mp8Sets)
+                            {
+                                string w = "MP08-F " + dpi + "x/" + width + "px [" + string.Join(" | ", set) + "]: ";
+                                var shown = SideCard.FitAll(g, set, font, width);
+                                Ok(shown.Count == set.Length, w + "one label per person");
+                                Ok(shown.Select(x => (x ?? "").ToUpperInvariant()).Distinct().Count() == set.Length, w + "all different (" + string.Join(" | ", shown) + ")");
+                                for (int i = 0; i < set.Length; i++)
+                                {
+                                    string x = shown[i] ?? "";
+                                    Ok(x.Trim().Length > 0, w + "label " + i + " is not blank ('" + x + "')");
+                                    int px = Mp8Width(g, x, font);
+                                    Ok(px <= width, w + "'" + x + "' fits (" + px + " of " + width + " px)");
+                                    bool pairs = true;
+                                    for (int k = 0; k < x.Length; k++)
+                                        if (char.IsHighSurrogate(x[k])) { if (k + 1 >= x.Length || !char.IsLowSurrogate(x[k + 1])) pairs = false; else k++; }
+                                        else if (char.IsLowSurrogate(x[k])) pairs = false;
+                                    Ok(pairs, w + "'" + x + "' cuts no character in two");
+                                    for (int j = 0; j < set.Length; j++)
+                                        if (j != i && !string.Equals(set[j], set[i], StringComparison.OrdinalIgnoreCase))
+                                            Ok(!string.Equals(x, set[j], StringComparison.OrdinalIgnoreCase) && !SideCard.Forms(set[j]).Any(o => string.Equals(o, x, StringComparison.OrdinalIgnoreCase)),
+                                                w + "'" + x + "' is not another person's label or short form ('" + set[j] + "')");
+                                }
+                                // the single-label call the window makes gives the same as the group
+                                for (int i = 0; i < set.Length; i++)
+                                    if (set.Count(y => y == set[i]) == 1)
+                                        Ok(SideCard.Fit(g, set[i], set, font, width) == shown[i], w + "Fit and FitAll agree for '" + set[i] + "'");
+                            }
+                        // long names: fitting stays quick (it runs on every paint)
+                        var longs = new[] { new string('A', 90) + " Robinson", new string('A', 90) + " Robertson", new string('A', 90) + " Richardson" };
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        for (int k = 0; k < 30; k++) SideCard.FitAll(g, longs, font, cap.Width);
+                        Ok(sw.ElapsedMilliseconds < 1500, "MP08-F " + dpi + "x: 30 fits of three long names took " + sw.ElapsedMilliseconds + " ms");
+                    }
+                }
+            }
+            finally { OverlayForm.Dpi = keep; }
+        }
+
+        /// <summary>The dark pixels of a bitmap region (text drawn black on white).</summary>
+        static List<Point> Mp8Ink(Bitmap b)
+        {
+            var l = new List<Point>();
+            for (int x = 0; x < b.Width; x++) for (int y = 0; y < b.Height; y++) if (b.GetPixel(x, y).R < 160) l.Add(new Point(x, y));
+            return l;
+        }
+
+        static Rectangle Mp8Box(List<Point> ink)
+        {
+            if (ink.Count == 0) return Rectangle.Empty;
+            int x0 = ink.Min(p => p.X), y0 = ink.Min(p => p.Y);
+            return Rectangle.FromLTRB(x0, y0, ink.Max(p => p.X) + 1, ink.Max(p => p.Y) + 1);
+        }
+
+        /// <summary>Four-fixes 4. Would fail if, drawn by the window's own sidebar code at 100 to 200 % with the real card
+        /// geometry, any person's label were clipped, drawn outside its place, over the number or arrow, or looked the same
+        /// as another's; or if, through choosing another person, renaming and turning off the one shown, the label, tooltip,
+        /// accessible name and value didn't name the same person (the main person when the one chosen isn't running).</summary>
+        static void Test_MP08_RenderedLabelsRemainDistinct()
+        {
+            float keep = OverlayForm.Dpi;
+            try
+            {
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    OverlayForm.Dpi = dpi;
+                    using (var small = new Font("Segoe UI", 8.5f * dpi))
+                    using (var big = new Font("Segoe UI Semibold", 12f * dpi))
+                        foreach (var set in Mp8Sets.Where(x => x.Distinct(StringComparer.OrdinalIgnoreCase).Count() == x.Length && x.All(y => y.Trim() != "")))
+                        {
+                            int side = Theme.S(68);
+                            var rc = new RectangleF(Theme.S(8), Theme.S(4), side - Theme.S(16), Theme.S(80));
+                            Rectangle cap, val, arr;
+                            SideCard.FoldedLayout(rc, true, out cap, out val, out arr);
+                            var looks = new List<string>();
+                            foreach (var label in set)
+                            {
+                                string w = "MP08-R folded " + dpi + "x '" + label + "': ";
+                                using (var b = new Bitmap(side, Theme.S(90)))
+                                using (var g = Graphics.FromImage(b))
+                                {
+                                    g.Clear(Color.White);
+                                    SideCard.DrawFolded(g, rc, label, set, "", null, small, big, Color.Black, Color.White);
+                                    var ink = Mp8Ink(b); var box = Mp8Box(ink);
+                                    Ok(ink.Count > 0 && cap.Contains(box), w + "drawn inside its place (" + box + " in " + cap + ")");
+                                    string shown = SideCard.Fit(g, label, set, small, cap.Width);
+                                    using (var full = new Bitmap(side * 4, Theme.S(90)))
+                                    using (var fg = Graphics.FromImage(full))
+                                    {
+                                        fg.Clear(Color.White);
+                                        TextRenderer.DrawText(fg, shown, small, new Rectangle(cap.X, cap.Y, cap.Width, cap.Height), Color.Black,
+                                            TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.NoClipping);
+                                        Ok(Mp8Ink(full).Count == ink.Count, w + "not clipped ('" + shown + "')");
+                                    }
+                                    looks.Add(string.Join(";", ink.Select(p => p.X + "," + p.Y)));
+                                    g.Clear(Color.White);
+                                    SideCard.DrawFolded(g, rc, null, set, "400", Gl.ArrowChar(2f), small, big, Color.White, Color.Black);
+                                    var nb = Mp8Box(Mp8Ink(b));
+                                    Ok(!nb.IntersectsWith(box), w + "the number and arrow (" + nb + ") stay clear of the label (" + box + ")");
+                                }
+                            }
+                            Ok(looks.Distinct().Count() == set.Length, "MP08-R folded " + dpi + "x [" + string.Join(" | ", set) + "]: every label looks different");
+
+                            // open sidebar: the caption in the card's top right corner, the value on the left
+                            int sw = Theme.S(240);
+                            float x0 = Theme.S(18);
+                            var lr = SideCard.OpenCaptionRect(x0, sw - Theme.S(36));
+                            var olooks = new List<string>();
+                            using (var vf = new Font("Segoe UI Semibold", 22f * dpi))
+                                foreach (var label in set)
+                                {
+                                    string w = "MP08-R open " + dpi + "x '" + label + "': ";
+                                    using (var b = new Bitmap(sw, Theme.S(90)))
+                                    using (var g = Graphics.FromImage(b))
+                                    {
+                                        g.Clear(Color.White);
+                                        SideCard.DrawOpenCaption(g, lr, label, set, small, Color.Black);
+                                        var ink = Mp8Ink(b); var box = Mp8Box(ink);
+                                        Ok(ink.Count > 0 && lr.Contains(box), w + "drawn inside its place (" + box + " in " + lr + ")");
+                                        olooks.Add(string.Join(";", ink.Select(p => p.X + "," + p.Y)));
+                                        var vsz = TextRenderer.MeasureText(g, "400 " + Gl.ArrowChar(2f), vf, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
+                                        var vr = new Rectangle((int)(x0 + Theme.S(14)), Theme.S(12), vsz.Width, vsz.Height);
+                                        Ok(!vr.IntersectsWith(box), w + "the value (" + vr + ") stays clear of the label (" + box + ")");
+                                    }
+                                }
+                            Ok(olooks.Distinct().Count() == set.Length, "MP08-R open " + dpi + "x [" + string.Join(" | ", set) + "]: every label looks different");
+                        }
+                }
+            }
+            finally { OverlayForm.Dpi = keep; }
+
+            // the label, tooltip, accessible name and value name the same person through choosing, renaming and turning off
+            var s = new AppSettings { SaveHook = () => { } }; s.EnsureDefaults(); s.MultiEnabled = true; s.MainName = "Alexandra Marie Robinson";
+            s.People = new List<PersonConfig>
+            {
+                new PersonConfig { Id = "mp8a", Name = "Alexandra Jane Robinson", Source = "demo", Enabled = true },
+                new PersonConfig { Id = "mp8b", Name = "Ben", Source = "demo", Enabled = true },
+            };
+            var readings = new Dictionary<string, Reading> { { "", MpR(110) }, { "mp8a", MpR(280) }, { "mp8b", MpR(60) } };
+            Action<string, string, int> check = (step, expect, mg) =>
+            {
+                var running = s.People.Where(p => p.Enabled).Select(p => p.Id).ToList();
+                List<string> labels;
+                string cap = MainForm.SideCaptionOf(s, running, out labels);
+                string id = MainForm.ViewId(s.DashPerson, running, s.MultiEnabled);
+                var r = readings[id];
+                string tip = MainForm.SideTipText(cap, r, false);
+                Ok(cap == expect && labels.Contains(cap), "MP08-R " + step + ": the card names '" + cap + "'");
+                Ok(r.Mgdl == mg && tip == expect + ": " + mg + " mg/dL " + Gl.ArrowChar(r.Rate), "MP08-R " + step + ": tooltip and accessible name '" + tip + "'");
+                using (var b = new Bitmap(100, 100)) using (var g = Graphics.FromImage(b)) using (var sf = new Font("Segoe UI", 8.5f))
+                    Ok(SideCard.FitAll(g, labels, sf, 46)[labels.IndexOf(cap)] == SideCard.Fit(g, cap, labels, sf, 46),
+                        "MP08-R " + step + ": the card draws the label of that very person");
+            };
+            s.DashPerson = "mp8a"; check("Alexandra Jane chosen", "Alexandra Jane Robinson", 280);
+            s.DashPerson = "mp8b"; check("Ben chosen", "Ben", 60);
+            s.DashPerson = "mp8a"; s.People[0].Name = "Alexandra Jane Robinson-Smith"; check("renamed", "Alexandra Jane Robinson-Smith", 280);
+            s.People[0].Enabled = false; check("turned off: back to the main person", "Alexandra Marie Robinson", 110);
+            s.MultiEnabled = false; List<string> none;
+            Ok(MainForm.SideCaptionOf(s, new List<string>(), out none) == null, "MP08-R several people off: no label");
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("SideCard.DrawFolded(g, rc, SideCaption, SideLabels(),") && mf.Contains("string t = SideTipText(SideCaption, ViewEngine.Store.Current, S.UseMmol);"),
+                "MP08-R: the window draws and describes the card from the same caption");
         }
 
     }
