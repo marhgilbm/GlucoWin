@@ -2154,5 +2154,39 @@ namespace GlucoPC.Tests
                 "MP08-R: the window draws and describes the card from the same caption");
         }
 
+        /// <summary>Four-fixes 4, found in the Windows smoke check. Would fail if the short forms were not made of the label's own
+        /// characters (they were "System.String[]02…": every short form was too wide, so the sidebar fell back to initials or
+        /// "#3" even where "Ch…nson" fits), or if the sidebar skipped a readable short form that fits and tells the people apart.</summary>
+        static void Test_MP08_ShortFormsAreReadable()
+        {
+            var forms = SideCard.Forms("Alexandra");
+            Ok(forms.Count > 0 && forms[0] == "Al…", "MP08-S: the first short form of 'Alexandra' is 'Al…' (" + (forms.Count > 0 ? forms[0] : "none") + ")");
+            Ok(forms.Contains("Al…ra"), "MP08-S: 'Alexandra' can be shown as 'Al…ra'");
+            Ok(forms.All(x => x.IndexOf("System.", StringComparison.Ordinal) < 0), "MP08-S: no short form contains a type name");
+            Ok(SideCard.Forms("Ben (2)").Contains("B… (2)") || SideCard.Forms("Ben (2)").Contains("B…(2)") || SideCard.Forms("Ben (2)").Any(x => x.StartsWith("B") && x.EndsWith("2")),
+                "MP08-S: a short form keeps the person's number");
+            using (var bmp = new Bitmap(10, 10))
+            using (var g = Graphics.FromImage(bmp))
+            using (var font = new Font("Segoe UI", 8.5f))
+            {
+                var set = new List<string> { "Christopher Robinson", "Christopher Robertson" };
+                int w = Math.Max(Mp8Width(g, "Ch…nson", font), Mp8Width(g, "Ch…tson", font)) + 2;
+                Ok(Mp8Width(g, "Christopher Robinson", font) > w, "MP08-S setup: the full names don't fit in " + w + " px");
+                var shown = SideCard.FitAll(g, set, font, w);
+                for (int i = 0; i < set.Count; i++)
+                {
+                    string s = shown[i];
+                    Ok(s.StartsWith("Ch") && s.Contains("…") && Mp8Width(g, s, font) <= w,
+                        "MP08-S: '" + set[i] + "' in " + w + " px is a readable short form that fits ('" + s + "'), not initials or a number");
+                }
+                Ok(shown[0] != shown[1], "MP08-S: the two short forms differ");
+                var two = new List<string> { "Alexandra", "Alexander" };
+                int w2 = Math.Max(Mp8Width(g, "Al…ra", font), Mp8Width(g, "Al…er", font)) + 1;
+                var s2 = SideCard.FitAll(g, two, font, w2);
+                Ok(s2[0] != s2[1] && s2.All(x => x.StartsWith("Al…") && x.Length > 3 && Mp8Width(g, x, font) <= w2),
+                    "MP08-S: 'Alexandra' / 'Alexander' in " + w2 + " px show readable, different short forms that fit, like 'Al…a' / 'Al…r' (" + string.Join(" / ", s2) + ")");
+            }
+        }
+
     }
 }

@@ -25,7 +25,7 @@ namespace GlucoPC
             return l.ToArray();
         }
 
-        static string Join(string[] el, int start, int count) { return count <= 0 ? "" : string.Concat(el, start, count); }
+        static string Join(string[] el, int start, int count) { return count <= 0 ? "" : string.Join("", el, start, count); }
 
         static void Split(string label, out string b, out string k)
         {
