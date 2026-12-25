@@ -198,6 +198,8 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 - **Data sources**: LibreLinkUp, Dexcom Share, Medtrum EasyFollow, Nightscout (also the Juggluco / xDrip+ web server) and a demo mode. **[Step-by-step setup guide](docs/SOURCES.md)** (also covers Ottai).
 - **History kept as long as you want**: unlimited by default, or any number of days (minimum 8), months or years (*General → Data*).
 - **Several people at once** (optional): family, children, partner… each with their own account or server, history and alarms. The overlay shows everyone at once (one line per person); with the mini chart on, click a name to chart that person (their name is underlined). The tray icon lists everyone. On the Dashboard, **Person:** chooses whose current reading, History graph, Statistics and Reports you see, PDF and CSV exports included, and the enlarged Reports window says whose report it is (for example *Reports - Anna*). The list appears only when someone besides you is set up.
+- **Every reading and alarm names its person**: alarm windows, notifications, the tray icon and the sidebar (folded or open) say whose reading it is. People with the same or very similar names get short labels that still tell them apart.
+- **Copying the main person's account** (*Use the main person's account* on **People**): the copied person shows no readings and gives no alarms until you click **Search**, choose their patient and click **Save and connect**, so they never show the main person's readings. Two people can't be saved with the same patient or the same connection.
 - **Changing a connection never mixes two people's readings**:
   - Changes on **Data source** and **People** apply only when you click **Save and connect**. Closing the window or leaving the page asks you first, and your current connection keeps working (and alarming) while you edit.
   - If you change the service, account, server, patient, or a Nightscout address, API secret or token, GlucoWin asks what to do with the current history: **start a new history** (recommended; the old one stays on your PC, unused), **keep using it** only if you confirm it's the same person, or **start a new one and delete the old one** (confirmed separately).
@@ -354,6 +356,8 @@ GlucoWin closes the running copy, replaces the installed version and opens the n
 > Opening a `GlucoWin.exe` that is the same version as the installed one (or older) doesn't ask anything: it just opens the installed GlucoWin. GlucoWin never replaces a newer version with an older one.
 
 > **Don't run an older version on the same data.** Versions before 2.10.4 don't know about the newer history and patient records, and could show or add readings to the wrong history. If you must go back, first make a history backup (*General → Data*), and run the older version with a separate data folder. GlucoWin can't stop an older program from ignoring these records.
+>
+> **Going back from 2.10.9 to 2.10.8:** settings and histories keep working, but 2.10.8 doesn't know two newer settings. A person still waiting for you to choose their patient after *Use the main person's account* would start reading with the copied account straight away, and the PhoneBox widget keys are numbered by position again, so after removing or reordering people a widget could show someone else. Before going back, choose the patient of anyone still waiting, and check each PhoneBox widget afterwards.
 
 ### Coming from GlucoPC
 
