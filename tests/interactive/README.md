@@ -1,0 +1,92 @@
+# Interactive Windows suite
+
+Drives the real GlucoWin window with real mouse and keyboard input (`SendInput`) inside Windows Sandbox. Networking
+is off, the profiles are synthetic and the readings come from fake local servers. It never touches the installed
+GlucoWin, your settings, your histories or your display settings.
+
+## Run it
+
+```bat
+tests\interactive\build-interactive.bat
+build.bat
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\interactive\run-interactive.ps1 -Exe GlucoWin.exe -RunId cand1
+```
+
+- `-Exe` is the build under test. It's copied into `C:\GlucoWinTest\ui\<RunId>`.
+- `-Plan "phase|tag|options;…"` runs only some phases. Without it, the full acceptance plan in `run-interactive.ps1` runs.
+- The Sandbox window opens while the run lasts. Don't use the mouse or keyboard inside it.
+- The script waits for the run to end, closes the Sandbox and prints each phase's exit code: 0 = passed, 1 = something failed, 2 = only blocked items.
+
+## Evidence
+
+Everything goes to `C:\GlucoWinTest\evidence\<RunId>`, which stays after the Sandbox closes:
+
+| File | What it holds |
+|---|---|
+| `run-info.txt` | Build and harness SHA-256, commit, uncommitted changes, plan, Sandbox ID |
+| `environment.txt` | Windows version and display scale inside the Sandbox |
+| `log-<tag>.txt` | Every step, check (PASS / FAIL / BLOCKED), click trace and resource sample |
+| `timings.tsv` | One row per navigation click: press → mouse down, Click, page shown, first paint, idle, animation done, worst UI-thread delay |
+| `click-trace.tsv` | Every Save and connect click: delivered or not, commits, writes, window under the pointer |
+| `live.tsv` | Readings and alarm requests during navigation |
+| `soak-<tag>.tsv` | Memory and GDI/USER samples every 10 soak cycles |
+| `manifest-<tag>.tsv`, `index.html` | Each screenshot: time, expected and observed state, window handle, DPI, method, SHA-256, change from the previous picture, result. `index.html` is the gallery. |
+| `verify.txt` | The independent re-check of every manifest (the `verify` phase) |
+
+## What counts as what
+
+- **Real input:** every click is a genuine pointer click. The harness checks that the window under the pointer is the target and that GlucoWin is the foreground window, then sends the button-down and button-up events. Typing and pasting use real keystrokes (Ctrl+V for paste).
+- **Saving:** a save passes only when the button itself receives mouse down, mouse up and Click, exactly one commit is made, and a restarted process reads back the exact name and ID. A save made by answering "Yes" when leaving the page is reported as a different path and never counts.
+- **Harness-triggered steps** are labelled where they happen in the log:
+  - forcing a poll, so a reading arrives during a navigation;
+  - forcing a page rebuild before an edit;
+  - setting mmol/L;
+  - hiding an alarm window 400 ms after it is shown and recorded, so it can't cover the window under test.
+- **Sinks:** alarm sounds, balloons and PhoneBox requests go to a recorder instead of the speakers or the network.
+- **Screenshots:** each one is taken from the visible screen (`CopyFromScreen`) and compared with the app's own rendering of its window (`PrintWindow`). A picture is rejected if it is:
+  - blank;
+  - of the console or desktop instead of the app;
+  - covered by another window;
+  - showing the wrong page (the sidebar's selected-entry marker is checked);
+  - stale (unchanged where the state changed).
+
+  The privacy setting that hides GlucoWin from screen capture is turned off in the test settings only.
+- **Expected failures:** the `negative/…` checkpoints deliberately show the wrong thing (a window in front of GlucoWin, or a window over the Save button). They must be rejected, and the manifest records them as `expected-fail`.
+
+## Phases
+
+| Phase | What it does |
+|---|---|
+| `cold` | A fresh process: target and capture checks (with `--capture`: Main, Anna and Ben with the sidebar open and folded, then a decoy window that must be rejected), then General → Dashboard → People → Dashboard, timed |
+| `warm` | The same route 20 times with animations on and 20 times with animations off (`--rounds=N` changes the count) |
+| `save` | UI-01: edits Anna's name with real input and clicks Save and connect. Options: `--name=short\|400\|1024` (1024 is pasted), `--side=folded`, `--rebuild` |
+| `restart` | A new process reads the saved name back (`--expect=<save tag>`) |
+| `save-negative` | A window covers Save and connect: nothing may be saved. Then leaving the page with "Yes" saves through the navigation path, which is not counted as a pointer pass |
+| `rollback` | Covers each case below, then checks that Ben's connection, history and alarms in progress are unchanged throughout: <br>• rapid double-click <br>• cancelled history confirmation <br>• duplicate connection refused <br>• Medtrum check pending (blocked in the Sandbox) <br>• settings file locked, then one retry |
+| `live` | New readings for everyone while pages are being shown and rebuilt (`--alarms --ov=off\|main\|all [--silent]`), and overlapping alarms through a save that rebuilds every page |
+| `own` | Ben's Dashboard and settings, two people named Sam, an Arabic name with an emoji, a 400-character name, mmol/L, Ben turned off. Display scales other than the Sandbox's own are reported as blocked |
+| `soak` | 100 cycles of the route with person switches and sidebar folding, sampling resources every 10 cycles |
+| `selftest-fail` | A deliberate failure: proves a failing phase exits unsuccessfully |
+
+## Mapping to the regression tests
+
+These tests from the handoff run in this suite:
+
+- `Test_UI01_PeoplePointerSavePersistsExactDraft`: phases `save`, `restart` and `save-negative`
+- `Test_UI01_SaveOnceAndRollback`: phase `rollback`
+- `Test_PERF01_ReadingsAndAlarmsDuringNavigation` and `Test_PERF01_OverlappingAlertsSurviveRebuild`: phase `live`
+
+These run with `tests\run-tests.bat`:
+
+- `Test_QA01_WrongWindowAndStaleCaptureFail`
+- `Test_QA01_ManifestRequiresExpectedStates`
+- `Test_PERF01_NavigationBuildsOnlyNeededPages`
+- `Test_PERF01_DraftsAndNavigationRemainConsistent`
+- `Test_UI01_WindowOpensInsideWorkArea`
+
+The PERF-01 navigation tests also have interactive counterparts in the `cold`, `warm` and `soak` phases.
+
+## Diagnostics
+
+- `--profile` samples the window thread's stack every ~16 ms during each navigation.
+- `--dpiunaware` starts the harness without DPI awareness, which reproduces the geometry of the earlier evidence runs (a 96-dpi screen, with the window scaled as a bitmap). Screenshot validation fails in that mode by design. Use it only to reproduce.
