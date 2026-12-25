@@ -1596,6 +1596,38 @@ namespace GlucoPC.Tests
             return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(raw);
         }
 
+        /// <summary>Release review L1. Would fail if the copy-marker migration paired the file's people with the loaded ones
+        /// after empty entries were dropped: with a null entry before the copied person, the wait went to the next person or
+        /// was lost (the copy would then bind the account's only patient, usually the main person's). Checks a null entry
+        /// before, between and after the marked person, and that the right person waits.</summary>
+        static void Test_MP05_CopyMarkerSurvivesEmptyPeopleEntries()
+        {
+            foreach (int at in new[] { 0, 1, 2 })
+            {
+                string w = "MP05-L1 null at " + at + ": ";
+                var s = new AppSettings();
+                s.MultiEnabled = true;
+                s.People = new List<PersonConfig>
+                {
+                    new PersonConfig { Id = "l1a", Name = "Ann", Enabled = true, Source = "nightscout", NsUrl = "http://127.0.0.1:1/a" },
+                    new PersonConfig { Id = "l1b", Name = "Bea", Enabled = false, Source = "libre" },
+                };
+                var raw = (Dictionary<string, object>)Json.Parse(Json.Ser(s));
+                var people = new List<object>((object[])raw["People"]);
+                ((Dictionary<string, object>)people[1])["CopyNeedsPatient"] = "l1.copied@example.test";
+                people.Insert(at, null);
+                raw["People"] = people.ToArray();
+                string text = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(raw);
+                bool save;
+                var m = AppSettings.FromText(text, out save);
+                var bea = m.People.FirstOrDefault(p => p.Id == "l1b"); var ann = m.People.FirstOrDefault(p => p.Id == "l1a");
+                Ok(m.People.Count == 2 && bea != null && ann != null, w + "both people loaded, the empty entry dropped");
+                Ok(bea != null && bea.CopyWaits, w + "the copied person (Bea) still waits for a patient");
+                Ok(ann != null && !ann.CopyWaits, w + "the other person (Ann) does not wait");
+                Ok(save, w + "the file is written again without the marker");
+            }
+        }
+
         /// <summary>Four-fixes 1. Would fail if a settings file from the earlier build, with the copied account's email in
         /// plain text, kept it after loading, lost the wait for a patient, changed anything else (sign-in, history ID, PhoneBox
         /// key), wrote again on every start, treated files without the marker differently, or, when the file could not be

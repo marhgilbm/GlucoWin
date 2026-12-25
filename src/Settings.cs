@@ -553,6 +553,8 @@ namespace GlucoPC
             var s = Json.De<AppSettings>(text);
             if (s == null) return null;
             bool migrated = MigratePlainFields(text, s);
+            // release review L1: before EnsureDefaults drops empty entries, so the file's people and the loaded ones still pair up
+            bool copy = MigrateCopyMarkers(text, s);
             s.EnsureDefaults();
             if (migrated) Log.I("Usuarios y token cifrados en settings.json");
             bool keys = PhoneKeys.Assign(s);
@@ -563,7 +565,6 @@ namespace GlucoPC
             foreach (var p in s.People)
                 if (p != null && !p.Enabled && (p.Source ?? "") == "medtrum" && string.IsNullOrEmpty(p.MedUnit)) { p.MedUnit = MedtrumSource.Pending; med = true; }
             if (med) Log.I("Medtrum: conexiones desactivadas sin comprobar, sin confirmar");
-            bool copy = MigrateCopyMarkers(text, s);
             s.copyMarkersMigrated = copy;
             save = migrated || keys || med || copy;
             return s;
