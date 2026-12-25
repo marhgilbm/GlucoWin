@@ -72,3 +72,7 @@ if (-not $KeepOpen) { & $wsb stop --id $id 2>&1 | Out-Null }
 "finished`t" + (Get-Date).ToString("s") + "`t" + $(if (Test-Path (Join-Path $ev "done.txt")) { "complete" } else { "TIMED OUT" }) | Add-Content (Join-Path $ev "run-info.txt")
 Get-Content (Join-Path $ev "phases.txt") -ErrorAction SilentlyContinue
 Write-Output "Evidence: $ev"
+# the verdict, from the evidence only: 0 passed, 1 functional failure, 2 blocked scenarios only, 3 performance targets missed
+# (see evaluate-run.ps1; its own regression tests are evaluate-tests.ps1)
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "evaluate-run.ps1") -Evidence $ev -Plan $Plan
+exit $LASTEXITCODE

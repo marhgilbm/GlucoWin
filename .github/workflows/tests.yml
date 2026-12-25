@@ -43,3 +43,8 @@ jobs:
         env:
           GLUCOWIN_TEST_FORCE_FAIL: ${{ inputs.force_fail && '1' || '' }}
         run: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests\signing-script-tests.ps1
+
+      # The interactive suite's verdict logic, on synthetic evidence folders (the suite itself needs Windows Sandbox)
+      - name: Run interactive-evaluator tests
+        shell: cmd
+        run: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests\interactive\evaluate-tests.ps1

@@ -135,13 +135,17 @@ namespace GlucoPC.Tests
         /// <summary>The time line of one pointer click on a control: input sent, events received, page reached, painted, idle.</summary>
         internal class Click
         {
-            public string What; public double Sent, Down = -1, Up = -1, Clicked = -1, Done = -1, Paint = -1, Idle = -1, AnimDone = -1;
+            public string What; public double Sent, Down = -1, Up = -1, Clicked = -1, Done = -1, Paint = -1, TrPaint = -1, Correct = -1, Idle = -1, AnimDone = -1;
+            // Paint: first paint of the transition or the destination page (whatever comes first; the transition's first frame
+            // still shows the page being left). TrPaint: first transition frame. Correct: first paint showing the destination
+            // page in full (the page itself with no transition over it, or the transition's last frame).
+            public bool SamePage;
             public bool Delivered { get { return Down >= 0 && Clicked >= 0; } }
             public string UnderPointer, Foreground, Capture, Inputs; public Action Unhook;
             public override string ToString()
             {
                 Func<double, string> f = x => x < 0 ? "-" : (x - Sent).ToString("0");
-                return What + ": down " + f(Down) + ", click " + f(Clicked) + ", handled " + f(Done) + ", first paint " + f(Paint) + ", idle " + f(Idle) + ", animation done " + f(AnimDone) + " ms after the press";
+                return What + ": down " + f(Down) + ", click " + f(Clicked) + ", handled " + f(Done) + ", first paint " + f(Paint) + ", first transition frame " + f(TrPaint) + ", first correct paint " + f(Correct) + ", idle " + f(Idle) + ", animation done " + f(AnimDone) + " ms after the press";
             }
         }
         internal static volatile Click active;
@@ -179,7 +183,8 @@ namespace GlucoPC.Tests
             UI(() => { }); ck.Idle = Ms();
             while (Ms() < end && UI(() => Get(form, "curTr") != null)) Thread.Sleep(10);
             ck.AnimDone = UI(() => Get(form, "curTr") == null) ? Ms() : -1;
-            while (Ms() < end && ck.Paint < 0 && ck.Done >= 0) Thread.Sleep(10);
+            double pend = Math.Min(end, Math.Max(ck.AnimDone, ck.Idle) + 2000); // a correct paint missing 2 s after the page settled is reported as missing
+            while (Ms() < pend && ck.Correct < 0 && ck.Done >= 0 && !ck.SamePage) Thread.Sleep(10);
             active = null;
             try { if (ck.Unhook != null) ck.Unhook(); } catch { }
             return ck;
@@ -193,10 +198,15 @@ namespace GlucoPC.Tests
             if (c == null || hooked.Contains(c)) return; hooked.Add(c);
             c.Paint += (s, e) =>
             {
-                var ck = active; if (ck == null || ck.Paint >= 0 || ck.Clicked < 0) return;
+                var ck = active; if (ck == null || ck.Clicked < 0 || ck.SamePage) return;
                 int cur = (int)Get(form, "current");
                 bool isTr = c.GetType().Name == "Transition";
-                if (isTr || (cur == PaintTarget && ReferenceEquals(c, ((Control[])Get(form, "pages"))[cur]))) ck.Paint = Ms();
+                bool isDest = cur == PaintTarget && ReferenceEquals(c, ((Control[])Get(form, "pages"))[cur]);
+                if (!isTr && !isDest) return;
+                double now = Ms();
+                if (ck.Paint < 0) ck.Paint = now;
+                if (isTr && ck.TrPaint < 0) ck.TrPaint = now;
+                if (ck.Correct < 0 && (isTr ? (float)Get(c, "p") >= 0.999f : Get(form, "curTr") == null)) ck.Correct = now;
             };
         }
         internal static void TrackPaints()

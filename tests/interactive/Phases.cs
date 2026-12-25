@@ -89,7 +89,7 @@ namespace GlucoPC.Tests
         {
             var w = Worst(ck.Sent, Math.Max(ck.AnimDone, ck.Idle) + 100);
             Func<double, string> f = x => x < 0 ? "" : (x - ck.Sent).ToString("0");
-            File.AppendAllText(Path.Combine(outDir, "timings.tsv"), string.Join("\t", new[] { runId, tag, kind, anim, from, to, f(ck.Down), f(ck.Clicked), f(ck.Done), f(ck.Paint), f(ck.Idle), f(ck.AnimDone), w[0].ToString("0"), w[1] > 0 ? "timeout" : "", w[2].ToString() }) + Environment.NewLine);
+            File.AppendAllText(Path.Combine(outDir, "timings.tsv"), string.Join("\t", new[] { runId, tag, kind, anim, from, to, f(ck.Down), f(ck.Clicked), f(ck.Done), f(ck.Paint), f(ck.Idle), f(ck.AnimDone), w[0].ToString("0"), w[1] > 0 ? "timeout" : "", w[2].ToString(), f(ck.TrPaint), f(ck.Correct) }) + Environment.NewLine);
         }
         internal static string Observe()
         {
@@ -98,22 +98,24 @@ namespace GlucoPC.Tests
                 int cur = (int)Get(form, "current");
                 bool folded = (bool)Get(S, "SideCollapsed");
                 string who = "";
-                if (cur == 0) { var id = (string)Call(T("MainForm"), "ViewId", Get(S, "DashPerson"), Runners.Cast<object>().Select(r => (string)Get(Get(r, "P"), "Id")).ToList(), Get(S, "MultiEnabled")); who = " Â· " + (id == "" ? "main" : id); }
-                return PageName(cur) + who + " Â· " + (folded ? "folded" : "open");
+                if (cur == 0) { var id = (string)Call(T("MainForm"), "ViewId", Get(S, "DashPerson"), Runners.Cast<object>().Select(r => (string)Get(Get(r, "P"), "Id")).ToList(), Get(S, "MultiEnabled")); who = " \u00B7 " + (id == "" ? "main" : id); }
+                return PageName(cur) + who + " \u00B7 " + (folded ? "folded" : "open");
             });
         }
-        internal static string Expect0(int page, string who, bool folded) { return PageName(page) + (page == 0 ? " Â· " + who : "") + " Â· " + (folded ? "folded" : "open"); }
+        internal static string Expect0(int page, string who, bool folded) { return PageName(page) + (page == 0 ? " \u00B7 " + who : "") + " \u00B7 " + (folded ? "folded" : "open"); }
 
         /// <summary>A real click on a sidebar entry, measured.</summary>
         internal static Click NavClick(int tag, string kind)
         {
             int from = Current; var nav = Nav(tag); PaintTarget = tag;
+            if (from == tag) kind = "same-page"; // a click on the page already shown: GlucoWin does nothing; never counted as a navigation
             ProfileStart();
             var ck = PointerClick(nav, "nav " + PageName(tag));
-            Finish(ck, nav, () => (int)Get(form, "current") == tag, 30000);
-            ProfileStop(kind + " " + PageName(from) + " â†’ " + PageName(tag));
+            ck.SamePage = from == tag;
+            Finish(ck, nav, () => (int)Get(form, "current") == tag, from == tag ? 3000 : 30000);
+            ProfileStop(kind + " " + PageName(from) + " \u2192 " + PageName(tag));
             Timing(kind, (bool)Get(T("Anim"), "Enabled") ? "on" : "off", PageName(from), PageName(tag), ck);
-            Note(kind + " " + PageName(from) + " â†’ " + PageName(tag) + ": " + ck + "; " + Gaps(ck.Sent, Math.Max(ck.AnimDone, ck.Idle) + 100));
+            Note(kind + " " + PageName(from) + " \u2192 " + PageName(tag) + ": " + ck + "; " + Gaps(ck.Sent, Math.Max(ck.AnimDone, ck.Idle) + 100));
             if (!ck.Delivered) Note("   the click was not delivered: under pointer " + ck.UnderPointer + ", foreground " + ck.Foreground + ", inputs accepted " + ck.Inputs + ", mouse capture " + ck.Capture + ", mouse down seen " + (ck.Down >= 0) + ", up seen " + (ck.Up >= 0));
             return ck;
         }
@@ -232,7 +234,7 @@ namespace GlucoPC.Tests
                 Ui.Front();
                 Ui.Checkpoint("A/restored", "decoy closed, GlucoWin in front again", Ui.Expect0(0, "main", false), Ui.Observe, 0, false, false);
             }
-            // B: General â†’ Dashboard â†’ People â†’ Dashboard, from a fresh start
+            // B: General -> Dashboard -> People -> Dashboard, from a fresh start
             int[] seq = { 6, 0, 7, 0 };
             for (int k = 0; k < seq.Length; k++)
             {

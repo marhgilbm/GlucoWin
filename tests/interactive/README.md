@@ -15,7 +15,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\interactive\run-intera
 - `-Exe` is the build under test. It's copied into `C:\GlucoWinTest\ui\<RunId>`.
 - `-Plan "phase|tag|options;…"` runs only some phases. Without it, the full acceptance plan in `run-interactive.ps1` runs.
 - The Sandbox window opens while the run lasts. Don't use the mouse or keyboard inside it.
-- The script waits for the run to end, closes the Sandbox and prints each phase's exit code: 0 = passed, 1 = something failed, 2 = only blocked items.
+- The script waits for the run to end, closes the Sandbox, prints each phase's exit code, then judges the whole run from the evidence (`evaluate-run.ps1`) and exits with its verdict:
+  - `0`: every planned phase passed, every screenshot validated, every performance target met;
+  - `1`: a functional failure: a phase failed or timed out, a planned phase or its evidence is missing or inconsistent, a screenshot failed validation, or the deliberately failing self-test did not fail;
+  - `2`: no failure and all targets met, but some scenarios were blocked (never counted as passed);
+  - `3`: no functional failure, but a performance target was missed.
+- To judge an existing evidence folder again: `powershell -NoProfile -ExecutionPolicy Bypass -File tests\interactive\evaluate-run.ps1 -Evidence C:\GlucoWinTest\evidence\<RunId>`. It writes `summary.txt` and `evaluation.tsv` there.
+- The evaluator's own regression tests (synthetic evidence folders, no Sandbox): `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests\interactive\evaluate-tests.ps1`.
+
+## Performance targets
+
+- First visit to a page in a process (the page is built): first correct paint within 1 s.
+- Any other navigation: first correct paint within 500 ms.
+- UI-thread heartbeat: no gap over 250 ms during a navigation.
+
+"First correct paint" is the first paint that shows the destination page in full: the page itself with no transition over it, or the transition's last frame. The transition's first frame still shows the page being left, so it is reported separately and never counts. A click on the page already shown does nothing in GlucoWin; it is logged as `same-page` and never counted as a navigation. Reading, alarm and PhoneBox delays during navigation are reported without a target.
 
 ## Evidence
 
@@ -26,12 +40,13 @@ Everything goes to `C:\GlucoWinTest\evidence\<RunId>`, which stays after the San
 | `run-info.txt` | Build and harness SHA-256, commit, uncommitted changes, plan, Sandbox ID |
 | `environment.txt` | Windows version and display scale inside the Sandbox |
 | `log-<tag>.txt` | Every step, check (PASS / FAIL / BLOCKED), click trace and resource sample |
-| `timings.tsv` | One row per navigation click: press → mouse down, Click, page shown, first paint, idle, animation done, worst UI-thread delay |
+| `timings.tsv` | One row per navigation click (ms after the press): mouse down, Click, page shown, first paint of any kind, idle, animation done, worst UI-thread delay, timed out, gaps over 250 ms, first transition frame, first correct paint |
 | `click-trace.tsv` | Every Save and connect click: delivered or not, commits, writes, window under the pointer |
-| `live.tsv` | Readings and alarm requests during navigation |
+| `live.tsv` | Readings and alarm requests during navigation: each person's reading delay after the poll, click handled, worst UI delay, sounds, balloons, alarm windows, PhoneBox requests, overlay updates, first correct paint, first alarm presented and first PhoneBox request (ms after the poll), alarms in progress |
 | `soak-<tag>.tsv` | Memory and GDI/USER samples every 10 soak cycles |
 | `manifest-<tag>.tsv`, `index.html` | Each screenshot: time, expected and observed state, window handle, DPI, method, SHA-256, change from the previous picture, result. `index.html` is the gallery. |
 | `verify.txt` | The independent re-check of every manifest (the `verify` phase) |
+| `summary.txt`, `evaluation.tsv` | The run's verdict: functional result, blocked scenarios, performance compliance and timing tables |
 
 ## What counts as what
 

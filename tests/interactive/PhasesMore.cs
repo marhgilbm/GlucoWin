@@ -72,7 +72,7 @@ namespace GlucoPC.Tests
             Ui.Note(info);
         }
 
-        /// <summary>Clicks Save and connect with the real pointer and records the trace: input → down → up → Click → commit →
+        /// <summary>Clicks Save and connect with the real pointer and records the trace: input -> down -> up -> Click -> commit ->
         /// rebuild. Returns the click.</summary>
         static Ui.Click ClickSave(string what, out int commits, out int writes, out bool rebuilt)
         {
@@ -91,7 +91,7 @@ namespace GlucoPC.Tests
             commits = Version - v0; writes = Ui.writeAttempts - w0;
             rebuilt = !ReferenceEquals(page, PeoplePage) || Ui.UI(() => save.IsDisposed);
             Func<double, string> f = x => x < 0 ? "never" : (x - ck.Sent).ToString("0") + " ms";
-            Ui.Note(what + " trace: input sent → mouse down " + f(ck.Down) + " → mouse up " + f(ck.Up) + " → Click " + f(ck.Clicked) + " → saved and not dirty " + f(ck.Done) +
+            Ui.Note(what + " trace: input sent \u2192 mouse down " + f(ck.Down) + " \u2192 mouse up " + f(ck.Up) + " \u2192 Click " + f(ck.Clicked) + " \u2192 saved and not dirty " + f(ck.Done) +
                 "; commits " + commits + ", settings writes " + writes + ", People page rebuilt " + rebuilt);
             return ck;
         }
@@ -203,7 +203,7 @@ namespace GlucoPC.Tests
             Ui.Ok(Version == v0 + 1 && Committed("anna") == "Annette", "C negative: answering Yes when leaving the page saved the draft (navigation-triggered save path)");
             Ui.Ok(clicksOnButton == 0, "C negative: that save is not a click on Save and connect, so it can never count as the pointer pass (" + clicksOnButton + " clicks on the button)");
             File.AppendAllText(Path.Combine(Ui.outDir, "click-trace.tsv"), string.Join("\t", new[] { Ui.runId, Ui.tag, "negative", "open", "NOT DELIVERED (covered)", commits.ToString(), writes.ToString(), ck == null ? "" : ck.UnderPointer, ck == null ? "" : ck.Foreground }) + Environment.NewLine);
-            File.AppendAllText(Path.Combine(Ui.outDir, "click-trace.tsv"), string.Join("\t", new[] { Ui.runId, Ui.tag, "navigation save", "open", "not a pointer pass (Leave page → Yes)", (Version - v0).ToString(), (Ui.writeAttempts - w0).ToString(), "", "" }) + Environment.NewLine);
+            File.AppendAllText(Path.Combine(Ui.outDir, "click-trace.tsv"), string.Join("\t", new[] { Ui.runId, Ui.tag, "navigation save", "open", "not a pointer pass (Leave page \u2192 Yes)", (Version - v0).ToString(), (Ui.writeAttempts - w0).ToString(), "", "" }) + Environment.NewLine);
         }
 
         // ------------------------------------------------------------ UI-01 rollback cases
@@ -293,9 +293,9 @@ namespace GlucoPC.Tests
                 Ui.Ok(ck2 != null && ck2.Clicked >= 0 && c2 == 1 && Committed("anna") == "Anna Disk" && !Ui.PeopleDirty, "rollback 5: one successful retry (" + c2 + " commit)");
             }
             Ui.Ok(ReferenceEquals(RunnerObj("ben"), benRun), "rollback: Ben, never changed, kept the same running connection through every case");
-            Ui.Ok(Count("ben") >= benCount, "rollback: Ben's history kept (" + benCount + " → " + Count("ben") + " readings)");
+            Ui.Ok(Count("ben") >= benCount, "rollback: Ben's history kept (" + benCount + " \u2192 " + Count("ben") + " readings)");
             var pend1 = Pending();
-            Ui.Ok(pend0.Where(p => p.StartsWith("ben:")).All(pend1.Contains), "rollback: Ben's alarms in progress are kept (" + string.Join(", ", pend0.Where(p => p.StartsWith("ben:"))) + " → " + string.Join(", ", pend1.Where(p => p.StartsWith("ben:"))) + ")");
+            Ui.Ok(pend0.Where(p => p.StartsWith("ben:")).All(pend1.Contains), "rollback: Ben's alarms in progress are kept (" + string.Join(", ", pend0.Where(p => p.StartsWith("ben:"))) + " \u2192 " + string.Join(", ", pend1.Where(p => p.StartsWith("ben:"))) + ")");
             Ui.Checkpoint("rollback/end", "after the rollback cases", Ui.Expect0(7, "", false), Ui.Observe, 7, true, false);
             nsX.Stop();
         }
@@ -337,6 +337,13 @@ namespace GlucoPC.Tests
             foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = t;
             Ui.nsMain.Mgdl = main; Ui.nsAnna.Mgdl = anna; Ui.nsBen.Mgdl = ben;
         }
+        /// <summary>Milliseconds from the poll to the first matching request in this round (alarm sound, balloon or window; or a
+        /// PhoneBox request); "none" when there was none (an alarm already in progress is not repeated).</summary>
+        static string Latency(List<string> sinks, double t0, Func<string, bool> match)
+        {
+            var t = sinks.Where(match).Select(s => double.Parse(s.Substring(0, s.IndexOf(' ')), System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            return t.Count == 0 ? "none" : (t.Min() - t0).ToString("0");
+        }
         static double WaitFor(Func<bool> c, int ms) { double t0 = Ui.Ms(), end = t0 + ms; while (Ui.Ms() < end) { if (c()) return Ui.Ms(); Thread.Sleep(5); } return -1; }
 
         static void Live()
@@ -370,7 +377,7 @@ namespace GlucoPC.Tests
                 int ov1; lock (overlayCalls) ov1 = overlayCalls.Count;
                 Func<double, string> f = x => x < 0 ? "TIMEOUT" : (x - tPoll).ToString("0");
                 var row = round + "\t" + Ui.PageName(to) + "\t" + v[0] + "/" + v[1] + "/" + v[2] + "\t" + f(tMain) + "\t" + f(tAnna) + "\t" + f(tBen) + "\t" + (ck.Clicked >= 0 ? (ck.Done - ck.Sent).ToString("0") : "not delivered") + "\t" + Ui.Worst(ck.Sent, ck.Done + 200)[0].ToString("0") + "\t" +
-                    newSinks.Count(s => s.Contains(" sound ")) + "\t" + newSinks.Count(s => s.Contains(" balloon ")) + "\t" + newSinks.Count(s => s.Contains(" visual window ")) + "\t" + newSinks.Count(s => s.Contains(" phonebox ")) + "\t" + (ov1 - ov0) + "\t" + string.Join(", ", Pending());
+                    newSinks.Count(s => s.Contains(" sound ")) + "\t" + newSinks.Count(s => s.Contains(" balloon ")) + "\t" + newSinks.Count(s => s.Contains(" visual window ")) + "\t" + newSinks.Count(s => s.Contains(" phonebox ")) + "\t" + (ov1 - ov0) + "\t" + (ck.Correct >= 0 ? (ck.Correct - ck.Sent).ToString("0") : "missing") + "\t" + Latency(newSinks, tPoll, s => s.Contains(" sound ") || s.Contains(" balloon ") || s.Contains(" visual window ")) + "\t" + Latency(newSinks, tPoll, s => s.Contains(" phonebox ")) + "\t" + string.Join(", ", Pending());
                 rows.Add(row);
                 Ui.Note("live round " + row.Replace("\t", " | "));
                 Ui.Ok(tMain >= 0 && tAnna >= 0 && tBen >= 0, "D round " + round + ": every person's new reading arrived during navigation to " + Ui.PageName(to));
@@ -391,7 +398,7 @@ namespace GlucoPC.Tests
                 string who = s.Substring(ti + 9); who = who.Substring(0, who.IndexOf('"'));
                 if (!widgets.ContainsKey(who)) widgets[who] = new HashSet<string>(); widgets[who].Add(path);
             }
-            Ui.Note("D PhoneBox widgets: " + string.Join("; ", widgets.Select(k => k.Key + " → " + string.Join(", ", k.Value))));
+            Ui.Note("D PhoneBox widgets: " + string.Join("; ", widgets.Select(k => k.Key + " \u2192 " + string.Join(", ", k.Value))));
             Ui.Ok(widgets.Count == 3 && widgets.Values.All(v => v.Count == 1) && widgets.Values.Select(v => v.First()).Distinct().Count() == 3, "D: Main, Anna and Ben each send to one PhoneBox widget of their own");
             if (mode == "off") Ui.Ok(windows.Count > 0, "D overlay hidden: visual alarms appear as windows (" + windows.Count + ")");
             else Ui.Ok(overlayCalls.Count > 0, "D overlay " + mode + ": the overlay was updated with the alarms (" + overlayCalls.Count + " updates)");
@@ -458,7 +465,7 @@ namespace GlucoPC.Tests
             Ui.Note("E: People page has " + toggles.Count + " switches");
             // Ben's "Enabled" is the switch just after his name box
             var benBox = Ui.UI(() => Ui.Walk(PeoplePage).OfType<TextBox>().First(t => t.Visible && t.Text == Committed("ben")));
-            var benCard = Ui.UI(() => benBox.Parent.Parent); // TextBox → InputBox → Ben's card (its first switch is Enabled)
+            var benCard = Ui.UI(() => benBox.Parent.Parent); // TextBox -> InputBox -> Ben's card (its first switch is Enabled)
             var en = Ui.UI(() => Ui.Walk(benCard).FirstOrDefault(x => x.GetType().Name == "Toggle" && x.Visible));
             Ui.Ok(en != null && Ui.WheelTo(PeoplePage, en), "E: Ben's Enabled switch is in view");
             if (en != null) { var tc = Ui.PointerClick(en, "Ben Enabled"); Ui.Finish(tc, en, null, 3000); }
@@ -494,7 +501,7 @@ namespace GlucoPC.Tests
             Ui.Ok(failed == 0, "F: every soak click was delivered");
             Func<string, string, int> num = (s, key) => { int i = s.IndexOf(key + " "); if (i < 0) return -1; var t = new string(s.Substring(i + key.Length + 1).TakeWhile(char.IsDigit).ToArray()); return t.Length > 0 ? int.Parse(t) : -1; };
             int gdi0 = num(res[1], "GDI"), gdiN = num(res[res.Count - 1], "GDI"), usr0 = num(res[1], "USER"), usrN = num(res[res.Count - 1], "USER");
-            Ui.Ok(gdiN - gdi0 <= 40 && usrN - usr0 <= 60, "F: GDI and USER objects stay flat from cycle 10 to the end (GDI " + gdi0 + " → " + gdiN + ", USER " + usr0 + " → " + usrN + ")");
+            Ui.Ok(gdiN - gdi0 <= 40 && usrN - usr0 <= 60, "F: GDI and USER objects stay flat from cycle 10 to the end (GDI " + gdi0 + " \u2192 " + gdiN + ", USER " + usr0 + " \u2192 " + usrN + ")");
         }
     }
 }
