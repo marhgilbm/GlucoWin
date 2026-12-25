@@ -204,6 +204,8 @@ namespace GlucoPC.Tests
             Ui.Ok(fg == Ui.hwnd, "GlucoWin's window is the foreground window before any input (" + Ui.Describe(fg) + ")");
             var fb = Ui.UI(() => Ui.form.Bounds); var wa = Screen.FromHandle(Ui.hwnd).WorkingArea;
             Ui.Ok(wa.Contains(fb), "UI-01: the window " + fb + " opens inside the work area " + wa + " (nothing of it behind the taskbar)");
+            var sideFit = Ui.UI(() => { var nv = ((IList)Ui.Get(Ui.form, "navs")).Cast<Control>().ToList(); var st = (Control)Ui.Get(Ui.form, "sideStatus"); return new[] { nv.Max(b => b.Bottom), st.Top, nv[0].Height }; });
+            Ui.Ok(sideFit[0] <= sideFit[1], "sidebar: the menu (rows of " + sideFit[2] + " px) ends at " + sideFit[0] + ", above the value card at " + sideFit[1] + " (it does not cover the person caption)");
             Ui.Checkpoint("B/start", "fresh start", Ui.Expect0(0, "main", false), Ui.Observe, 0, false, false);
             if (Ui.opts.ContainsKey("capture"))
             {
