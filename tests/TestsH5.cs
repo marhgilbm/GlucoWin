@@ -174,7 +174,7 @@ namespace GlucoPC.Tests
             string ac = File.ReadAllText(@"src\AlarmCenter.cs").Replace("\r\n", "\n");
             Ok(ac.Contains("            if (e.Mode != \"visual\")\n            {\n                OpenPopup(e, true);") && ac.Contains("if (sound) PlaySound(cfg);"),
                 "a visual-only alarm never plays a sound; it is shown by the overlay or the stand-in window");
-            Ok(mf.Contains("            Center.Present();\r\n") || mf.Contains("            Center.Present();\n"), "settings changes (turning the overlay off) update the fallback");
+            Ok(mf.Contains("            Center.Reconcile(false);\r\n") || mf.Contains("            Center.Reconcile(false);\n"), "settings changes (turning the overlay off) update the fallback");
             Ok(mf.Contains("Center.Reconcile(false);") && ac.Contains("if (e.Mgr == null || !e.Mgr.Active.Contains(e.Type)) return false;"), "the window closes when the alarm condition ends");
             Ok(mf.Contains("Center.Reconcile(true);"), "snoozing ends the visual alarm and its window");
             Ok(mf.Contains("bool OverlayShowing { get { return S.OvEnabled && overlay != null && overlay.Visible; } }"), "the overlay counts as showing only when it is on and visible");

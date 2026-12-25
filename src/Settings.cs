@@ -436,7 +436,7 @@ namespace GlucoPC
             if (MainName == null) MainName = "";
             if (DashPerson == null || DashPerson != "" && !Safe.IsPersonId(DashPerson)) DashPerson = "";
             if (OvChartPerson == null || OvChartPerson != "" && !Safe.IsPersonId(OvChartPerson)) OvChartPerson = "";
-            PhoneKeys.Assign(this);
+            // (PhoneBox keys are given in FromText and RebuildPeople, never here: the constructor runs this before a file is read)
             Alarms.RemoveAll(a => a == null || !AlarmTypes.All.Contains(a.Type));
             foreach (var t in AlarmTypes.All)
                 if (!Alarms.Any(a => a.Type == t)) Alarms.Add(AlarmTypes.Default(t));
@@ -505,18 +505,33 @@ namespace GlucoPC
                 if (File.Exists(FilePath))
                 {
                     string text = File.ReadAllText(Paths.Checked(FilePath)); // never through a link (R-07)
-                    var s = Json.De<AppSettings>(text);
+                    bool save;
+                    var s = FromText(text, out save);
                     if (s != null)
                     {
-                        bool migrated = MigratePlainFields(text, s);
-                        s.EnsureDefaults();
-                        if (migrated) { s.Save(); Log.I("Usuarios y token cifrados en settings.json"); }
+                        if (save) s.Save();
                         return s;
                     }
                 }
             }
             catch (Exception ex) { Log.E("Load settings: " + ex.Message); }
             return new AppSettings();
+        }
+
+        /// <summary>Settings read from a settings.json text: older plain fields encrypted, defaults filled in, and (MP-06) PhoneBox
+        /// keys given (a file from before 2.10.9 keeps the keys people had then). save: the file should be written again.</summary>
+        internal static AppSettings FromText(string text, out bool save)
+        {
+            save = false;
+            var s = Json.De<AppSettings>(text);
+            if (s == null) return null;
+            bool migrated = MigratePlainFields(text, s);
+            s.EnsureDefaults();
+            if (migrated) Log.I("Usuarios y token cifrados en settings.json");
+            bool keys = PhoneKeys.Assign(s);
+            if (keys) Log.I("PhoneBox: clave propia para cada persona");
+            save = migrated || keys;
+            return s;
         }
 
         /// <summary>Fields that older versions saved as plain text; now stored encrypted in "...Enc".</summary>

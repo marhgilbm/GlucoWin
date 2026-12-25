@@ -83,7 +83,9 @@ namespace GlucoPC
             owner = owner ?? "";
             var cfg = S.Alarm(type);
             var e = new AlarmEntry { Owner = owner, Name = name, Type = type, Reading = r, Mgr = mgr, Mode = MainForm.AlarmMode(S, cfg), Test = test, Seq = ++seq };
-            list.RemoveAll(x => x.Owner == owner);
+            // one entry per person and type (review R3): a newer alarm of another type never hides one still on, and the Test
+            // button never replaces a real alarm
+            list.RemoveAll(x => x.Owner == owner && x.Type == type && x.Test == test);
             list.Add(e);
             if (e.Mode != "visual")
             {
@@ -134,10 +136,15 @@ namespace GlucoPC
         /// overlay or its settings change during an alarm.</summary>
         public void Present()
         {
+            if (Closing) return; // the app is closing: nothing is shown again (review R4)
             if (popupEntry != null && !list.Contains(popupEntry)) ClosePopup();
             var pending = Pending;
             var fx = pending.Where(e => e.Mode != "sound" && RowShown(e.Owner)).ToList();
-            SetOverlay(fx.Any(e => S.OvFlash || e.Mode == "visual"), fx.Count > 0, fx.Select(e => e.Owner).Distinct().ToList());
+            bool flash = fx.Any(e => S.OvFlash || e.Mode == "visual");
+            var owners = fx.Select(e => e.Owner).Distinct().OrderBy(o => o, StringComparer.Ordinal).ToList();
+            string ov = (flash ? "1" : "0") + (fx.Count > 0 ? "1" : "0") + "|" + string.Join("\n", owners);
+            // only when it changes (review R4): a running overlay preview isn't cut short by every check
+            if (ov != lastOverlay) { lastOverlay = ov; SetOverlay(flash, fx.Count > 0, owners); }
 
             if (popup == null)
             {
@@ -154,6 +161,11 @@ namespace GlucoPC
 
             if (pending.Count == 0) StopSound();
         }
+
+        string lastOverlay = "00|";
+
+        /// <summary>The app is closing (review R4): alarms closed now are not shown again.</summary>
+        public bool Closing;
 
         void OpenPopup(AlarmEntry e, bool sound)
         {

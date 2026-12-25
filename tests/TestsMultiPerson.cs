@@ -96,7 +96,7 @@ namespace GlucoPC.Tests
             public readonly Dictionary<string, AlarmManager> M = new Dictionary<string, AlarmManager>();
             public readonly HashSet<AlarmManager> Live = new HashSet<AlarmManager>();
             public readonly HashSet<string> Rows = new HashSet<string>();   // owners whose line the overlay shows
-            public int Sounds, Stops, Balloons, Popups, Windows;
+            public int Sounds, Stops, Balloons, Popups, Windows, OverlaySets;
             public bool Flash, Fx; public List<string> FxOwners = new List<string>();
             public Form Popup, Window;   // the last made
             public readonly List<Action> SilentDone = new List<Action>();
@@ -108,7 +108,7 @@ namespace GlucoPC.Tests
                 {
                     RowShown = o => Rows.Contains(o),
                     Current = e => Live.Contains(e.Mgr),
-                    SetOverlay = (f, x, o) => { Flash = f; Fx = x; FxOwners = o.ToList(); },
+                    SetOverlay = (f, x, o) => { OverlaySets++; Flash = f; Fx = x; FxOwners = o.ToList(); },
                     MakePopup = (e, others, sound) => { Popups++; Popup = new Form { Text = "P|" + e.Type + "|" + e.Reading.Mgdl + "|" + e.Name + "|" + (sound ? "sound" : "silent") + "|" + others }; return Popup; },
                     MakeWindow = (e, others) => { Windows++; Window = new Form { Text = "W|" + e.Type + "|" + e.Reading.Mgdl + "|" + e.Name + "|" + others }; return Window; },
                     Show = f => { var h = f.Handle; },
@@ -475,6 +475,81 @@ namespace GlucoPC.Tests
             Ok(mf.Contains("string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }"), "the label shows only with several people followed");
             Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName ="), "folded or not, a tooltip and accessible name say whose value it is");
             Ok(mf.Contains("            UpdateSideTip();"), "the tooltip follows the person shown and new values");
+        }
+
+
+        /// <summary>Review R1 (MP-06): a real upgrade. A settings file from 2.10.8 has no key fields: reading it must keep each
+        /// sending person's old key (not count the turned-off ones), and say the file is to be saved.</summary>
+        static void Test_MP06_RealUpgradeKeepsOldKeys()
+        {
+            Ok(!new AppSettings().PhoneKeysAssigned, "a new settings object hasn't assigned keys yet (so a file without the field is migrated)");
+            var s = new AppSettings { SaveHook = () => { } };
+            var ana = MpP("Ana", true); var ben = MpP("Ben", false); var cara = MpP("Cara", true);
+            s.People = new List<PersonConfig> { ana, ben, cara };
+            string json = Json.Ser(s);
+            json = System.Text.RegularExpressions.Regex.Replace(json, "\"(PhoneKey|PhoneKeyNext|PhoneKeysAssigned)\":[^,}]*,?", "");
+            Ok(!json.Contains("PhoneKey"), "the file looks like one from 2.10.8");
+            bool save;
+            var back = AppSettings.FromText(json, out save);
+            Eq(PhoneKeys.KeyOf(back.People.First(x => x.Id == ana.Id)), "glucosa-2", "after the upgrade Ana keeps glucosa-2");
+            Eq(PhoneKeys.KeyOf(back.People.First(x => x.Id == cara.Id)), "glucosa-3", "after the upgrade Cara keeps glucosa-3 (Ben was off)");
+            Eq(PhoneKeys.KeyOf(back.People.First(x => x.Id == ben.Id)), "glucosa-4", "Ben, turned off, gets the next number");
+            Ok(save, "the migrated keys are saved at once");
+            bool save2;
+            AppSettings.FromText(Json.Ser(back), out save2);
+            Ok(!save2, "a file with keys already is not rewritten");
+        }
+
+        /// <summary>Review R3 (MP-02): alarms are kept per person and type. A newer alarm of another type doesn't hide an older
+        /// one that is still on, and the Test button never replaces a real alarm.</summary>
+        static void Test_MP02_AlarmsAreKeptPerType()
+        {
+            var a = new MpAlarms("visual");
+            a.Reading("anna", 280);   // high
+            a.Reading("anna", 320);   // very high too
+            Ok(a.C.Pending.Count(e => e.Owner == "anna") == 2, "Anna's high and very high are both in progress");
+            a.Reading("anna", 280);   // very high over, high still on
+            Ok(a.C.Pending.Any(e => e.Owner == "anna" && e.Type == AlarmTypes.High) && !a.C.Pending.Any(e => e.Type == AlarmTypes.VeryHigh),
+                "when the very high ends, Anna's high (still true) is still shown");
+            a.C.Fire("anna", "anna", AlarmTypes.High, MpR(120), a.M["anna"], true);
+            a.Reading("anna", 280);
+            Ok(a.C.Pending.Any(e => e.Owner == "anna" && e.Type == AlarmTypes.High && !e.Test), "a test alarm doesn't replace Anna's real high");
+
+            // nothing redrawn on the overlay when nothing changed (a running overlay preview isn't cut short)
+            int sets = a.OverlaySets;
+            a.C.Reconcile(false); a.C.Reconcile(false);
+            Eq(a.OverlaySets, sets, "the overlay is only told again when what it shows changes");
+
+            // closing the app: no window is made again while alarms are being closed
+            var b = new MpAlarms("sound");
+            b.Reading("anna", 280); b.Reading("ben", 50);
+            int made = b.Popups;
+            b.C.Closing = true;
+            foreach (var e in b.C.Pending) b.C.Ack(e);
+            Eq(b.Popups, made, "while closing, dismissing alarms opens no new window");
+
+            string mf = File.ReadAllText(@"src\MainForm.cs").Replace("\r\n", "\n");
+            int i = mf.IndexOf("public void SettingsChanged(bool sourceChanged)", StringComparison.Ordinal);
+            Ok(i > 0 && mf.IndexOf("Center.Reconcile(false);", i, StringComparison.Ordinal) - i < 2500, "turning alarms or a type off ends them at once");
+            Ok(mf.Contains("if (center != null) center.Closing = true;"), "the app tells the alarm centre it is closing");
+        }
+
+        /// <summary>Review R2 (MP-04) and R5 (MP-05).</summary>
+        static void Test_MP04_MP05_ReviewFixes()
+        {
+            string pg = File.ReadAllText(@"src\Pages.cs").Replace("\r\n", "\n");
+            Ok(pg.Contains("readonly Dictionary<PersonConfig, string> medUnitAsked"), "R2: 'already asked' is remembered with the account and patient it was asked for");
+            Ok(!pg.Contains("medUnitAsked.Contains("), "R2: a check result is never reused for another account or patient");
+            Ok(pg.Contains("if (u != null && (get() ?? \"\") == u) set(u);"), "R2: a check confirming the unit already chosen still counts as chosen");
+            Ok(pg.Contains("bool changed = old == null || !old.Enabled || SourceIdentity.Key(old) != SourceIdentity.Key(d);"),
+                "R5: only a new, turned-on or switched connection is checked (a password change on an older duplicate isn't blocked)");
+            Ok(pg.Contains("if (change == SourceChange.Identity && S.MultiEnabled)"), "R5: the main connection is compared only when switched and others are followed");
+            Ok(pg.Contains("var pl = peopleDraft ?? S.People;"), "R5: naming a person doesn't create the People draft");
+
+            var main = MpConn("libre", "fam@example.test");              // main: no patient chosen
+            var kid = MpConn("libre", "fam@example.test", "kid1");        // the person being saved chose one
+            string msg = Pages.DuplicateOf("Kid", kid, new[] { new KeyValuePair<string, PersonConfig>("Mum", main) });
+            Ok(msg != null && msg.StartsWith("Mum"), "R5: the advice names the person who has no patient chosen (" + msg + ")");
         }
 
     }

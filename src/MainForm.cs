@@ -487,6 +487,7 @@ namespace GlucoPC
         public void ExitApp()
         {
             exiting = true;
+            if (center != null) center.Closing = true; // alarms closed on the way out are not shown again (review R4)
             tick.Stop();
             // drafts are discarded, never applied on the way out (GW-15): the last committed connection stays as it is.
             // After an import (Program.Restart) the settings are frozen: nothing here writes settings.json (GW-16).
@@ -809,8 +810,9 @@ namespace GlucoPC
                 overlay.Render();
             }
             else if (overlay.Visible) overlay.Hide();
-            // D04-c and MP-03: the overlay (or a person's line on it) was turned off or on during an alarm: show it there or in a window
-            Center.Present();
+            // D04-c and MP-03: the overlay (or a person's line on it) was turned off or on during an alarm: show it there or in a
+            // window. Alarms (or an alarm type) just turned off end at once (review R4)
+            Center.Reconcile(false);
             Engine.Recalc();
             SyncPeople();
             foreach (var pr in people) pr.Engine.Recalc();
@@ -2931,7 +2933,7 @@ namespace GlucoPC
                     Current = AlarmStillCurrent,
                     SetOverlay = (flash, fx, owners) =>
                     {
-                        if (overlay == null) return;
+                        if (overlay == null || overlay.IsDisposed) return;
                         overlay.Flash = flash; overlay.AlarmFx = fx; overlay.AlarmOwners = new HashSet<string>(owners);
                         overlay.Render();
                     },
