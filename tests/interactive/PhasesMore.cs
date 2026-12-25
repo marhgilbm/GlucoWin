@@ -215,6 +215,7 @@ namespace GlucoPC.Tests
         static void Rollback()
         {
             Ui.Front();
+            PrepareAlerts();
             GoPeople();
             var benRun = RunnerObj("ben"); int benCount = Count("ben"); var pend0 = Pending();
             Ui.Note("rollback: start; Ben's readings " + benCount + ", alarms pending: " + string.Join(", ", pend0));
@@ -302,6 +303,15 @@ namespace GlucoPC.Tests
         // ------------------------------------------------------------ D: live readings and alerts during navigation
         static readonly List<string> overlayCalls = new List<string>();
         static readonly List<string> windows = new List<string>();
+        static bool alertsHooked;
+        /// <summary>Alarm windows: recorded, then hidden by the harness so they cannot cover the window under test (the alarm
+        /// itself stays in progress; a test-only step). Windows already open (alarms from the first readings) are hidden too.</summary>
+        static void PrepareAlerts()
+        {
+            if (!alertsHooked) { alertsHooked = true; HookAlerts(); }
+            var open = Ui.UI(() => Application.OpenForms.Cast<Form>().Where(f => f.Visible && f.GetType().Name == "AlarmForm").ToList());
+            foreach (var f in open) { var fm = f; Ui.Note("alarm window already open: '" + Ui.UI(() => fm.Text) + "', recorded and hidden by the harness"); Ui.Sink("visual window " + fm.GetType().Name + " (already open)"); Ui.UI(() => fm.Hide()); }
+        }
         static void HookAlerts()
         {
             Ui.UI(() =>
@@ -315,13 +325,25 @@ namespace GlucoPC.Tests
                     var tm = new System.Windows.Forms.Timer { Interval = 400 }; tm.Tick += delegate { tm.Dispose(); if (!fm.IsDisposed) fm.Hide(); }; tm.Start(); }));
             });
         }
+        /// <summary>The next reading for everyone, measured now: GlucoWin keeps one reading per 30 s (Core SameReadingMs), so the
+        /// harness waits until 31 s have passed since the previous one. A reading every 31 s is still more often than any CGM.</summary>
+        static long lastReading;
+        static void NextReading(int main, int anna, int ben)
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (lastReading == 0) lastReading = now - 60000;
+            if (now - lastReading < 31000) { Thread.Sleep((int)(31000 - (now - lastReading))); now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+            long t = now - 500; lastReading = t;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = t;
+            Ui.nsMain.Mgdl = main; Ui.nsAnna.Mgdl = anna; Ui.nsBen.Mgdl = ben;
+        }
         static double WaitFor(Func<bool> c, int ms) { double t0 = Ui.Ms(), end = t0 + ms; while (Ui.Ms() < end) { if (c()) return Ui.Ms(); Thread.Sleep(5); } return -1; }
 
         static void Live()
         {
             string mode = Ui.opts.ContainsKey("ov") ? Ui.opts["ov"] : "off";
             bool silent = Ui.opts.ContainsKey("silent");
-            HookAlerts();
+            PrepareAlerts();
             Ui.Front();
             Ui.Note("live: overlay " + mode + ", silent " + silent + ", alarms pending at start: " + string.Join(", ", Pending()));
             var rows = new List<string>();
@@ -330,7 +352,7 @@ namespace GlucoPC.Tests
             for (int round = 0; round < 8; round++)
             {
                 var v = values[round % values.Length];
-                Ui.nsMain.Mgdl = v[0]; Ui.nsAnna.Mgdl = v[1]; Ui.nsBen.Mgdl = v[2];
+                NextReading(v[0], v[1], v[2]);
                 int sinks0; lock (Ui.sink) sinks0 = Ui.sink.Count;
                 int ov0; lock (overlayCalls) ov0 = overlayCalls.Count;
                 // a real navigation click, and while the page is being built and shown, the next reading arrives for everyone
@@ -365,7 +387,7 @@ namespace GlucoPC.Tests
             else Ui.Ok(overlayCalls.Count > 0, "D overlay " + mode + ": the overlay was updated with the alarms (" + overlayCalls.Count + " updates)");
 
             // PERF-01: overlapping alerts survive a rebuild (a real save on the People page rebuilds every page)
-            Ui.nsMain.Mgdl = 45; Ui.nsBen.Mgdl = 45; Ui.Poll(""); Ui.Poll("ben"); Thread.Sleep(1500);
+            NextReading(45, Ui.nsAnna.Mgdl, 45); Ui.Poll(""); Ui.Poll("ben"); Thread.Sleep(1500);
             var before = Pending();
             int sounds0; lock (Ui.sink) sounds0 = Ui.sink.Count(s => s.Contains(" sound ") && !s.Contains("sound stop"));
             GoPeople();
@@ -385,6 +407,7 @@ namespace GlucoPC.Tests
         static void Own()
         {
             Ui.Front();
+            PrepareAlerts();
             var dpi = Ui.UI(() => { using (var g = Ui.form.CreateGraphics()) return g.DpiX; });
             Ui.Note("E: display " + Screen.FromHandle(Ui.hwnd).Bounds + " at " + dpi + " dpi (" + (dpi * 100 / 96).ToString("0") + " %)");
             foreach (var sc in new[] { 100, 125, 150, 200 }) if (Math.Abs(sc - dpi * 100 / 96) > 1) Ui.Blocked("E at " + sc + " %", "Windows Sandbox runs at one scale (" + (dpi * 100 / 96).ToString("0") + " %); changing it would change the host's display settings");
@@ -425,7 +448,7 @@ namespace GlucoPC.Tests
             Ui.Note("E: People page has " + toggles.Count + " switches");
             // Ben's "Enabled" is the switch just after his name box
             var benBox = Ui.UI(() => Ui.Walk(PeoplePage).OfType<TextBox>().First(t => t.Visible && t.Text == Committed("ben")));
-            var benCard = Ui.UI(() => benBox.Parent.Parent.Parent);
+            var benCard = Ui.UI(() => benBox.Parent.Parent); // TextBox → InputBox → Ben's card (its first switch is Enabled)
             var en = Ui.UI(() => Ui.Walk(benCard).FirstOrDefault(x => x.GetType().Name == "Toggle" && x.Visible));
             Ui.Ok(en != null && Ui.WheelTo(PeoplePage, en), "E: Ben's Enabled switch is in view");
             if (en != null) { var tc = Ui.PointerClick(en, "Ben Enabled"); Ui.Finish(tc, en, null, 3000); }

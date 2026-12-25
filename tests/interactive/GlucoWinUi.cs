@@ -102,6 +102,10 @@ namespace GlucoPC.Tests
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
         [DllImport("user32.dll")] static extern IntPtr GetCapture();
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out WRECT r);
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+        [StructLayout(LayoutKind.Sequential)] internal struct WRECT { public int L, T, R, B; }
         [StructLayout(LayoutKind.Sequential)] internal struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr extra; }
         [StructLayout(LayoutKind.Sequential)] internal struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr extra; }
         [StructLayout(LayoutKind.Explicit)] internal struct UNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
@@ -300,6 +304,27 @@ namespace GlucoPC.Tests
         /// <summary>Captures the visible desktop and records a checkpoint: the picture must show GlucoWin's window as it drew
         /// itself, on the expected page, and must differ from the previous picture of the sequence when the state changed;
         /// the observed state must equal the expected one. negative = a deliberate wrong-evidence check that must be rejected.</summary>
+        /// <summary>QA-01: the windows above GlucoWin in the z-order that cover part of its visible area (other programs, its own
+        /// alarm windows, the harness). GlucoWin's overlay is part of the state under test and only noted; tooltips too.</summary>
+        internal static List<string> Covering(Rectangle visible, List<string> noted)
+        {
+            var list = new List<string>();
+            uint me = (uint)Process.GetCurrentProcess().Id;
+            for (IntPtr h = GetWindow(hwnd, 3); h != IntPtr.Zero; h = GetWindow(h, 3))
+            {
+                if (!IsWindowVisible(h)) continue;
+                int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) continue;
+                WRECT w; if (!GetWindowRect(h, out w)) continue;
+                var r = Rectangle.Intersect(new Rectangle(w.L, w.T, w.R - w.L, w.B - w.T), visible);
+                if (r.Width <= 2 || r.Height <= 2) continue;
+                var cls = new StringBuilder(128); GetClassName(h, cls, 128); uint pid; GetWindowThreadProcessId(h, out pid);
+                var ctl = pid == me ? Control.FromHandle(h) : null;
+                string d = Describe(h) + " over " + r;
+                if (cls.ToString() == "tooltips_class32" || (ctl != null && ctl.GetType().Name == "OverlayForm")) noted.Add(d); else list.Add(d);
+            }
+            return list;
+        }
+
         internal static bool Checkpoint(string cp, string action, string expected, Func<string> observe, int page, bool expectChange, bool negative)
         {
             // state-based wait for a settled window: no transition running, idle, a paint after the last change
@@ -319,11 +344,13 @@ namespace GlucoPC.Tests
             string sq = cp.Contains("/") ? cp.Substring(0, cp.IndexOf('/')) : cp;
             Bitmap prev; lastOf.TryGetValue(sq, out prev);
             var v = CaptureCheck.Check(screen, check, refPart, negative ? null : prev, expectChange, anchors);
+            var noted = new List<string>(); var covering = UI(() => Covering(visible, noted));
+            if (covering.Count > 0) { v.Ok = false; v.Problems.Add("covered by " + string.Join("; ", covering)); }
             bool stateOk = observed == expected;
             bool fgOk = fg == hwnd;
             string file = (++seq).ToString("000") + "-" + tag + "-" + cp.Replace('/', '-').Replace(' ', '_') + ".png";
             screen.Save(Path.Combine(outDir, file));
-            string res, note = v.ToString() + (fgOk ? "" : "; foreground is " + Describe(fg)) + (stateOk ? "" : "; observed state differs");
+            string res, note = v.ToString() + (fgOk ? "" : "; foreground is " + Describe(fg)) + (stateOk ? "" : "; observed state differs") + (noted.Count > 0 ? "; also on top (part of the state): " + string.Join("; ", noted) : "");
             if (negative) res = v.Ok ? "fail" : "expected-fail";
             else res = v.Ok && stateOk && fgOk ? "pass" : "fail";
             note += "; match " + (v.Match * 100).ToString("0.0") + "%" + (v.ChangeFromPrevious >= 0 ? ", change " + (v.ChangeFromPrevious * 100).ToString("0.00") + "%" : "");
