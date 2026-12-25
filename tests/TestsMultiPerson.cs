@@ -458,5 +458,24 @@ namespace GlucoPC.Tests
             Ok(mf.Contains("(S.MultiEnabled && people.Count > 0 ? MainLabel : null)"), "the main person's alarms say whose they are");
         }
 
+
+        /// <summary>MP-08: with several people followed, the sidebar's value card says whose value it is: the label in the card,
+        /// and (folded or not) a tooltip and accessible name with the label and value. With one person, nothing changes.</summary>
+        static void Test_MP08_SidebarValueSaysWhose()
+        {
+            Ok(MainForm.SideTipText(null, MpR(120), false) == null, "one person: no tooltip");
+            Eq(MainForm.SideTipText("Anna", MpR(120), false), "Anna: " + Gl.Fmt(120, false) + " " + Gl.Unit(false) + " " + Gl.ArrowChar(0), "the tooltip names the person and the value");
+            Eq(MainForm.SideTipText("Anna", null, true), "Anna: ---", "no value yet");
+
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            int i = mf.IndexOf("void PaintSideStatus(", StringComparison.Ordinal);
+            int j = mf.IndexOf("// ------------------------------------------------------------------ alarms", i, StringComparison.Ordinal);
+            string body = i > 0 && j > i ? mf.Substring(i, j - i) : "";
+            Ok(body.Contains("string cap = SideCaption;") && body.Contains("TextFormatFlags.EndEllipsis"), "the expanded card shows the person's label, shortened if long");
+            Ok(mf.Contains("string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }"), "the label shows only with several people followed");
+            Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName ="), "folded or not, a tooltip and accessible name say whose value it is");
+            Ok(mf.Contains("            UpdateSideTip();"), "the tooltip follows the person shown and new values");
+        }
+
     }
 }

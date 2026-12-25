@@ -1220,6 +1220,28 @@ namespace GlucoPC
         {
             if (hero != null) hero.Invalidate();
             sideStatus.Invalidate();
+            UpdateSideTip();
+        }
+
+        /// <summary>MP-08: whose value the sidebar card shows, only when other people are followed (null otherwise).</summary>
+        string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }
+
+        /// <summary>MP-08: the sidebar card's tooltip and accessible name: "Anna: 7.2 mmol/L ↗"; null with one person.</summary>
+        internal static string SideTipText(string label, Reading r, bool mmol)
+        {
+            if (label == null) return null;
+            return label + ": " + (r == null ? "---" : Gl.Fmt(r.Mgdl, mmol) + " " + Gl.Unit(mmol) + " " + Gl.ArrowChar(r.Rate));
+        }
+
+        string lastSideTip = "";
+
+        void UpdateSideTip()
+        {
+            string t = SideTipText(SideCaption, ViewEngine.Store.Current, S.UseMmol);
+            if (t == lastSideTip) return;
+            lastSideTip = t;
+            sideTip.SetToolTip(sideStatus, t);
+            sideStatus.AccessibleName = t ?? I18n.T("Glucosa");
         }
 
         float chartReveal = 1, statsReveal = 1;
@@ -2842,6 +2864,14 @@ namespace GlucoPC
             Color vc = r == null || old ? Draw.C(S.ColorObsolete) : Draw.ValueColor(S, r.Mgdl);
             using (var f = Theme.Semi(22f))
                 Txt(g, r == null ? "---" : Gl.Fmt(r.Mgdl, S.UseMmol) + " " + Gl.ArrowChar(r.Rate), f, vc, x + Theme.S(14), Theme.S(12));
+            // MP-08: whose value it is, in the card's top right corner (only with several people followed)
+            string cap = SideCaption;
+            if (cap != null)
+            {
+                float cw = sideStatus.Width - Theme.S(36);
+                var lr = new Rectangle((int)(x + cw * 0.5f), Theme.S(10), (int)(cw * 0.5f) - Theme.S(12), Theme.S(18));
+                TextRenderer.DrawText(g, cap, Theme.Small, lr, Theme.Dim, TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            }
             string sub = r == null ? (ViewEngine.LastError != "" ? I18n.T("Sin conexión") : I18n.T("Esperando datos")) : Gl.FmtDelta(r.Delta, S.UseMmol) + "  ·  " + I18n.T("hace {0}", Gl.Ago(r.Time, now));
             Txt(g, sub, Theme.Small, ViewEngine.LastError != "" ? Theme.Danger : Theme.Dim, x + Theme.S(16), Theme.S(56));
             if (Theme.Mecha)
