@@ -403,7 +403,11 @@ namespace GlucoPC
             Alarms = new AlarmManager(Ps);
         }
 
-        public string Name { get { return string.IsNullOrEmpty(P.Name) ? I18n.T("Persona") : P.Name; } }
+        /// <summary>MP-07: this person's label (PeopleNames), set on the window's thread when the runner is made or a name
+        /// changes; read from the poll thread too.</summary>
+        public volatile string Label;
+
+        public string Name { get { var l = Label; return !string.IsNullOrEmpty(l) ? l : string.IsNullOrEmpty(P.Name) ? I18n.T("Persona") : P.Name; } }
 
         /// <summary>Copies display, alarm and timing settings from the main settings, then the person's source.</summary>
         public void Sync(AppSettings main) { Sync(main, false); }

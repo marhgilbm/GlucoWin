@@ -415,5 +415,48 @@ namespace GlucoPC.Tests
             Ok(pg.Contains("c.PhoneKey = old.PhoneKey;"), "saving People keeps each person's key (drafts may be older than the key)");
         }
 
+
+        /// <summary>MP-07: every person shown has a label of their own, the same everywhere (picker, overlay, alarms, PDF
+        /// headers, file names): names that match once characters Windows doesn't allow in file names are removed and case is
+        /// ignored get " (2)", " (3)"...; a blank name is "Person N" (as on the People page), the main person "Main person".</summary>
+        static void Test_MP07_SameNamesAreToldApart()
+        {
+            var s = new AppSettings { SaveHook = () => { } };
+            s.EnsureDefaults();
+            s.MainName = "Sam";
+            var ps = new List<PersonConfig> { MpP("Sam", true), MpP("sam ", true), MpP("Sam?", true), MpP("", true), MpP("  ", false), MpP("Ann", true), MpP("Sam (2)", true), MpP("<>|", true) };
+            s.People = ps.ToList();
+            var l = PeopleNames.Labels(s);
+            Eq(l[""], "Sam", "the main person keeps their name");
+            Eq(l[ps[0].Id], "Sam (2)", "a person with the main person's name is told apart");
+            Eq(l[ps[1].Id], "sam (3)", "case and spaces don't make a name different");
+            Eq(l[ps[2].Id], "Sam? (4)", "a name that only differs by a character not allowed in file names is told apart");
+            Eq(l[ps[3].Id], I18n.T("Persona {0}", 4), "a blank name is 'Person N', as on the People page");
+            Eq(l[ps[4].Id], I18n.T("Persona {0}", 5), "a name of spaces is blank");
+            Eq(l[ps[5].Id], "Ann", "a name used once is unchanged");
+            Eq(l[ps[6].Id], "Sam (2) (2)", "a name that looks like a suffix is never given twice");
+            Eq(l[ps[7].Id], I18n.T("Persona {0}", 8), "a name with nothing usable in a file name falls back to 'Person N'");
+
+            var tags = ps.Select(p => MainForm.FileTag(l[p.Id]).ToUpperInvariant()).ToList();
+            tags.Add(MainForm.FileTag(l[""]).ToUpperInvariant());
+            Ok(tags.All(t => t.Length > 1) && tags.Distinct().Count() == tags.Count, "every person's export file tag is different and not empty");
+            Ok(tags.All(t => t.IndexOf('@') < 0), "file tags only come from names");
+
+            s.MainName = "";
+            l = PeopleNames.Labels(s);
+            Eq(l[""], I18n.T("Persona principal"), "a main person without a name is 'Main person'");
+            s.People.Add(MpP(I18n.T("Persona principal").ToUpperInvariant(), true));
+            Eq(PeopleNames.Labels(s)[s.People.Last().Id], I18n.T("Persona principal").ToUpperInvariant() + " (2)", "a person named like the main person's label is told apart");
+
+            string en = File.ReadAllText(@"src\Engine.cs");
+            Ok(en.Contains("public volatile string Label;"), "each runner keeps its label (set on the window's thread, read by the poll thread)");
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("pr.Label = PeopleNames.Pick(labels, p.Id);"), "runners get their label when they are made");
+            Ok(mf.Contains("RelabelPeople();"), "labels follow a change of the main person's name");
+            Ok(mf.Contains("new UiItem(pc.Id, PeopleNames.Pick(labels, pc.Id))"), "the Person: list uses the labels");
+            Ok(mf.Contains("pr != null ? pr.Name : (people.Count > 0 ? MainLabel : S.MainName ?? \"\")"), "the main person's label is shown (and used in file names) when several people are followed");
+            Ok(mf.Contains("(S.MultiEnabled && people.Count > 0 ? MainLabel : null)"), "the main person's alarms say whose they are");
+        }
+
     }
 }

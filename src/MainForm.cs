@@ -801,6 +801,7 @@ namespace GlucoPC
         public void SettingsChanged(bool sourceChanged)
         {
             S.Save();
+            RelabelPeople(); // MP-07: e.g. the main person was renamed
             if (S.OvEnabled)
             {
                 if (!overlay.Visible) overlay.Show();
@@ -839,10 +840,12 @@ namespace GlucoPC
             foreach (var pr in people) { try { pr.Engine.Stop(); } catch { } }
             people.Clear();
             if (PhoneKeys.Assign(S)) S.Save(); // MP-06: every person has their own PhoneBox key before anything is sent
+            var labels = PeopleNames.Labels(S); // MP-07
             if (S.MultiEnabled)
                 foreach (var p in S.People.Where(x => x.Enabled && !string.IsNullOrEmpty(x.Source)))
                 {
                     var pr = new PersonRunner(S, p);
+                    pr.Label = PeopleNames.Pick(labels, p.Id);
                     pr.Alarms.SnoozeUntil = Alarms.SnoozeUntil;
                     pr.Engine.Updated += () => SafeInvoke(UpdateAll);
                     // MP-06: each person's own stored key, whatever happens to the others (turned off, removed, reordered). A
@@ -1334,7 +1337,17 @@ namespace GlucoPC
         internal DataStore ViewStore { get { return ViewEngine.Store; } }
 
         /// <summary>The name of the person shown ("" when the main person has no name).</summary>
-        internal string ViewName { get { var pr = ViewRunner; return pr != null ? pr.Name : S.MainName ?? ""; } }
+        internal string ViewName { get { var pr = ViewRunner; return pr != null ? pr.Name : (people.Count > 0 ? MainLabel : S.MainName ?? ""); } }
+
+        /// <summary>MP-07: the main person's label (their name, told apart from the others, or "Main person").</summary>
+        string MainLabel { get { return PeopleNames.Pick(PeopleNames.Labels(S), ""); } }
+
+        /// <summary>MP-07: the running people's labels follow a change of names (the main person's is edited without rebuilding).</summary>
+        void RelabelPeople()
+        {
+            var labels = PeopleNames.Labels(S);
+            foreach (var pr in people) pr.Label = PeopleNames.Pick(labels, pr.P.Id);
+        }
 
         /// <summary>The person's name for export file names, only when other people are followed.</summary>
         string ViewFileTag { get { return people.Count > 0 ? FileTag(ViewName) : ""; } }
@@ -1350,8 +1363,9 @@ namespace GlucoPC
         {
             var shown = DashPeople();
             var pick = new DarkCombo { Width = Theme.S(240) };
-            var items = new List<UiItem> { new UiItem("", S.MainName != "" ? S.MainName : I18n.T("Persona principal")) };
-            foreach (var pc in shown) items.Add(new UiItem(pc.Id, string.IsNullOrEmpty(pc.Name) ? I18n.T("Persona") : pc.Name));
+            var labels = PeopleNames.Labels(S); // MP-07: the same labels as everywhere else
+            var items = new List<UiItem> { new UiItem("", PeopleNames.Pick(labels, "")) };
+            foreach (var pc in shown) items.Add(new UiItem(pc.Id, PeopleNames.Pick(labels, pc.Id)));
             foreach (var it in items) pick.Items.Add(it);
             string cur = ViewId(S.DashPerson, shown.Select(x => x.Id), true);
             pick.SelectedItem = items.FirstOrDefault(i => i.Key == cur) ?? items[0];
@@ -2867,7 +2881,7 @@ namespace GlucoPC
             }
             var cfg = S.Alarm(type);
             string mode = AlarmMode(S, cfg);
-            string name = who != null ? who.Name : (S.MultiEnabled && people.Count > 0 && S.MainName != "" ? S.MainName : null);
+            string name = who != null ? who.Name : (S.MultiEnabled && people.Count > 0 ? MainLabel : null);
             Log.I("Aviso " + type + (who != null ? " [" + who.P.Id + "]" : "") + ": " + mode);
             // MP-02: kept per person until each one is over; only this newly fired alarm sounds and is notified
             Center.Fire(who != null ? who.P.Id : "", name, type, r, who != null ? who.Alarms : Alarms, test);
