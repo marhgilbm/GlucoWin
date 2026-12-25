@@ -263,11 +263,19 @@ namespace GlucoPC
             return new Rectangle((int)(x + cw * 0.5f), Theme.S(10), (int)(cw * 0.5f) - Theme.S(12), Theme.S(18));
         }
 
+        /// <summary>Where the open card's caption text is fitted and drawn: its place less a small margin on the right, where
+        /// the last letter's edge pixels can go (they used to be cut off at the place's edge).</summary>
+        internal static Rectangle OpenTextRect(Rectangle lr)
+        {
+            return new Rectangle(lr.X, lr.Y, Math.Max(1, lr.Width - Theme.S(2)), lr.Height);
+        }
+
         /// <summary>The open card's caption, fitted into its place.</summary>
         internal static void DrawOpenCaption(Graphics g, Rectangle lr, string caption, IList<string> labels, Font small, Color dim)
         {
-            TextRenderer.DrawText(g, Fit(g, caption, labels, small, lr.Width), small, lr, dim,
-                TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            var r = OpenTextRect(lr);
+            TextRenderer.DrawText(g, Fit(g, caption, labels, small, r.Width), small, r, dim,
+                TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.NoClipping);
         }
 
         /// <summary>The folded card's areas: caption (only with several people), value and arrow, in the card rc.</summary>
@@ -281,7 +289,8 @@ namespace GlucoPC
                 arrow = new Rectangle(x, y + Theme.S(42), w, Theme.S(28));
                 return;
             }
-            cap = new Rectangle(x + Theme.S(3), y + Theme.S(4), w - Theme.S(6), Theme.S(15));
+            // the caption is as tall as its line at every scale (emoji and Arabic fill the whole line; S(15) cut their last row)
+            cap = new Rectangle(x + Theme.S(3), y + Theme.S(4), w - Theme.S(6), Theme.S(16));
             val = new Rectangle(x, y + Theme.S(20), w, Theme.S(28));
             arrow = new Rectangle(x, y + Theme.S(49), w, Theme.S(26));
         }
