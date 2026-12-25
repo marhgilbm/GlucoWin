@@ -348,6 +348,23 @@ namespace GlucoPC
         /// the user is asked, once a session per connection, to compare with their Medtrum app. For the main person the confirmed
         /// unit is saved straight away (same history). Connections set up before the check keep working and are asked once
         /// (GW-CALC-06, owner decision 2026-12-24).</summary>
+        bool dupChecked;
+
+        /// <summary>Owner decision 2026-12-25: a setup that already follows the same patient twice (e.g. made with an earlier
+        /// version's copy button) is told once at start; again only if another duplicate appears.</summary>
+        void WarnDuplicatesOnce()
+        {
+            if (dupChecked || medUnitAsking || exiting) return;
+            dupChecked = true;
+            string sig;
+            string msg = Pages.FindDuplicate(S, out sig);
+            if (msg == null || sig == (S.DuplicateWarned ?? "")) return;
+            S.DuplicateWarned = sig;
+            S.Save();
+            SafeInvoke(() => MessageBox.Show(this, msg + "\n\n" + I18n.T("Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos."),
+                "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning));
+        }
+
         void AskMedUnitIfMismatch()
         {
             if (medUnitAsking) return;
@@ -1268,6 +1285,7 @@ namespace GlucoPC
         internal void UpdateAll()
         {
             AskMedUnitIfMismatch();
+            WarnDuplicatesOnce();
             AnimateValue(false);
             overlay.Render();
             InvalidateDash();

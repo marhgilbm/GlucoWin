@@ -850,3 +850,4 @@
 877|{0} ve {1} aynı {2} bağlantısını kullanıyor, bu yüzden aynı değerleri gösterirler. {0} bağlantısını değiştirin veya kaldırın.
 878|PhoneBox widget anahtarı
 879|Kaydedince atanır
+880|Siz düzeltene kadar ikisi de aynı değerleri gösterir. Bunu Kişiler veya Veri kaynağı bölümünde değiştirin.

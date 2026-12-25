@@ -342,6 +342,8 @@ namespace GlucoPC
         /// people set up before 2.10.9 were given the numbers their position gave them.</summary>
         public int PhoneKeyNext { get; set; }
         public bool PhoneKeysAssigned { get; set; }
+        /// <summary>The duplicate (two people following the same patient) the user was last told about at start.</summary>
+        public string DuplicateWarned { get; set; }
         /// <summary>Name shown for the main person (the one in "Data source") when several people are followed.</summary>
         public string MainName { get; set; }
         /// <summary>Show the other people in the overlay.</summary>
@@ -530,7 +532,13 @@ namespace GlucoPC
             if (migrated) Log.I("Usuarios y token cifrados en settings.json");
             bool keys = PhoneKeys.Assign(s);
             if (keys) Log.I("PhoneBox: clave propia para cada persona");
-            save = migrated || keys;
+            // owner decision 2026-12-25: a turned-off Medtrum connection never checked is not confirmed, so it is checked when it
+            // is turned on (one that is running keeps working and is asked once, as before)
+            bool med = false;
+            foreach (var p in s.People)
+                if (p != null && !p.Enabled && (p.Source ?? "") == "medtrum" && string.IsNullOrEmpty(p.MedUnit)) { p.MedUnit = MedtrumSource.Pending; med = true; }
+            if (med) Log.I("Medtrum: conexiones desactivadas sin comprobar, sin confirmar");
+            save = migrated || keys || med;
             return s;
         }
 

@@ -850,3 +850,4 @@
 877|{0} e {1} usano la stessa connessione {2}, quindi mostrerebbero gli stessi valori. Cambia o rimuovi la connessione di {0}.
 878|Chiave del widget PhoneBox
 879|Assegnata al salvataggio
+880|Finché non lo correggi, entrambi mostrano gli stessi valori. Modificalo in Persone o in Fonte dati.

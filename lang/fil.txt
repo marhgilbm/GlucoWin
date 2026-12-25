@@ -852,3 +852,4 @@
 877|Iisang {2} na koneksyon ang gamit nina {0} at {1}, kaya pareho ang ipapakita nilang mga reading. Palitan o alisin ang koneksyon ni {0}.
 878|Key ng PhoneBox widget
 879|Ibibigay kapag na-save
+880|Hangga't hindi mo ito naaayos, pareho ang ipinapakitang reading ng dalawa. Palitan ito sa Mga tao o sa Pinagkukunan ng data.

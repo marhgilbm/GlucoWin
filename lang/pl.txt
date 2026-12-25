@@ -850,3 +850,4 @@
 877|{0} i {1} używają tego samego połączenia {2}, więc pokazywałyby te same odczyty. Zmień lub usuń połączenie {0}.
 878|Klucz widżetu PhoneBox
 879|Nadawany przy zapisie
+880|Dopóki tego nie poprawisz, obie osoby pokazują te same odczyty. Zmień to w Osoby lub Źródło danych.

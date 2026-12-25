@@ -850,3 +850,4 @@
 877|{0} et {1} utilisent la même connexion {2} et afficheraient donc les mêmes valeurs. Modifiez ou supprimez la connexion de {0}.
 878|Clé du widget PhoneBox
 879|Attribuée à l'enregistrement
+880|Tant que ce n'est pas corrigé, les deux affichent les mêmes valeurs. Modifiez-le dans Personnes ou Source de données.

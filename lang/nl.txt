@@ -850,3 +850,4 @@
 877|{0} en {1} gebruiken dezelfde {2}-verbinding en zouden dus dezelfde waarden tonen. Wijzig of verwijder de verbinding van {0}.
 878|PhoneBox-widgetsleutel
 879|Wordt toegewezen bij opslaan
+880|Tot je dit oplost, tonen beide dezelfde waarden. Wijzig het bij Personen of Gegevensbron.

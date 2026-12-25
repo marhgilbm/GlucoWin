@@ -273,7 +273,8 @@ namespace GlucoPC.Tests
             foreach (var es in new[] { "También: {0}", "Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.",
                 "{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \\\"Buscar\\\" y elige el paciente de {0}: cada persona necesita el suyo.",
                 "{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}.",
-                "Clave del widget de PhoneBox", "Se asigna al guardar" })
+                "Clave del widget de PhoneBox", "Se asigna al guardar",
+                "Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos." })
             {
                 var k = keys.FirstOrDefault(l => l.EndsWith("|" + es));
                 Ok(k != null, "key exists: " + es.Substring(0, 12));
@@ -550,6 +551,49 @@ namespace GlucoPC.Tests
             var kid = MpConn("libre", "fam@example.test", "kid1");        // the person being saved chose one
             string msg = Pages.DuplicateOf("Kid", kid, new[] { new KeyValuePair<string, PersonConfig>("Mum", main) });
             Ok(msg != null && msg.StartsWith("Mum"), "R5: the advice names the person who has no patient chosen (" + msg + ")");
+        }
+
+
+        /// <summary>Owner decisions 2026-12-25: (1) a setup that already follows the same patient twice is told once at start (again
+        /// only for another duplicate); (2) a turned-off Medtrum connection never checked is "not confirmed", so it is checked when
+        /// turned on. (3) a person keeps their PhoneBox key after a patient switch and (4) one alarm window per person with the
+        /// rest under "Also:" are already how it works.</summary>
+        static void Test_MP_OwnerDecisions()
+        {
+            // (2)
+            var s = new AppSettings { SaveHook = () => { } };
+            var off = MpConn("medtrum", "m1@example.test", "p1"); off.Enabled = false; off.MedUnit = "";
+            var on = MpConn("medtrum", "m2@example.test", "p2"); on.MedUnit = "";
+            var ok = MpConn("medtrum", "m3@example.test", "p3"); ok.Enabled = false; ok.MedUnit = "mmol";
+            s.People = new List<PersonConfig> { off, on, ok };
+            bool save;
+            var back = AppSettings.FromText(Json.Ser(s), out save);
+            Eq(back.People[0].MedUnit, MedtrumSource.Pending, "(2) a turned-off connection never checked becomes 'not confirmed'");
+            Eq(back.People[1].MedUnit, "", "(2) a running older connection keeps working (asked once, as before)");
+            Eq(back.People[2].MedUnit, "mmol", "(2) a confirmed one is unchanged");
+            Ok(save, "(2) the change is saved");
+            bool save2; AppSettings.FromText(Json.Ser(back), out save2);
+            Ok(!save2, "(2) nothing to change the next time");
+
+            // (1)
+            var d = new AppSettings { SaveHook = () => { } };
+            d.MultiEnabled = true; d.MainName = "Mum";
+            d.Source = "libre"; d.LibreUserEnc = Crypto.Protect("fam@example.test"); d.LibreBoundEnc = Crypto.Protect("kid1");
+            var kid = MpConn("libre", "fam@example.test"); kid.Name = "Kid";
+            d.People = new List<PersonConfig> { kid };
+            string sig;
+            string msg = Pages.FindDuplicate(d, out sig);
+            Ok(msg != null && msg.Contains("Mum") && msg.Contains("Kid") && sig != "", "(1) a duplicate already set up is found and names both people");
+            d.MultiEnabled = false;
+            Ok(Pages.FindDuplicate(d, out sig) == null, "(1) not while following several people is off");
+            d.MultiEnabled = true; kid.LibrePatientId = "kid2";
+            Ok(Pages.FindDuplicate(d, out sig) == null, "(1) two different patients are fine");
+            kid.Enabled = false; kid.LibrePatientId = "";
+            Ok(Pages.FindDuplicate(d, out sig) == null, "(1) a turned-off person isn't counted");
+
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("            WarnDuplicatesOnce();"), "(1) checked when the window first updates");
+            Ok(mf.Contains("if (msg == null || sig == (S.DuplicateWarned ?? \"\")) return;") && mf.Contains("S.DuplicateWarned = sig;"), "(1) told once per duplicate");
         }
 
     }

@@ -495,6 +495,31 @@ namespace GlucoPC
             return null;
         }
 
+        /// <summary>Owner decision 2026-12-25: two followed people (the main person included) who already follow the same patient,
+        /// e.g. set up with an earlier version. sig: which two ("" = none). Only while following several people is on.</summary>
+        internal static string FindDuplicate(AppSettings s, out string sig)
+        {
+            sig = "";
+            if (!s.MultiEnabled || s.People == null) return null;
+            var labels = PeopleNames.Labels(s);
+            var main = SourceIdentity.MainOf(s); main.LibreBoundEnc = s.LibreBoundEnc ?? ""; main.MedBoundEnc = s.MedBoundEnc ?? "";
+            var all = new List<KeyValuePair<string, PersonConfig>> { new KeyValuePair<string, PersonConfig>(PeopleNames.Pick(labels, ""), main) };
+            var ids = new List<string> { "main" };
+            foreach (var p in s.People.Where(x => x != null && x.Enabled && !string.IsNullOrEmpty(x.Source)))
+            {
+                all.Add(new KeyValuePair<string, PersonConfig>(PeopleNames.Pick(labels, p.Id), p));
+                ids.Add(p.Id);
+            }
+            for (int i = 0; i < all.Count; i++)
+                for (int j = i + 1; j < all.Count; j++)
+                    if (SourceIdentity.SamePerson(all[i].Value, all[j].Value))
+                    {
+                        sig = ids[i] + "|" + ids[j];
+                        return DuplicateOf(all[j].Key, all[j].Value, new[] { all[i] });
+                    }
+            return null;
+        }
+
         static string SourceLabel(string s)
         {
             switch (s ?? "") { case "libre": return "LibreLinkUp"; case "medtrum": return "Medtrum"; case "dexcom": return "Dexcom"; case "nightscout": return "Nightscout"; default: return s ?? ""; }

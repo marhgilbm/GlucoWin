@@ -850,3 +850,4 @@
 877|{0} e {1} usam a mesma conexão {2}, então mostrariam as mesmas leituras. Altere ou remova a conexão de {0}.
 878|Chave do widget do PhoneBox
 879|Atribuída ao salvar
+880|Até corrigir, os dois mostram as mesmas leituras. Altere em Pessoas ou em Fonte de dados.

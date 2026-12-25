@@ -852,3 +852,4 @@
 877|{0} and {1} use the same {2} connection, so they would show the same readings. Change or remove {0}'s connection.
 878|PhoneBox widget key
 879|Given when saved
+880|Until you fix it, both show the same readings. Change it in People or Data source.
