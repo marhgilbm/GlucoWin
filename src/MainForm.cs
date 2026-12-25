@@ -544,13 +544,15 @@ namespace GlucoPC
                 catch { animate = false; }
             }
             content.SuspendLayout();
+            // PERF-01: the page leaving is not laid out again on the way out; the page shown is laid out once, at its size
+            foreach (Control old in content.Controls) { var op = old as Page; if (op != null && op != pages[i]) op.Hold(); }
             content.Controls.Clear();
             content.Controls.Add(pages[i]);
             content.ResumeLayout(true);
             current = i;
             for (int k = 0; k < navs.Count; k++) navs[k].Selected = (int)navs[k].Tag == i;
             var p = pages[i] as Page;
-            if (p != null) p.Fit();
+            if (p != null) { p.Release(); p.Fit(); }
             if (i == 0) StartDashAnimations();
             if (animate)
             {

@@ -1092,6 +1092,9 @@ namespace GlucoPC
     {
         public Page(string title, string subtitle)
         {
+            // PERF-01: no layout while the page is being built (it was laid out again for every row added: O(rows²)); the
+            // page is laid out once when navigation shows it (Release)
+            SuspendLayout(); held = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
             FlowDirection = FlowDirection.TopDown;
             WrapContents = false;
@@ -1105,6 +1108,13 @@ namespace GlucoPC
                 Controls.Add(new Label { Text = Theme.Mecha ? "> " + subtitle : subtitle, AutoSize = true, Font = Theme.Mecha ? new Font("Consolas", 9.5f * Theme.FontScale) : Theme.Base,
                     ForeColor = Theme.Mecha ? Theme.Accent : Theme.Dim, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, Theme.S(18)) });
         }
+
+        bool held;
+        /// <summary>PERF-01: no layout until Release (navigation holds a page while it leaves the window, so it is not laid out
+        /// again on the way out). Holding twice is the same as once.</summary>
+        public void Hold() { if (!held) { SuspendLayout(); held = true; } }
+        /// <summary>Lays the page out at its current size, once, and normally from then on.</summary>
+        public void Release() { if (held) { held = false; ResumeLayout(true); } }
 
         protected override void OnPaintBackground(PaintEventArgs e)
         {
