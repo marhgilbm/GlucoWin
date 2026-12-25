@@ -1377,5 +1377,49 @@ namespace GlucoPC.Tests
             Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName = t ?? I18n.T(\"Glucosa\");"), "MP08-N: tooltip and accessible name change together");
         }
 
+
+        /// <summary>MP-05 follow-up (found in the Windows check). Would fail if pressing "Use the main person's account" for
+        /// someone who already follows that account with no patient chosen (the same settings key) kept their running
+        /// connection without the wait, so it went on binding the account's only patient by itself.</summary>
+        static void Test_MP05_RecopySameAccountRestartsAndWaits()
+        {
+            Mp2Cleanup();
+            var x = new MpRoster("visual");
+            try
+            {
+                int made = x.Made;
+                var plan = x.Plan();
+                plan.First(p => p.Id == "mp2anna").CopyNeedsPatient = SourceIdentity.Account(plan.First(p => p.Id == "mp2anna"));
+                Ok(SourceIdentity.Compare(x.Of("mp2anna").P, plan.First(p => p.Id == "mp2anna")) == SourceChange.None, "MP05-S setup: the settings key is unchanged");
+                Ok(x.Save(plan), "MP05-S: saved");
+                var anna = x.Of("mp2anna");
+                Ok(x.Made == made + 1 && !string.IsNullOrEmpty(anna.Ps.CopyNeedsPatient), "MP05-S: Anna's connection is restarted with the wait (made " + (x.Made - made) + ")");
+                Ok(x.Of("mp2ben").P.Id == "mp2ben" && x.Made == made + 1, "MP05-S: Ben's connection is not restarted");
+            }
+            finally { x.Done(); Mp2Cleanup(); }
+        }
+
+        /// <summary>MP-07 follow-up (found in the Windows check). Would fail if renaming the main person left the Dashboard's
+        /// Person: list (built once) with the old labels while every other surface used the new ones.</summary>
+        static void Test_MP07_PickerFollowsRename()
+        {
+            var s = new AppSettings { SaveHook = () => { } }; s.EnsureDefaults(); s.MultiEnabled = true; s.MainName = "Sam";
+            s.People = new List<PersonConfig> { new PersonConfig { Id = "mp7p", Name = "Sam", Source = "demo", Enabled = true } };
+            var labels = PeopleNames.Labels(s);
+            using (var pick = new DarkCombo())
+            {
+                pick.Items.Add(new UiItem("", PeopleNames.Pick(labels, ""))); pick.Items.Add(new UiItem("mp7p", PeopleNames.Pick(labels, "mp7p")));
+                pick.SelectedIndex = 1;
+                Ok(pick.Items[1].ToString() == "Sam (2)", "MP07-P setup: Sam (2)");
+                int changed = 0; pick.SelectedIndexChanged += delegate { changed++; };
+                s.MainName = "";
+                MainForm.RelabelPicker(pick, s);
+                Ok(pick.Items[0].ToString() == PeopleNames.MainShown(s, true) && pick.Items[1].ToString() == "Sam", "MP07-P: after the rename the list shows '" + pick.Items[0] + "' and '" + pick.Items[1] + "'");
+                Ok(pick.SelectedIndex == 1 && ((UiItem)pick.SelectedItem).Key == "mp7p", "MP07-P: the chosen person stays chosen");
+            }
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("RelabelPicker(personPick, S);"), "MP07-P: RelabelPeople refreshes the Dashboard's list");
+        }
+
     }
 }

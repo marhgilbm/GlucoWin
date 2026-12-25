@@ -29,7 +29,9 @@ namespace GlucoPC
         internal static bool Keeps(PersonRunner pr, PersonConfig p)
         {
             return pr != null && p != null && p.Enabled && !string.IsNullOrEmpty(p.Source) && string.Equals(pr.P.Id, p.Id, StringComparison.OrdinalIgnoreCase)
-                && SourceIdentity.Compare(pr.P, p) == SourceChange.None;
+                && SourceIdentity.Compare(pr.P, p) == SourceChange.None
+                // MP-05 follow-up: a copied account's wait for a patient choice is part of what the connection does
+                && (pr.P.CopyNeedsPatient ?? "") == (p.CopyNeedsPatient ?? "");
         }
 
         /// <summary>A new runner for p continues the alarms of the earlier runner of a: the same person following the same,

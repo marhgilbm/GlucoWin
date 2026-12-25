@@ -1418,7 +1418,29 @@ namespace GlucoPC
             var labels = PeopleNames.Labels(S);
             foreach (var pr in people) pr.Label = PeopleNames.Pick(labels, pr.P.Id);
             MainSendLabel = PeopleNames.MainShown(S, people.Count > 0);
+            RelabelPicker(personPick, S);
         }
+
+        /// <summary>MP-07 follow-up: the Dashboard's Person: list (built once) shows the current labels after a rename; the
+        /// chosen person stays chosen.</summary>
+        internal static void RelabelPicker(ComboBox pick, AppSettings s)
+        {
+            if (pick == null || pick.IsDisposed) return;
+            var labels = PeopleNames.Labels(s);
+            int sel = pick.SelectedIndex;
+            pick.BeginUpdate();
+            for (int i = 0; i < pick.Items.Count; i++)
+            {
+                var it = pick.Items[i] as UiItem;
+                if (it == null) continue;
+                string t = PeopleNames.Pick(labels, it.Key);
+                if (t != it.Text) pick.Items[i] = new UiItem(it.Key, t);
+            }
+            pick.EndUpdate();
+            if (pick.SelectedIndex != sel) pick.SelectedIndex = sel;
+            pick.Invalidate();
+        }
+        DarkCombo personPick;
 
         /// <summary>MP-07 follow-up: the main person's label for PhoneBox, set on the window's thread whenever names or the people
         /// change, read by sends on other threads (null = one person: no name, as before).</summary>
@@ -1438,6 +1460,7 @@ namespace GlucoPC
         {
             var shown = DashPeople();
             var pick = new DarkCombo { Width = Theme.S(240) };
+            personPick = pick;
             var labels = PeopleNames.Labels(S); // MP-07: the same labels as everywhere else
             var items = new List<UiItem> { new UiItem("", PeopleNames.Pick(labels, "")) };
             foreach (var pc in shown) items.Add(new UiItem(pc.Id, PeopleNames.Pick(labels, pc.Id)));
