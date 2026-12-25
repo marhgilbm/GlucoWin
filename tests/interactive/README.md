@@ -81,6 +81,11 @@ Everything goes to `C:\GlucoWinTest\evidence\<RunId>`, which stays after the San
 | `live` | New readings for everyone while pages are being shown and rebuilt (`--alarms --ov=off\|main\|all [--silent]`), and overlapping alarms through a save that rebuilds every page |
 | `own` | Ben's Dashboard and settings, two people named Sam, an Arabic name with an emoji, a 400-character name, mmol/L, Ben turned off. Display scales other than the Sandbox's own are reported as blocked |
 | `soak` | 100 cycles of the route with person switches and sidebar folding, sampling resources every 10 cycles |
+| `privacy` | With `--prodcapture` ("Hide when sharing the screen" on, as GlucoWin ships it): the main window and the overlay are excluded from screen capture, and a desktop capture of the window's place does not show it (`privacy-desktop-capture.png` against `privacy-app-rendering.png`) |
+| `addperson` | With `--phonebox`: adds Cleo with the People page (Add person, typed name, Nightscout chosen with the keyboard, typed address, Save and connect); her first PhoneBox request goes to her own new widget key; removing her (Remove person, applied at once) stops her sends; adding her again gives a new key, never the old one or `glucosa-0` |
+| `export` | With `--dash=<name>`: the report's CSV and PDF buttons, the Windows Save dialog and GlucoWin's "Report exported to" notice; the files are kept in the evidence (`export-*`) and the CSV holds only that person's readings |
+| `tray` | The real X hides the window to the tray (readings keep arriving), the tray double-click restores it (harness-invoked: the tray icon is outside pointer reach), the real minimise button, then the tray menu's Exit (harness-invoked) ends GlucoWin and removes the icon |
+| `upgrade` | Needs `-OldExe` (the v2.10.8 build) and `--upgrade`: inside the Sandbox, v2.10.8 writes its own settings and histories (`tests\upgrade\driver.ps1`, scenario `sandbox`), then GlucoWin starts on them: same people, v2.10.8's PhoneBox widgets kept, histories there, nothing in plain text. A second `upgrade` step without `--upgrade` (with `--upgrade-expect=...`) checks the next start |
 | `selftest-fail` | A deliberate failure: proves a failing phase exits unsuccessfully |
 
 ## Mapping to the regression tests

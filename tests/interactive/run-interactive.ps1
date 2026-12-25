@@ -10,6 +10,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [Parameter(Mandatory = $true)][string]$RunId,
     [string]$Plan = "",
+    [string]$OldExe = "",     # v2.10.8 build for the --upgrade steps (seeds that version's data inside the Sandbox)
     [int]$TimeoutMin = 90,
     [switch]$KeepOpen
 )
@@ -22,13 +23,17 @@ $kit = Join-Path $base "ui\$RunId"; $ev = Join-Path $base "evidence\$RunId"
 if (Test-Path $ev) { throw "Evidence folder $ev exists already: choose another -RunId" }
 New-Item -ItemType Directory -Force $kit, $ev | Out-Null
 Copy-Item $Exe (Join-Path $kit "GlucoWin.exe"); Copy-Item $harness (Join-Path $kit "GlucoWinUi.exe")
+if ($OldExe) { Copy-Item $OldExe (Join-Path $kit "GlucoWin-old.exe"); Copy-Item (Join-Path $root "tests\upgrade\driver.ps1") (Join-Path $kit "driver.ps1") }
 if ($Plan -eq "") {
     $Plan = "cold|cold1|--fresh --capture;cold|cold2|--fresh;cold|cold3|--fresh;cold|cold4|--fresh;cold|cold5|--fresh;" +
             "warm|warm|--fresh;" +
             "save|save-short|--fresh --name=short;restart|restart-short|--expect=save-short;save|save-400|--name=400 --side=folded;restart|restart-400|--expect=save-400;" +
             "save|save-1024|--name=1024 --rebuild;restart|restart-1024|--expect=save-1024;save-negative|save-negative|;" +
             "rollback|rollback|--fresh --alarms;live|live-hidden|--fresh --alarms --ov=off;live|live-main|--fresh --alarms --ov=main;live|live-all|--fresh --alarms --ov=all;live|live-silent|--fresh --alarms --ov=all --silent;" +
-            "own|own|--fresh;soak|soak|--fresh;selftest-fail|selftest|--fresh"
+            "own|own|--fresh;soak|soak|--fresh;" +
+            "privacy|privacy|--fresh --prodcapture --ov=all;addperson|addperson|--fresh --phonebox;export|export|--fresh --dash=Anna;tray|tray|--fresh;" +
+            $(if ($OldExe) { "upgrade|upgrade|--upgrade;upgrade|upgrade-restart|--upgrade-expect=`$o\upgrade-expect-upgrade.txt;" } else { "" }) +
+            "selftest-fail|selftest|--fresh"
 }
 $info = [ordered]@{
     run = $RunId; exe = (Resolve-Path $Exe).Path; exeSha256 = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -42,6 +47,14 @@ foreach ($step in $Plan.Split(";")) {
     if ($step.Trim() -eq "") { continue }
     $p = $step.Split("|"); $ph = $p[0]; $tag = $p[1]; $opt = if ($p.Count -gt 2) { $p[2] } else { "" }
     $extra = ($opt.Split(" ") | Where-Object { $_ } | ForEach-Object { ', "' + $_ + '"' }) -join ""
+    if ($opt -match "--upgrade(\s|$)") {
+        if (-not $OldExe) { throw "step $tag uses --upgrade: give -OldExe (the v2.10.8 build)" }
+        # v2.10.8 writes its own settings and histories inside the Sandbox (encrypted for the Sandbox user), then records them
+        $lines += 'Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue'
+        $lines += '& powershell -NoProfile -ExecutionPolicy Bypass -File "$k\driver.ps1" -Exe "$k\GlucoWin-old.exe" -Data $d -Action seed -Scenario sandbox *> "$o\upgrade-seed-' + $tag + '.txt"'
+        $lines += '& powershell -NoProfile -ExecutionPolicy Bypass -File "$k\driver.ps1" -Exe "$k\GlucoWin-old.exe" -Data $d -Action load *> "$o\upgrade-expect-' + $tag + '.txt"'
+        $extra += ', "--upgrade-expect=$o\upgrade-expect-' + $tag + '.txt"'
+    }
     $lines += '$p = Start-Process -FilePath "$k\GlucoWinUi.exe" -ArgumentList @("$k\GlucoWin.exe", $o, $d, "' + $ph + '", "' + $RunId + '", "--tag=' + $tag + '"' + $extra + ') -PassThru'
     $lines += 'if (-not $p.WaitForExit(1800000)) { $p.Kill(); "' + $tag + '`ttimeout" | Out-File -Append "$o\phases.txt" } else { "' + $tag + '`t" + $p.ExitCode | Out-File -Append "$o\phases.txt" }'
 }

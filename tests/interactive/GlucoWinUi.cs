@@ -67,8 +67,9 @@ namespace GlucoPC.Tests
             var t = o is Type ? (Type)o : o.GetType(); var inst = o is Type ? null : o;
             return t.GetMethods(All).First(m => m.Name == n && m.GetParameters().Length == a.Length).Invoke(inst, a);
         }
-        internal static T2 UI<T2>(Func<T2> f) { return (T2)form.Invoke(f); }
-        internal static void UI(Action a) { form.Invoke(a); }
+        internal static T2 UI<T2>(Func<T2> f) { if (Exited) throw new ObjectDisposedException("main window (GlucoWin has exited)"); return (T2)form.Invoke(f); }
+        internal static volatile bool ExitExpected, Exited; // tray phase: GlucoWin's own Exit ends the window loop
+        internal static void UI(Action a) { if (Exited) throw new ObjectDisposedException("main window (GlucoWin has exited)"); form.Invoke(a); }
         internal static IEnumerable<Control> Walk(Control c) { foreach (Control k in c.Controls) { yield return k; foreach (var x in Walk(k)) yield return x; } }
         internal static IList People { get { return (IList)Get(S, "People"); } }
         internal static IList Runners { get { return (IList)Get(form, "people"); } }
@@ -430,7 +431,7 @@ namespace GlucoPC.Tests
         {
             if (!fresh) return;
             Set(S, "UiLanguage", "en"); Set(S, "StartWithWindows", false); Set(S, "InstallOffered", true); Set(S, "AutoUpdateCheck", false);
-            Set(S, "PublicBetaNoticeSeen", 1000); Set(S, "HideFromCapture", false); // QA-01: GlucoWin hides its windows from screen capture by default
+            Set(S, "PublicBetaNoticeSeen", 1000); Set(S, "HideFromCapture", opts.ContainsKey("prodcapture")); // --prodcapture: as GlucoWin ships it // QA-01: GlucoWin hides its windows from screen capture by default
             Set(S, "UseMmol", false); Set(S, "HistoryUnit", "all"); Set(S, "AlarmsEnabled", false); Set(S, "OvEnabled", false); Set(S, "PhoneBoxEnabled", false);
             Set(S, "MultiEnabled", true); Set(S, "Source", "nightscout"); Set(S, "NsUrl", nsMain.Url); Set(S, "MainName", "Main");
             Set(S, "SideCollapsed", false); Set(S, "DashPerson", ""); Set(S, "UiAnimations", !opts.ContainsKey("noanim"));
@@ -439,6 +440,8 @@ namespace GlucoPC.Tests
             if (alarms) { Set(S, "AlarmsEnabled", true); Set(S, "PhoneBoxEnabled", true); }
             if (opts.ContainsKey("ov") && opts["ov"] != "off") { Set(S, "OvEnabled", true); Set(S, "MultiOverlay", opts["ov"] == "all"); }
             if (opts.ContainsKey("silent")) Set(S, "AlarmSilent", true);
+            if (opts.ContainsKey("phonebox")) Set(S, "PhoneBoxEnabled", true);
+            if (opts.ContainsKey("dash")) Set(S, "DashPerson", opts["dash"].ToLowerInvariant());
             var ppl = People; ppl.Clear();
             foreach (var p in new[] { new object[] { "anna", "Anna", nsAnna }, new object[] { "ben", "Ben", nsBen } })
             {
@@ -514,6 +517,7 @@ namespace GlucoPC.Tests
                 }) { IsBackground = true }.Start();
             };
             Application.Run(form);
+            Exited = true; if (ExitExpected) Thread.Sleep(Timeout.Infinite); // the driver finishes the phase and ends the process
             return code;
         }
 

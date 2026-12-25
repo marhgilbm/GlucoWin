@@ -25,6 +25,7 @@ namespace GlucoPC.Tests
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
         internal static readonly Queue<string[]> answers = new Queue<string[]>(); // {text fragment, button text}
         internal static readonly List<string> dialogs = new List<string>();
+        internal static readonly List<string> dialogBodies = new List<string>(); // the full text of each dialog (dialogs keeps a short record)
         static readonly HashSet<IntPtr> seenDialogs = new HashSet<IntPtr>();
         /// <summary>The next dialog must contain this text; it is answered with this button.</summary>
         internal static void Expect(string fragment, string button) { lock (answers) answers.Enqueue(new[] { fragment, button }); }
@@ -65,7 +66,7 @@ namespace GlucoPC.Tests
                     string btn = want != null ? want[1] : buttons.Any(b => b.Key == "Cancel") ? "Cancel" : buttons.Any(b => b.Key == "No") ? "No" : "OK";
                     var target = buttons.FirstOrDefault(b => b.Key.Equals(btn, StringComparison.OrdinalIgnoreCase));
                     string rec = Ms().ToString("0") + " dialog '" + Short(body) + "' buttons [" + string.Join(", ", buttons.Select(b => b.Key)) + "] answered '" + btn + "'" + (want == null ? " (UNEXPECTED)" : "");
-                    lock (dialogs) dialogs.Add(rec);
+                    lock (dialogs) { dialogs.Add(rec); dialogBodies.Add(body); }
                     Note(rec);
                     if (want == null) { lock (log) fail++; }
                     if (target.Value != IntPtr.Zero) PostMessage(target.Value, 0x00F5, IntPtr.Zero, IntPtr.Zero); // BM_CLICK
@@ -191,7 +192,7 @@ namespace GlucoPC.Tests
                 case "cold": Cold(); break;
                 case "warm": Warm(); break;
                 case "selftest-fail": Ui.Ok(false, "deliberate failure: the harness must exit unsuccessfully"); break;
-                default: PhasesMore.Run(ph); break;
+                default: if (!PhasesRc.Run(ph)) PhasesMore.Run(ph); break;
             }
         }
 
