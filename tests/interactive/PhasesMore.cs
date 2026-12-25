@@ -383,6 +383,16 @@ namespace GlucoPC.Tests
             if (silent) Ui.Ok(!all.Any(s => s.Contains(" sound ") && !s.Contains("sound stop")) && !all.Any(s => s.Contains(" balloon ")), "D silent: no sound and no balloon was requested");
             else Ui.Ok(all.Any(s => s.Contains(" sound ")), "D: alarm sounds were requested (to the test sink)");
             Ui.Ok(all.Any(s => s.Contains(" phonebox ")), "D: PhoneBox requests were made (to the test sink)");
+            // MP-06: each person's readings go to their own PhoneBox widget
+            var widgets = new Dictionary<string, HashSet<string>>();
+            foreach (var s in all.Where(x => x.Contains(" phonebox /api/push/")))
+            {
+                var parts = s.Split(' '); string path = parts[2]; int ti = s.IndexOf("\"title\":\""); if (ti < 0) continue;
+                string who = s.Substring(ti + 9); who = who.Substring(0, who.IndexOf('"'));
+                if (!widgets.ContainsKey(who)) widgets[who] = new HashSet<string>(); widgets[who].Add(path);
+            }
+            Ui.Note("D PhoneBox widgets: " + string.Join("; ", widgets.Select(k => k.Key + " → " + string.Join(", ", k.Value))));
+            Ui.Ok(widgets.Count == 3 && widgets.Values.All(v => v.Count == 1) && widgets.Values.Select(v => v.First()).Distinct().Count() == 3, "D: Main, Anna and Ben each send to one PhoneBox widget of their own");
             if (mode == "off") Ui.Ok(windows.Count > 0, "D overlay hidden: visual alarms appear as windows (" + windows.Count + ")");
             else Ui.Ok(overlayCalls.Count > 0, "D overlay " + mode + ": the overlay was updated with the alarms (" + overlayCalls.Count + " updates)");
 

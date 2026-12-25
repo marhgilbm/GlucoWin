@@ -471,6 +471,8 @@ namespace GlucoPC.Tests
             S = T("AppSettings").GetMethod("Load", All).Invoke(null, null);
             Set(T("Log"), "Secrets", Delegate.CreateDelegate(typeof(Func<IEnumerable<string>>), S, "SecretValues"));
             Seed(fresh);
+            // as GlucoWin starts: the settings are read back from disk (loading gives every person a PhoneBox key, MP-06)
+            if (fresh) { S = T("AppSettings").GetMethod("Load", All).Invoke(null, null); Set(T("Log"), "Secrets", Delegate.CreateDelegate(typeof(Func<IEnumerable<string>>), S, "SecretValues")); }
             if (opts.ContainsKey("setup")) Setup(opts["setup"]);
             Call(T("I18n"), "Init", (string)Get(S, "UiLanguage"));
             Call(T("Theme"), "Apply", S);
