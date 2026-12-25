@@ -70,15 +70,17 @@ namespace GlucoPC
 
         /// <summary>The short forms tried for a label, in order: for each prefix (2, 3, ... characters, then 1, at most
         /// MaxPrefix and fewer than the whole name), the prefix alone, then with 1, 2, ... characters of the end (at most
-        /// MaxEnd), always with the label's " (2)" number. Made one at a time.</summary>
+        /// MaxEnd), always with the label's " (2)" number; never cut next to one of the name's own "…" characters (the
+        /// shown "……" would not say where the name was cut). Made one at a time.</summary>
         internal static IEnumerable<string> Candidates(string label)
         {
             var i = new Info(label);
             foreach (int n in PrefixLengths(i.El.Length))
             {
+                if (i.El[n - 1] == Dots) continue;
                 string pre = Join(i.El, 0, n) + Dots;
                 yield return Made(pre + i.K);
-                for (int e = 1; e <= MaxEnd && n + e < i.El.Length; e++) yield return Made(pre + Join(i.El, i.El.Length - e, e) + i.K);
+                for (int e = 1; e <= MaxEnd && n + e < i.El.Length; e++) if (i.El[i.El.Length - e] != Dots) yield return Made(pre + Join(i.El, i.El.Length - e, e) + i.K);
             }
         }
 
@@ -227,12 +229,14 @@ namespace GlucoPC
             foreach (int n in PrefixLengths(el.Length))
             {
                 if (wide && n > 1) continue;
+                if (el[n - 1] == Dots) continue; // cut next to the name's own "…": "……" can't be read back
                 string pre = Join(el, 0, n) + Dots;
                 string p = Made(pre + k);
                 if (!fits(p)) { if (n > 1) { wide = true; continue; } break; }
                 if (!taken(p)) return p;
                 for (int e = 1; e <= MaxEnd && n + e < el.Length; e++)
                 {
+                    if (el[el.Length - e] == Dots) continue;
                     string s = Made(pre + Join(el, el.Length - e, e) + k);
                     if (taken(s)) continue;
                     if (fits(s)) return s;

@@ -2390,6 +2390,69 @@ namespace GlucoPC.Tests
             finally { OverlayForm.Dpi = keep; SideCard.ClearCache(); }
         }
 
+        /// <summary>Sidebar, names with "…" in them. Would fail if a short form cut the name next to one of its own "…"
+        /// characters (the shown "……" could not be read back: where the name was cut is ambiguous), or if names made of
+        /// repeated "…" made the fitter try every prefix and end (before the fix: 2,120 candidates for six such names at a
+        /// wide caption, 465 for two at the open sidebar). Checks both sidebar widths at 100 to 200 %: every label shown,
+        /// fits, differs and can't be read as another person; no cut next to a name's own "…"; at most MaxPrefix candidates
+        /// per label for names made only of "…" and a letter or two; the general per-label budget for every group.</summary>
+        static void Test_MP08_EllipsisNamesStayCheap()
+        {
+            float keep = OverlayForm.Dpi;
+            try
+            {
+                string dots = new string('…', 400);
+                var groups = new List<string[]>
+                {
+                    new[] { dots, dots.Substring(1) + "x" },
+                    new[] { dots, dots.Substring(1) + "x", dots.Substring(1) + "y", dots.Substring(1) + "z", "x" + dots.Substring(1), dots.Substring(2) + "xy" },
+                    new[] { dots, dots + " (2)", "Ben" },
+                    new[] { Mp8Rep("a…", 400), Mp8Rep("a…", 399) + "b", Mp8Rep("…a", 400) },
+                    new[] { "Anna…Maria", "Anna…Marta", "Ana" },
+                };
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    OverlayForm.Dpi = dpi;
+                    using (var font = new Font("Segoe UI", 8.5f * dpi))
+                    using (var bmp = new Bitmap(10, 10))
+                    using (var g = Graphics.FromImage(bmp))
+                    {
+                        Rectangle cap, val, arr;
+                        SideCard.FoldedLayout(new RectangleF(Theme.S(8), Theme.S(4), Theme.S(68) - Theme.S(16), Theme.S(80)), true, out cap, out val, out arr);
+                        var open = SideCard.OpenTextRect(SideCard.OpenCaptionRect(Theme.S(18), Theme.S(240) - Theme.S(36)));
+                        foreach (int width in new[] { cap.Width, open.Width, open.Width * 2 })
+                            foreach (var set in groups)
+                            {
+                                string w = "MP08-E " + dpi + "x/" + width + "px [" + set[0].Substring(0, 4) + "… x" + set.Length + "]: ";
+                                SideCard.ClearCache(); Mp8Reset();
+                                var shown = SideCard.FitAll(g, set, font, width);
+                                Mp8Budget(w, set.Length, 4);
+                                if (set.All(x => x.Trim().TrimEnd(')', '2', ' ', '(').Count(ch => ch != '…') <= 2))
+                                    Ok(SideCard.Built <= (long)SideCard.MaxPrefix * set.Length, w + "names of repeated '…' cost at most " + SideCard.MaxPrefix + " candidates each (" + SideCard.Built + " made)");
+                                Ok(shown.Count == set.Length && shown.All(x => x.Trim() != "" && Mp8Width(g, x, font) <= width)
+                                    && shown.Select(x => x.ToUpperInvariant()).Distinct().Count() == set.Length, w + "every label shown, fits and differs");
+                                for (int i = 0; i < set.Length; i++)
+                                {
+                                    if (shown[i] != set[i].Trim()) Ok(!shown[i].Contains("……"), w + "'" + shown[i] + "' is not cut next to the name's own '…'");
+                                    for (int j = 0; j < set.Length; j++)
+                                        if (i != j) Ok(!SideCard.ReadsAs(set[j], shown[i]), w + "'" + shown[i] + "' can't be read as person " + j);
+                                }
+                            }
+                    }
+                }
+                // a name with "…" only inside keeps its ordinary short forms
+                using (var font = new Font("Segoe UI", 8.5f))
+                using (var bmp = new Bitmap(10, 10))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    SideCard.ClearCache();
+                    var s = SideCard.FitAll(g, new[] { "Anna…Maria", "Anna…Marta" }, font, Mp8Width(g, "An…ria", font));
+                    Ok(s[0] == "An…ia" && s[1] == "An…ta", "MP08-E: 'Anna…Maria' / 'Anna…Marta' still shown as 'An…ia' / 'An…ta' (" + string.Join(" | ", s) + ")");
+                }
+            }
+            finally { OverlayForm.Dpi = keep; SideCard.ClearCache(); }
+        }
+
         /// <summary>Sidebar performance. Would fail if an unchanged repaint fitted the names again, if a changed name, roster,
         /// order, width, font or display scaling reused an old result, if the remembered results grew without bound (in groups
         /// or in characters held, also with very long names), if results changed after being forgotten, or if a caller could
