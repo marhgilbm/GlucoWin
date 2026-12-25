@@ -203,12 +203,15 @@ namespace GlucoPC
             sideStatus.Controls.Add(adjMini);
             sideTip.SetToolTip(adjMini, I18n.T("Modo ajuste"));
             side.Controls.Add(sideStatus);
+            navNatural = navs[0].Height;
+            side.Resize += delegate { FitNav(); };
 
             content = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg };
             Controls.Add(content);
             Controls.Add(side);
             PlaceSide();
             AddBetaBanner();
+            FitNav();
 
             // ---- tray + overlay
             tray = new NotifyIcon { Icon = Draw.AppIcon, Text = "GlucoWin", Visible = true };
@@ -2920,6 +2923,15 @@ namespace GlucoPC
         }
 
         /// <summary>Positions the sidebar's menu button and adjust buttons for its current width, and sets the tooltips.</summary>
+        int navNatural;
+        /// <summary>Release review: on a short window the menu rows share the room above the value card instead of covering it.</summary>
+        void FitNav()
+        {
+            if (sideStatus == null || navs.Count == 0 || navNatural == 0) return;
+            int h = SideCard.NavRowHeight(side.ClientSize.Height - logo.Height - sideStatus.Height, navs.Count, navNatural, Theme.S(36));
+            foreach (var b in navs) if (b.Height != h) b.Height = h;
+        }
+
         void PlaceSide()
         {
             if (adjMini == null || IsDisposed) return; // still being built

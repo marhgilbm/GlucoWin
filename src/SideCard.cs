@@ -16,6 +16,15 @@ namespace GlucoPC
     {
         const string Dots = "…";
 
+        /// <summary>Release review: the height of each of the sidebar's menu rows. They keep their designed height when they fit
+        /// between the logo and the value card; otherwise they share that room, never below a readable minimum, so on a short
+        /// window the menu no longer runs into the value card and covers the person caption above the value (MP-08).</summary>
+        internal static int NavRowHeight(int available, int count, int natural, int minimum)
+        {
+            if (count <= 0 || available >= count * natural) return natural;
+            return Math.Max(minimum, Math.Min(natural, available / count));
+        }
+
         /// <summary>The label's characters as shown (a character of two UTF-16 units, or with a combining mark, stays whole).</summary>
         static string[] Elems(string s)
         {
