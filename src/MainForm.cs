@@ -401,10 +401,14 @@ namespace GlucoPC
             var t = new AppSettings();
             SourceIdentity.MainOf(S).ApplyTo(t);
             t.SaveHook = () => { };
+            // MP-04 follow-up: the answer is used only for the very connection it was asked for (same account, patient and
+            // committed version); a change saved meanwhile, even back to the same patient, makes it void
+            string asked = SourceIdentity.Key(SourceIdentity.MainOf(S));
+            int version = S.MainVersion;
             CheckMedtrumUnit(t, true, u =>
             {
                 medUnitAsking = false;
-                if (u == null || S.Source != "medtrum") return;
+                if (u == null || !MedConfirm.SameMain(S, asked, version)) return;
                 var draft = SourceIdentity.MainOf(S);
                 draft.MedUnit = u;
                 HistoryIntegrity.DeleteResult del;

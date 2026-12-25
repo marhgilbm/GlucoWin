@@ -384,9 +384,10 @@ namespace GlucoPC.Tests
             Ok(!MedtrumSource.NeedsConfirm(false, null, "k", ""), "MEDCONF: a password or option change on the same account asks nothing");
 
             string pg = System.IO.File.ReadAllText(@"src\Pages.cs");
-            Ok(pg.Contains("draft.MedUnit = u ?? MedtrumSource.Pending;") && pg.Contains("dd.MedUnit = u ?? MedtrumSource.Pending;"),
-                "MEDCONF: a declined or failed check saves the connection as not confirmed (main and other people)");
-            Ok(pg.Contains("MedtrumSource.NeedsConfirm("), "MEDCONF: the Data source and People pages use the same rule");
+            string mc = System.IO.File.ReadAllText(@"src\MedConfirm.cs");
+            Ok(mc.Contains("else { d.MedUnit = MedtrumSource.Pending; AskedFor[d] = key; }") && pg.Contains("if (!med.Settle(new[] { srcDraft },") && pg.Contains("if (!med.Settle(peopleDraft,"),
+                "MEDCONF: a declined or failed check saves the connection as not confirmed (main and other people; MP-04 follow-up: MedConfirm)");
+            Ok(mc.Contains("MedtrumSource.NeedsConfirm("), "MEDCONF: the Data source and People pages use the same rule");
             Ok(pg.Contains("var unset = cur == \"\" ? new UiItem(\"\", I18n.T(\"Sin comprobar (se leen en mmol/L)\")) : new UiItem(MedtrumSource.Pending,"), "MEDCONF: 'read as mmol/L' is offered only to an existing unchecked connection");
             string en = System.IO.File.ReadAllText(@"src\Engine.cs");
             Ok(en.Contains("UnitUnconfirmed = so.UnitUnconfirmed;") && en.Contains("so.UnitUnconfirmed = false;"), "MEDCONF: the engine passes the flag on and resets it each poll");

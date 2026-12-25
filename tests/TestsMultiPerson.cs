@@ -319,9 +319,11 @@ namespace GlucoPC.Tests
             Ok(pg.Contains("pc.CopyFrom(S); pc.LibrePatientId = \"\"; pc.MedPatientId = \"\"; if (S.Source == \"medtrum\") pc.MedUnit = MedtrumSource.Pending;"),
                 "copying a Medtrum account copies it as not confirmed");
             Ok(!pg.Contains("if (!d.Enabled || (d.Source ?? \"\") != \"medtrum\""), "a turned-off Medtrum connection is not skipped by the check");
-            Ok(pg.Contains("if (!d.Enabled) { d.MedUnit = MedtrumSource.Pending; continue; }"), "a turned-off new connection is saved as not confirmed");
-            Ok(pg.Contains("SourceIdentity.Key(dd) != key") && pg.Contains("SourceIdentity.Key(draft) != key"), "a check result for an identity edited meanwhile is discarded");
-            Ok(pg.Contains("medChosenFor[pc] = SourceIdentity.Key(pc)") && pg.Contains("medChosenFor[D] = SourceIdentity.Key(D)"), "a hand-chosen unit is recorded with its identity on both pages");
+            string mc = File.ReadAllText(@"src\MedConfirm.cs").Replace("\r\n", "\n");
+            Ok(mc.Contains("|| !d.Enabled) { d.MedUnit = MedtrumSource.Pending; continue; }"), "a turned-off new connection is saved as not confirmed");
+            Ok(mc.Contains("return r.Rev == rev && SourceIdentity.Key(r.Draft) == r.Key;"), "a check result for an identity edited meanwhile is discarded (MP-04 follow-up: also any edit)");
+            Ok(pg.Contains("med.Chose(draftOf(), it.Key)") && pg.Contains("MedUnitRow(() => pc, temp, dirty)") && pg.Contains("MedUnitRow(() => D, DraftSettings, SrcChanged)")
+                && mc.Contains("ChosenFor[d] = SourceIdentity.Key(d);"), "a hand-chosen unit is recorded with its identity on both pages");
         }
 
         /// <summary>MP-05: two connections that would show the same person's readings are found: the same service, server and
@@ -539,9 +541,10 @@ namespace GlucoPC.Tests
         static void Test_MP04_MP05_ReviewFixes()
         {
             string pg = File.ReadAllText(@"src\Pages.cs").Replace("\r\n", "\n");
-            Ok(pg.Contains("readonly Dictionary<PersonConfig, string> medUnitAsked"), "R2: 'already asked' is remembered with the account and patient it was asked for");
+            string mc = File.ReadAllText(@"src\MedConfirm.cs").Replace("\r\n", "\n");
+            Ok(mc.Contains("(AskedFor.TryGetValue(d, out asked) && asked == key)"), "R2: 'already asked' is remembered with the account and patient it was asked for");
             Ok(!pg.Contains("medUnitAsked.Contains("), "R2: a check result is never reused for another account or patient");
-            Ok(pg.Contains("if (u != null && (get() ?? \"\") == u) set(u);"), "R2: a check confirming the unit already chosen still counts as chosen");
+            Ok(mc.Contains("if (ok && u != null) { Chose(d, u); apply(u); }"), "R2: a check confirming the unit already chosen still counts as chosen");
             Ok(pg.Contains("bool changed = old == null || !old.Enabled || SourceIdentity.Key(old) != SourceIdentity.Key(d);"),
                 "R5: only a new, turned-on or switched connection is checked (a password change on an older duplicate isn't blocked)");
             Ok(pg.Contains("if (change == SourceChange.Identity && S.MultiEnabled)"), "R5: the main connection is compared only when switched and others are followed");
@@ -851,6 +854,210 @@ namespace GlucoPC.Tests
                 }
             }
             finally { Mp2Cleanup(); }
+        }
+
+
+        // ------------------------------------------------------------------ follow-up handoff: MP-04 (Medtrum checks while editing)
+
+        static PersonConfig Mp4D(string id, string pid, string unit)
+        {
+            return new PersonConfig { Id = id, Name = id, Source = "medtrum", MedUserEnc = Crypto.Protect("u@example.test"), MedTld = "eu", MedPatientId = pid, MedUnit = unit, Enabled = true };
+        }
+
+        /// <summary>The pages' save sequence around MedConfirm: a save is refused while a check runs; a valid result resumes it.</summary>
+        class Mp4Save
+        {
+            public readonly MedConfirm M = new MedConfirm();
+            public readonly List<PersonConfig> Drafts = new List<PersonConfig>();
+            public readonly List<Action<string>> Calls = new List<Action<string>>();
+            public Func<PersonConfig, bool> NewOrSwitched = d => true;
+            public int Commits, Resumes;
+            public bool Save()
+            {
+                if (M.Busy) return false;
+                if (!M.Settle(Drafts, NewOrSwitched, d => Drafts.Contains(d), (d, done) => Calls.Add(done), () => { Resumes++; Save(); })) return false;
+                Commits++;
+                return true;
+            }
+        }
+
+        /// <summary>MP-04 follow-up. Would fail if a second Save while a Medtrum check is still running committed the connection
+        /// (reproduced in Windows Sandbox on 1ea7a30: committed with a leftover "mmol"), if a result resumed more than once, or
+        /// if any save or page-change path skipped the guard.</summary>
+        static void Test_MP04_DoubleSaveWhileChecking()
+        {
+            var f = new Mp4Save(); var d = Mp4D("mp4a", "p1", "mmol"); f.Drafts.Add(d);
+            Ok(!f.Save() && f.Calls.Count == 1 && f.M.Busy, "MP04-D: the first save starts the check and waits");
+            Ok(!f.Save() && f.Calls.Count == 1 && f.Commits == 0 && d.MedUnit == "mmol", "MP04-D: a second save while it runs commits nothing and starts no second check");
+            f.Calls[0]("mgdl");
+            Ok(f.Commits == 1 && f.Resumes == 1 && d.MedUnit == "mgdl" && !f.M.Busy, "MP04-D: the answer resumes the save once, with the confirmed unit");
+            f.Calls[0]("mmol");
+            Ok(f.Commits == 1 && d.MedUnit == "mgdl", "MP04-D: the same answer delivered again changes nothing");
+            Ok(f.Save() && f.Calls.Count == 1, "MP04-D: once confirmed, saving again asks nothing");
+
+            // declined or failed: saved as not confirmed, not asked again for the same account and patient
+            var g = new Mp4Save(); var e = Mp4D("mp4b", "p1", "mmol"); g.Drafts.Add(e);
+            g.Save(); g.Calls[0](null);
+            Ok(g.Commits == 1 && e.MedUnit == MedtrumSource.Pending, "MP04-D: declined: saved as not confirmed (accepts no readings)");
+            Ok(g.Save() && g.Calls.Count == 1 && e.MedUnit == MedtrumSource.Pending, "MP04-D: and saving again doesn't ask again");
+            e.MedPatientId = "p2"; g.M.Edited();
+            Ok(!g.Save() && g.Calls.Count == 2, "MP04-D: another patient is checked again");
+
+            string pg = File.ReadAllText(@"src\Pages.cs");
+            Ok(System.Text.RegularExpressions.Regex.Matches(pg, @"if \(med\.Busy\) return false;").Count == 4,
+                "MP04-D: Save and connect (both pages) and leaving either page all wait for a check in progress");
+            Ok(pg.Contains("if (!med.Settle(new[] { srcDraft },") && pg.Contains("if (!med.Settle(peopleDraft,") && !pg.Contains("medChecking") && !pg.Contains("AskedFor(d)"),
+                "MP04-D: both pages use the one guarded check");
+        }
+
+        /// <summary>MP-04 follow-up. Would fail if a check's result were used after the draft was edited (also A->B->A), removed,
+        /// discarded or given a newer unit by hand, if a stale result left saving stuck, if a failed check undid a valid
+        /// confirmation, or if the main person's confirmation were saved for a patient other than the one it was asked for.</summary>
+        static void Test_MP04_StaleManualAndAutomaticResults()
+        {
+            var f = new Mp4Save(); var d = Mp4D("mp4c", "p1", "mmol"); f.Drafts.Add(d);
+            f.Save(); d.MedPatientId = "p2"; f.M.Edited();
+            f.Calls[0]("mgdl");
+            Ok(d.MedUnit == "mmol" && f.Resumes == 0 && !f.M.Busy, "MP04-S: edited to another patient: the old answer is not used and saving isn't stuck");
+            Ok(!f.Save() && f.Calls.Count == 2, "MP04-S: the next save checks the new patient");
+            d.MedPatientId = "p1"; f.M.Edited(); d.MedPatientId = "p2"; f.M.Edited();
+            f.Calls[1]("mgdl");
+            Ok(d.MedUnit == "mmol" && f.Resumes == 0, "MP04-S: B -> A -> B while checking: the answer is still not used");
+
+            f.Save(); f.M.Chose(d, "mmol");
+            f.Calls[2]("mgdl");
+            Ok(d.MedUnit == "mmol" && f.Resumes == 0, "MP04-S: a newer choice by hand wins over a check still running");
+            Ok(f.Save() && f.Calls.Count == 3, "MP04-S: and that choice counts as confirmed for this patient");
+
+            var g = new Mp4Save(); var e = Mp4D("mp4d", "p1", "mmol"); g.Drafts.Add(e);
+            g.Save(); g.Drafts.Remove(e);
+            g.Calls[0]("mgdl");
+            Ok(e.MedUnit == "mmol" && !g.M.Busy, "MP04-S: a person removed from the draft: the answer is not used");
+            var h = new Mp4Save(); var k = Mp4D("mp4e", "p1", "mmol"); h.Drafts.Add(k);
+            h.Save(); h.M.Reset();
+            h.Calls[0]("mgdl");
+            Ok(k.MedUnit == "mmol" && h.Resumes == 0 && !h.M.Busy, "MP04-S: drafts discarded: the answer is not used");
+
+            // "Check with my app" by hand
+            var m = new MedConfirm(); var x = Mp4D("mp4f", "p1", "mmol"); var calls = new List<Action<string>>(); string applied = null; int ended = 0;
+            Ok(m.CheckByHand(x, (z, done) => calls.Add(done), u => applied = u, () => ended++), "MP04-S: a check by hand starts");
+            Ok(!m.CheckByHand(x, (z, done) => calls.Add(done), u => applied = u, () => ended++) && calls.Count == 1, "MP04-S: not a second one at the same time");
+            m.Chose(x, "mgdl");
+            calls[0]("mmol");
+            Ok(applied == null && x.MedUnit == "mgdl" && ended == 1, "MP04-S: an answer older than a choice by hand is not used (its button is released)");
+            m.CheckByHand(x, (z, done) => calls.Add(done), u => applied = u, () => ended++);
+            calls[1](null);
+            Ok(x.MedUnit == "mgdl" && m.ChosenFor[x] == SourceIdentity.Key(x), "MP04-S: a failed check by hand leaves the valid confirmation as it was");
+            m.CheckByHand(x, (z, done) => calls.Add(done), u => applied = u, () => ended++);
+            calls[2]("mmol");
+            Ok(applied == "mmol" && x.MedUnit == "mmol", "MP04-S: a valid answer by hand is applied");
+            var y = new Mp4Save(); var yy = Mp4D("mp4g", "p1", "mmol"); y.Drafts.Add(yy); y.Save();
+            Ok(!y.M.CheckByHand(yy, (z, done) => { }, u => { }, null), "MP04-S: no check by hand while a save's check runs");
+
+            // the main person's confirmation: the same connection, same committed version
+            try
+            {
+                var s = H6DiskSettings();
+                s.Source = "medtrum"; s.MedUserEnc = Crypto.Protect("u@example.test"); s.MedTld = "eu"; s.MedPatientId = "p1";
+                Ok(s.CommitSource(() => { }), "MP04-S: main settings saved");
+                string key = SourceIdentity.Key(SourceIdentity.MainOf(s)); int ver = s.MainVersion;
+                Ok(MedConfirm.SameMain(s, key, ver), "MP04-S: main: the connection asked for is still there");
+                s.CommitSource(() => { s.MedPatientId = "p2"; });
+                Ok(!MedConfirm.SameMain(s, key, ver), "MP04-S: main: another patient saved meanwhile: not used");
+                s.CommitSource(() => { s.MedPatientId = "p1"; });
+                Ok(!MedConfirm.SameMain(s, key, ver), "MP04-S: main: switched away and back meanwhile: still not used");
+                string mf = File.ReadAllText(@"src\MainForm.cs");
+                Ok(mf.Contains("if (u == null || !MedConfirm.SameMain(S, asked, version)) return;"), "MP04-S: the main confirmation uses that check");
+            }
+            finally { H6Reset(); H6Gone("h6disk"); }
+        }
+
+        sealed class Mp4Src : Source
+        {
+            public string Cur = "5.9"; public object[] Rows;
+            public override string Name { get { return "medtrum"; } }
+            public override Reading Fetch(AppSettings s, DataStore st)
+            {
+                var m = new MedtrumSource();
+                var r = MedParse(m, Cur, s.MedUnit);          // the production parser of Medtrum's current value
+                UnitUnconfirmed = m.UnitUnconfirmed; UnitMismatch = m.UnitMismatch; LastError = m.LastError;
+                if (Rows != null) st.Add(MedtrumSource.ParseGraph(Rows, 0, s.MedUnit).OrderBy(v => v.Time)); // and of its graph
+                return r;
+            }
+        }
+
+        static int Mp4Ingest(string unit, string cur, out Engine eng, out int news)
+        {
+            var s = new AppSettings { Source = "medtrum", MainHistoryId = "mp4ing" }; s.EnsureDefaults();
+            s.MainHistoryId = "mp4ing"; s.MedUnit = unit; s.SaveHook = () => { };
+            H6Gone("mp4ing");
+            var e = new Engine(s);
+            var src = new Mp4Src { Cur = cur, Rows = Json.Arr(JsonOf("{\"data\":[[0,1767225000,0," + cur + "],[0,1767225300,0," + cur + "]]}"), "data") };
+            e.SourceFactory = () => src;
+            int n = 0; e.NewValue += r => n++;
+            e.Poll();
+            eng = e; news = n;
+            return e.Store.CountBefore(long.MaxValue);
+        }
+
+        /// <summary>MP-04 follow-up. Would fail if a connection saved as not confirmed (declined, failed or timed-out check,
+        /// or turned off and turned on again after a restart) stored, showed, alarmed or sent any reading, or if confirming
+        /// either unit didn't then accept correctly converted values.</summary>
+        static void Test_MP04_PendingBlocksAllIngestion()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (var why in new[] { "cancelled", "provider failure", "timeout" })
+                {
+                    var f = new Mp4Save(); var d = Mp4D("mp4h", "p1", "mmol"); f.Drafts.Add(d);
+                    f.Save(); f.Calls[0](null); // every one of these ends without a unit
+                    Ok(f.Commits == 1 && d.MedUnit == MedtrumSource.Pending, "MP04-P " + why + ": saved as not confirmed");
+                    Engine e; int news;
+                    int rows = Mp4Ingest(d.MedUnit, "5.9", out e, out news);
+                    Ok(rows == 0 && news == 0 && e.Store.Current == null && e.UnitUnconfirmed,
+                        "MP04-P " + why + ": no history rows, no value shown, so no alarm or PhoneBox send (rows " + rows + ", values " + news + ")");
+                    e.Stop();
+                }
+                // turned off: saved as not confirmed; after a restart (settings file read again) it is still not confirmed, and
+                // turning it on asks
+                var g = new Mp4Save(); var off = Mp4D("mp4i", "p1", ""); off.Enabled = false; g.Drafts.Add(off);
+                Ok(g.Save() && off.MedUnit == MedtrumSource.Pending && g.Calls.Count == 0, "MP04-P: turned off: saved as not confirmed without asking");
+                var st = new AppSettings(); st.EnsureDefaults(); st.People = new List<PersonConfig> { off };
+                bool resave;
+                var back = AppSettings.FromText(Json.Ser(st), out resave);
+                var again = back.People[0];
+                Ok(again.MedUnit == MedtrumSource.Pending, "MP04-P: after a restart it is still not confirmed");
+                again.Enabled = true; g.Drafts.Clear(); g.Drafts.Add(again); g.NewOrSwitched = z => false;
+                Ok(!g.Save() && g.Calls.Count == 1, "MP04-P: turning it on checks the unit before saving");
+                g.Calls[0]("mgdl");
+                Ok(g.Commits == 2 && again.MedUnit == "mgdl", "MP04-P: confirmed then saved");
+
+                Engine e2; int n2;
+                Ok(Mp4Ingest("mmol", "5.9", out e2, out n2) == 3 && e2.Store.Current != null && e2.Store.Current.Mgdl == 106 && n2 == 1, "MP04-P: confirmed mmol/L: 5.9 is accepted as 106 mg/dL (current and graph)");
+                e2.Stop();
+                Ok(Mp4Ingest("mgdl", "106", out e2, out n2) == 3 && e2.Store.Current != null && e2.Store.Current.Mgdl == 106 && n2 == 1, "MP04-P: confirmed mg/dL: 106 is accepted as 106");
+                e2.Stop();
+            }
+            finally { H6Reset(); H6Gone("mp4ing"); }
+        }
+
+        /// <summary>MP-04 follow-up. Would fail if, with two new Medtrum people in one save, the save went ahead before both were
+        /// settled, resumed more than once per answer, or committed twice.</summary>
+        static void Test_MP04_MultipleDraftsResumeOnce()
+        {
+            var f = new Mp4Save(); var a = Mp4D("mp4j", "p1", "mmol"); var b = Mp4D("mp4k", "p2", "mgdl"); f.Drafts.Add(a); f.Drafts.Add(b);
+            Ok(!f.Save() && f.Calls.Count == 1, "MP04-M: the first person is checked");
+            Ok(!f.Save() && f.Calls.Count == 1, "MP04-M: a second save waits");
+            f.Calls[0]("mmol");
+            Ok(f.Commits == 0 && f.Calls.Count == 2 && f.Resumes == 1, "MP04-M: the answer resumes once and checks the second person");
+            f.Calls[0]("mgdl");
+            Ok(f.Calls.Count == 2 && f.Resumes == 1, "MP04-M: the first answer again does nothing");
+            f.Calls[1]("mgdl");
+            Ok(f.Commits == 1 && f.Resumes == 2 && a.MedUnit == "mmol" && b.MedUnit == "mgdl", "MP04-M: both settled: committed exactly once");
+            var g = new Mp4Save(); var c = Mp4D("mp4l", "p1", "mmol"); var dd = Mp4D("mp4m", "p2", "mmol"); g.Drafts.Add(c); g.Drafts.Add(dd);
+            g.Save(); g.Calls[0]("mgdl"); g.Calls[1](null);
+            Ok(g.Commits == 1 && c.MedUnit == "mgdl" && dd.MedUnit == MedtrumSource.Pending, "MP04-M: one confirmed, one declined: one commit, the second not confirmed");
         }
 
     }

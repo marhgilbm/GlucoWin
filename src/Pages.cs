@@ -36,7 +36,7 @@ namespace GlucoPC
         /// <summary>The draft as settings, for "Search" (patients): its session changes are thrown away.</summary>
         AppSettings DraftSettings() { var t = new AppSettings(); D.ApplyTo(t); t.SaveHook = () => { }; return t; }
 
-        void SrcChanged() { SourceDirty = true; UpdateSourceStatus(); }
+        void SrcChanged() { SourceDirty = true; med.Edited(); UpdateSourceStatus(); }
 
         /// <summary>Unapplied changes on the Data source or People pages.</summary>
         public bool HasDrafts { get { return SourceDirty || peopleDirty; } }
@@ -46,17 +46,19 @@ namespace GlucoPC
         {
             srcDraft = null; SourceDirty = false;
             peopleDraft = null; peopleDirty = false;
+            med.Reset();
         }
 
         /// <summary>Leaving the Data source page: apply, discard or keep editing. false = stay.</summary>
         public bool LeaveSource()
         {
             if (!SourceDirty) return true;
+            if (med.Busy) return false; // MP-04: a Medtrum check is still running for this save
             var ans = MessageBox.Show(m, I18n.T("Tienes cambios sin aplicar en Fuente de datos.\n\nSí: aplicarlos ahora.\nNo: descartarlos (se sigue usando la conexión actual).\nCancelar: seguir editando."),
                 "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button3);
             if (ans == DialogResult.Cancel) return false;
             if (ans == DialogResult.Yes) return ApplySource();
-            srcDraft = null; SourceDirty = false;
+            srcDraft = null; SourceDirty = false; med.Edited();
             m.RebuildPages();
             return true;
         }
@@ -65,11 +67,12 @@ namespace GlucoPC
         public bool LeavePeople()
         {
             if (!peopleDirty) return true;
+            if (med.Busy) return false; // MP-04
             var ans = MessageBox.Show(m, I18n.T("Tienes cambios sin aplicar en Personas.\n\nSí: aplicarlos ahora.\nNo: descartarlos (se siguen usando las conexiones actuales).\nCancelar: seguir editando."),
                 "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button3);
             if (ans == DialogResult.Cancel) return false;
             if (ans == DialogResult.Yes) return ApplyPeople();
-            peopleDraft = null; peopleDirty = false;
+            peopleDraft = null; peopleDirty = false; med.Edited();
             m.RebuildPages();
             return true;
         }
@@ -83,6 +86,7 @@ namespace GlucoPC
         public bool ApplySource()
         {
             if (!SourceDirty || srcDraft == null) { SourceDirty = false; return true; }
+            if (med.Busy) return false; // MP-04: never saved around a Medtrum check still running (it resumes this save once)
             var change = SourceIdentity.Compare(SourceIdentity.MainOf(S), srcDraft);
             // "none" follows no one: nothing will be written, the history stays bound as it is
             if (change == SourceChange.Identity && (srcDraft.Source ?? "") == "") change = SourceChange.Options;
@@ -98,27 +102,12 @@ namespace GlucoPC
                 string dup = DuplicateOf(MainLabel(), dupMain, S.People.Where(x => x.Enabled).Select(x => new KeyValuePair<string, PersonConfig>(PersonLabel(x), x)));
                 if (dup != null) { MessageBox.Show(m, dup, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); return false; }
             }
-            string chosen;
-            medChosenFor.TryGetValue(srcDraft, out chosen);
-            if ((srcDraft.Source ?? "") == "medtrum" && MedtrumSource.NeedsConfirm(change == SourceChange.Identity, chosen, SourceIdentity.Key(srcDraft), srcDraft.MedUnit)
-                && !AskedFor(srcDraft))
-            {
-                if (medChecking) return false;
-                medChecking = true;
-                var draft = srcDraft;
-                string key = SourceIdentity.Key(draft);
-                medUnitAsked[draft] = key;
-                SourceStatus.Text = I18n.T("Comprobando con Medtrum...");
-                m.CheckMedtrumUnit(DraftSettings(), false, u =>
-                {
-                    medChecking = false;
-                    // a result for a draft discarded or edited to another account or patient meanwhile is not used
-                    if (!ReferenceEquals(srcDraft, draft) || SourceIdentity.Key(draft) != key) { medUnitAsked.Remove(draft); return; }
-                    draft.MedUnit = u ?? MedtrumSource.Pending;
-                    ApplySource();
-                });
+            // MP-04: one check at a time, for this draft, account, patient and edit; its result resumes this save once
+            bool switched = change == SourceChange.Identity;
+            if (!med.Settle(new[] { srcDraft }, d => switched, d => ReferenceEquals(srcDraft, d),
+                (d, done) => { SourceStatus.Text = I18n.T("Comprobando con Medtrum..."); m.CheckMedtrumUnit(DraftSettings(), false, done); },
+                () => ApplySource()))
                 return false;
-            }
             var choice = HistoryChoice.Separate;
             if (change == SourceChange.Identity)
             {
@@ -132,7 +121,7 @@ namespace GlucoPC
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            srcDraft = null; SourceDirty = false;
+            srcDraft = null; SourceDirty = false; med.Edited();
             UpdateSourceStatus();
             m.RebuildPages();
             if (del != null) m.ShowDeleteResult(del);
@@ -318,7 +307,7 @@ namespace GlucoPC
             mg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europa (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, D.MedTld, v => { D.MedTld = v; SrcChanged(); }));
             mg.Row(I18n.T("Paciente"), null, PatientPicker("medtrum", () => D.MedPatientId, v => D.MedPatientId = v, DraftSettings, SrcChanged));
             mg.Row(I18n.T("Unidad de los valores de Medtrum"), I18n.T("Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno."),
-                MedUnitRow(() => D.MedUnit, v => { D.MedUnit = v; medChosenFor[D] = SourceIdentity.Key(D); }, DraftSettings, SrcChanged));
+                MedUnitRow(() => D, DraftSettings, SrcChanged));
             groups["medtrum"] = Take(p, before);
 
             // Nightscout
@@ -407,9 +396,10 @@ namespace GlucoPC
         /// <summary>The unit Medtrum sends values in (owner decisions 2026-12-24, GW-CALC-06): mmol/L, mg/dL, or not set: "not checked
         /// (read as mmol/L)" only for an existing connection set up before the check, otherwise "not confirmed" (no readings).
         /// The button compares Medtrum's current value with the user's Medtrum app.</summary>
-        Control MedUnitRow(Func<string> get, Action<string> set, Func<AppSettings> settingsFor, Action changed)
+        Control MedUnitRow(Func<PersonConfig> draftOf, Func<AppSettings> settingsFor, Action changed)
         {
             var c = new DarkCombo { Width = Theme.S(220) };
+            Func<string> get = () => draftOf().MedUnit;
             string cur = get() ?? "";
             var unset = cur == "" ? new UiItem("", I18n.T("Sin comprobar (se leen en mmol/L)")) : new UiItem(MedtrumSource.Pending, I18n.T("Sin confirmar (no se muestran lecturas)"));
             var items = new[] { unset, new UiItem("mmol", "mmol/L"), new UiItem("mgdl", "mg/dL") };
@@ -418,19 +408,18 @@ namespace GlucoPC
             c.SelectedIndexChanged += delegate
             {
                 var it = c.SelectedItem as UiItem;
-                if (it != null && it.Key != (get() ?? "")) { set(it.Key); changed(); }
+                if (it != null && it.Key != (get() ?? "")) { med.Chose(draftOf(), it.Key); changed(); }
             };
             FlatBtn b = null;
             b = new FlatBtn(I18n.T("Comprobar con mi app..."), false, "", delegate
             {
+                // MP-04: one check at a time; only a result still valid for this draft, account, patient and edit is used
+                // (it counts as chosen even if it matches the unit already set, R2), and a failed check changes nothing
+                if (!med.CheckByHand(draftOf(), (d, done) => m.CheckMedtrumUnit(settingsFor(), true, done),
+                    u => { if (!c.IsDisposed) c.SelectedItem = items.First(i => i.Key == u); changed(); },
+                    () => { if (!b.IsDisposed) { b.Enabled = true; b.Invalidate(); } }))
+                    return;
                 b.Enabled = false; b.Invalidate();
-                m.CheckMedtrumUnit(settingsFor(), true, u =>
-                {
-                    b.Enabled = true; b.Invalidate();
-                    // a check that confirms the unit already chosen changes nothing in the list, but still counts as chosen (R2)
-                    if (u != null && (get() ?? "") == u) set(u);
-                    if (u != null) c.SelectedItem = items.First(i => i.Key == u);
-                });
             });
             b.Margin = new Padding(Theme.S(8), 0, 0, 0);
             c.Margin = new Padding(0, Theme.S(4), 0, 0);
@@ -438,18 +427,8 @@ namespace GlucoPC
         }
 
         // ------------------------------------------------------------------ several people
-        /// <summary>Drafts whose Medtrum unit was already asked about while applying (asked once), and whether a check runs.</summary>
-        readonly Dictionary<PersonConfig, string> medUnitAsked = new Dictionary<PersonConfig, string>();
-
-        /// <summary>Review R2: this draft's unit was already checked (or declined) for the account and patient it follows now.</summary>
-        bool AskedFor(PersonConfig d)
-        {
-            string k;
-            return medUnitAsked.TryGetValue(d, out k) && k == SourceIdentity.Key(d);
-        }
-        /// <summary>MP-04: drafts whose Medtrum unit the user chose (or checked) by hand, with the identity it was chosen for.</summary>
-        readonly Dictionary<PersonConfig, string> medChosenFor = new Dictionary<PersonConfig, string>();
-        bool medChecking;
+        /// <summary>MP-04 follow-up: Medtrum unit checks of the drafts (one at a time, bound to draft, identity and edit).</summary>
+        readonly MedConfirm med = new MedConfirm();
         bool peopleDirty;
         List<PersonConfig> peopleDraft;
         /// <summary>The People page's draft (GW-15): copies of the committed people, edited until applied.</summary>
@@ -528,6 +507,7 @@ namespace GlucoPC
         bool ApplyPeople()
         {
             if (!peopleDirty || peopleDraft == null) { peopleDirty = false; return true; }
+            if (med.Busy) return false; // MP-04: never saved around a Medtrum check still running (it resumes this save once)
             var committed = new Dictionary<string, PersonConfig>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in S.People) committed[p.Id] = p;
             // MP-05: no two people (the main person included) may follow the same patient
@@ -556,31 +536,11 @@ namespace GlucoPC
             }
             // a new or switched Medtrum connection: compare with the user's app first, one at a time (GW-CALC-06). MP-04: a unit
             // counts as confirmed only if chosen for this very account and patient; one turned off is saved as not confirmed
-            foreach (var d in peopleDraft)
-            {
-                if ((d.Source ?? "") != "medtrum" || AskedFor(d)) continue;
-                PersonConfig was;
-                bool known = committed.TryGetValue(d.Id, out was);
-                string chosen;
-                medChosenFor.TryGetValue(d, out chosen);
-                if (!MedtrumSource.NeedsConfirm(!known || SourceIdentity.Compare(was, d) == SourceChange.Identity, chosen, SourceIdentity.Key(d), d.MedUnit)) continue;
-                if (!d.Enabled) { d.MedUnit = MedtrumSource.Pending; continue; }
-                if (medChecking) return false;
-                medChecking = true;
-                var dd = d;
-                string key = SourceIdentity.Key(d);
-                medUnitAsked[d] = key;
-                var t = new AppSettings(); d.ApplyTo(t); t.SaveHook = () => { };
-                m.CheckMedtrumUnit(t, false, u =>
-                {
-                    medChecking = false;
-                    // a result for a person removed, discarded or switched to another account or patient meanwhile is not used
-                    if (peopleDraft == null || !peopleDraft.Contains(dd) || SourceIdentity.Key(dd) != key) { medUnitAsked.Remove(dd); return; }
-                    dd.MedUnit = u ?? MedtrumSource.Pending;
-                    ApplyPeople();
-                });
+            if (!med.Settle(peopleDraft, d => { PersonConfig was; return !committed.TryGetValue(d.Id, out was) || SourceIdentity.Compare(was, d) == SourceChange.Identity; },
+                d => peopleDraft != null && peopleDraft.Contains(d),
+                (d, done) => { var t = new AppSettings(); d.ApplyTo(t); t.SaveHook = () => { }; m.CheckMedtrumUnit(t, false, done); },
+                () => ApplyPeople()))
                 return false;
-            }
             var reserved = new HashSet<string>(peopleDraft.Select(x => x.Id), StringComparer.OrdinalIgnoreCase);
             var plan = new List<PersonConfig>();
             var toDelete = new List<string>();
@@ -626,7 +586,7 @@ namespace GlucoPC
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-            peopleDraft = null; peopleDirty = false;
+            peopleDraft = null; peopleDirty = false; med.Edited();
             m.RebuildPages(true);
             if (toDelete.Count > 0)
             {
@@ -642,7 +602,7 @@ namespace GlucoPC
         /// nothing is deleted.</summary>
         void RemovePerson(PersonConfig pc, bool archives)
         {
-            PD.Remove(pc);
+            PD.Remove(pc); med.Edited();
             if (!S.People.Any(p => p.Id == pc.Id)) { m.RebuildPages(); return; } // only in the draft: nothing to delete
             // MP-02 follow-up: only the removed person's connection stops (before anything is written or deleted)
             bool ok = m.CommitPeople(pr => pr.P.Id == pc.Id, () => S.CommitSource(() => { S.People = S.People.Where(p => p.Id != pc.Id).ToList(); }));
@@ -678,7 +638,7 @@ namespace GlucoPC
                 n++;
                 string title = string.IsNullOrEmpty(pc.Name) ? I18n.T("Persona {0}", n) : pc.Name;
                 var c = p.Section(title);
-                Action dirty = () => { peopleDirty = true; };
+                Action dirty = () => { peopleDirty = true; med.Edited(); };
                 c.Row(I18n.T("Nombre"), null, Inp(pc.Name, false, v => { pc.Name = v.Trim(); dirty(); }));
                 c.Row(I18n.T("Activada"), null, T(pc.Enabled, v => { pc.Enabled = v; dirty(); }));
                 c.Row(I18n.T("Alarmas para esta persona"), I18n.T("Usa los mismos niveles y avisos de la página Alarmas."), T(pc.UseAlarms, v => { pc.UseAlarms = v; dirty(); }));
@@ -716,7 +676,7 @@ namespace GlucoPC
                 mg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europa (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, pc.MedTld, v => { pc.MedTld = v; dirty(); }));
                 mg.Row(I18n.T("Paciente"), null, PatientPicker("medtrum", () => pc.MedPatientId, v => pc.MedPatientId = v, temp, dirty));
                 mg.Row(I18n.T("Unidad de los valores de Medtrum"), I18n.T("Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno."),
-                    MedUnitRow(() => pc.MedUnit, v => { pc.MedUnit = v; medChosenFor[pc] = SourceIdentity.Key(pc); }, temp, dirty));
+                    MedUnitRow(() => pc, temp, dirty));
                 fields["medtrum"] = mg;
 
                 var ng = p.Section(null);
@@ -748,7 +708,7 @@ namespace GlucoPC
                 var btns = new List<Control>();
                 if (shareable) btns.Add(new FlatBtn(I18n.T("Usar la cuenta de la persona principal"), false, "", delegate
                 {
-                    pc.CopyFrom(S); pc.LibrePatientId = ""; pc.MedPatientId = ""; if (S.Source == "medtrum") pc.MedUnit = MedtrumSource.Pending; medChosenFor.Remove(pc); peopleDirty = true;
+                    pc.CopyFrom(S); pc.LibrePatientId = ""; pc.MedPatientId = ""; if (S.Source == "medtrum") pc.MedUnit = MedtrumSource.Pending; med.ChosenFor.Remove(pc); med.AskedFor.Remove(pc); med.Edited(); peopleDirty = true;
                     string svc = S.Source == "libre" ? "LibreLinkUp" : "Medtrum";
                     m.RebuildPages();
                     MessageBox.Show(m, I18n.T("Se copió tu cuenta de {0} a {1}. Pulsa \"Buscar\", elige el paciente y luego \"Guardar y conectar\".", svc, title),
@@ -781,7 +741,7 @@ namespace GlucoPC
             add.Full(Flow(
                 new FlatBtn(I18n.T("Añadir persona"), true, "", delegate
                 {
-                    PD.Add(new PersonConfig { Id = HistoryIds.NewUnused(S, PD.Select(x => x.Id)), Name = I18n.T("Persona {0}", PD.Count + 1) });
+                    PD.Add(new PersonConfig { Id = HistoryIds.NewUnused(S, PD.Select(x => x.Id)), Name = I18n.T("Persona {0}", PD.Count + 1) }); med.Edited();
                     peopleDirty = true;
                     m.RebuildPages();
                 }),
