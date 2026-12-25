@@ -1264,13 +1264,25 @@ namespace GlucoPC
         }
 
         /// <summary>MP-08: whose value the sidebar card shows, only when other people are followed (null otherwise).</summary>
-        string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }
+        string SideCaption { get { List<string> l; return SideCaptionOf(S, people.Select(p => p.P.Id).ToList(), out l); } }
 
         /// <summary>The labels of everyone the Person: list offers (the main person first).</summary>
         List<string> SideLabels()
         {
-            var labels = PeopleNames.Labels(S);
-            return new[] { "" }.Concat(DashPeople().Select(p => p.Id)).Select(id => PeopleNames.Pick(labels, id)).ToList();
+            List<string> l; SideCaptionOf(S, people.Select(p => p.P.Id).ToList(), out l);
+            return l;
+        }
+
+        /// <summary>MP-08: what the sidebar card names, from the settings and the running people alone: the label of the person
+        /// shown (the main person's when the one chosen isn't running), or null with no one else followed; labels: every
+        /// label of the Person: list, the main person first.</summary>
+        internal static string SideCaptionOf(AppSettings s, IList<string> running, out List<string> labels)
+        {
+            var dash = s.MultiEnabled ? s.People.Where(x => x.Enabled && !string.IsNullOrEmpty(x.Source)).ToList() : new List<PersonConfig>();
+            var all = PeopleNames.Labels(s);
+            labels = new[] { "" }.Concat(dash.Select(p => p.Id)).Select(id => PeopleNames.Pick(all, id)).ToList();
+            if (dash.Count == 0) return null;
+            return PeopleNames.Pick(all, ViewId(s.DashPerson, running, s.MultiEnabled));
         }
 
         /// <summary>MP-08: the sidebar card's tooltip and accessible name: "Anna: 7.2 mmol/L ↗"; null with one person.</summary>
@@ -2921,18 +2933,9 @@ namespace GlucoPC
                 bool stale = r == null || now - r.Time >= S.ObsoleteMin * 60000L;
                 Color c = stale ? Draw.C(S.ColorObsolete) : Draw.ValueColor(S, r.Mgdl);
                 // MP-08 follow-up: with several people, a short label that tells them apart above the value
-                string fcap = SideCaption;
-                Rectangle capR, top, bottom;
-                SideCard.FoldedLayout(rc, fcap != null, out capR, out top, out bottom);
-                if (fcap != null)
-                    TextRenderer.DrawText(g, SideCard.Fit(g, fcap, SideLabels(), Theme.Small, capR.Width), Theme.Small, capR, Theme.Dim,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                 using (var f = Theme.Semi(12f))
-                {
-                    var fl = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
-                    TextRenderer.DrawText(g, r == null ? "---" : Gl.Fmt(r.Mgdl, S.UseMmol), f, top, c, fl);
-                    if (r != null) TextRenderer.DrawText(g, Gl.ArrowChar(r.Rate), f, bottom, c, fl);
-                }
+                    SideCard.DrawFolded(g, rc, SideCaption, SideLabels(), r == null ? "---" : Gl.Fmt(r.Mgdl, S.UseMmol), r == null ? null : Gl.ArrowChar(r.Rate),
+                        Theme.Small, f, Theme.Dim, c);
                 return;
             }
             float x = Theme.S(18);
@@ -2949,11 +2952,8 @@ namespace GlucoPC
             string cap = SideCaption;
             if (cap != null)
             {
-                float cw = sideStatus.Width - Theme.S(36);
-                var lr = new Rectangle((int)(x + cw * 0.5f), Theme.S(10), (int)(cw * 0.5f) - Theme.S(12), Theme.S(18));
                 // MP-08 follow-up: a long name is shortened so that it still tells people apart (never cut off at the end)
-                TextRenderer.DrawText(g, SideCard.Fit(g, cap, SideLabels(), Theme.Small, lr.Width), Theme.Small, lr, Theme.Dim,
-                    TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                SideCard.DrawOpenCaption(g, SideCard.OpenCaptionRect(x, sideStatus.Width - Theme.S(36)), cap, SideLabels(), Theme.Small, Theme.Dim);
             }
             string sub = r == null ? (ViewEngine.LastError != "" ? I18n.T("Sin conexión") : I18n.T("Esperando datos")) : Gl.FmtDelta(r.Delta, S.UseMmol) + "  ·  " + I18n.T("hace {0}", Gl.Ago(r.Time, now));
             Txt(g, sub, Theme.Small, ViewEngine.LastError != "" ? Theme.Danger : Theme.Dim, x + Theme.S(16), Theme.S(56));
