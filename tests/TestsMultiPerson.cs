@@ -452,7 +452,7 @@ namespace GlucoPC.Tests
             string en = File.ReadAllText(@"src\Engine.cs");
             Ok(en.Contains("public volatile string Label;"), "each runner keeps its label (set on the window's thread, read by the poll thread)");
             string mf = File.ReadAllText(@"src\MainForm.cs");
-            Ok(mf.Contains("pr.Label = PeopleNames.Pick(labels, p.Id);"), "runners get their label when they are made");
+            Ok(mf.Contains("pr.Label = PeopleNames.Pick(PeopleNames.Labels(S), p.Id);") && mf.Contains("RelabelPeople(); // MP-07"), "runners get their label when they are made, and again after every change of the people");
             Ok(mf.Contains("RelabelPeople();"), "labels follow a change of the main person's name");
             Ok(mf.Contains("new UiItem(pc.Id, PeopleNames.Pick(labels, pc.Id))"), "the Person: list uses the labels");
             Ok(mf.Contains("pr != null ? pr.Name : (people.Count > 0 ? MainLabel : S.MainName ?? \"\")"), "the main person's label is shown (and used in file names) when several people are followed");
@@ -594,6 +594,263 @@ namespace GlucoPC.Tests
             string mf = File.ReadAllText(@"src\MainForm.cs");
             Ok(mf.Contains("            WarnDuplicatesOnce();"), "(1) checked when the window first updates");
             Ok(mf.Contains("if (msg == null || sig == (S.DuplicateWarned ?? \"\")) return;") && mf.Contains("S.DuplicateWarned = sig;"), "(1) told once per duplicate");
+        }
+
+
+        // ------------------------------------------------------------------ follow-up handoff: MP-02 (People changes)
+
+        static PersonConfig Mp2P(string id, string name)
+        {
+            return new PersonConfig { Id = id, Name = name, Source = "nightscout", NsUrl = "http://127.0.0.1:9/" + id, Enabled = true, UseAlarms = true };
+        }
+
+        /// <summary>The real roster, runners, alarm managers and alarm centre on disk-backed settings in the test data folder,
+        /// with pretend windows (made, never shown) and counted sounds, notifications and alarm fires. Engines are never started.</summary>
+        class MpRoster
+        {
+            public readonly AppSettings S;
+            public readonly AlarmManager Main;
+            public readonly AlarmCenter C;
+            public readonly PeopleRoster R = new PeopleRoster();
+            public int Made, Started, Fires, Sounds, Balloons, Popups, Windows;
+            public MpRoster(string mode)
+            {
+                try { File.Delete(AppSettings.FilePath); } catch { }
+                S = new AppSettings(); S.EnsureDefaults();
+                S.Source = "nightscout"; S.NsUrl = "http://127.0.0.1:9/main"; S.MainHistoryId = "mp2main"; S.MainName = "Main";
+                S.MultiEnabled = true; S.MultiOverlay = false; S.AlarmsEnabled = true; S.InactiveEnabled = false; S.AlarmSilent = false;
+                foreach (var t in new[] { AlarmTypes.Low, AlarmTypes.High, AlarmTypes.VeryLow, AlarmTypes.VeryHigh }) { S.Alarm(t).Mode = mode; S.Alarm(t).Popup = true; S.Alarm(t).Enabled = true; }
+                S.People = new List<PersonConfig> { Mp2P("mp2anna", "Anna"), Mp2P("mp2ben", "Ben") };
+                S.Save();
+                Main = new AlarmManager(S);
+                C = new AlarmCenter(S)
+                {
+                    RowShown = o => false,
+                    Current = e => R.IsCurrent(e, Main),
+                    MakePopup = (e, others, sound) => { Popups++; return new Form { Text = "P|" + e.Name + "|" + e.Type }; },
+                    MakeWindow = (e, others) => { Windows++; return new Form { Text = "W|" + e.Name + "|" + e.Type }; },
+                    Show = f => { var h = f.Handle; },
+                    StartSilent = (f, done) => { },
+                    PlaySound = c => Sounds++, StopSound = () => { }, Balloon = e => Balloons++,
+                    UpdateOthers = (f, t) => { f.Tag = t; },
+                    RenameForm = (f, e) => { f.Text = f.Text.Substring(0, 2) + e.Name + "|" + e.Type; },
+                };
+                C.NameOf = id => { var p = R.List.FirstOrDefault(x => x.P.Id == id); return p == null ? null : p.Name; };
+                Main.Fired += (t, r) => { Fires++; C.Fire("", null, t, r, Main, false); };
+                R.Make = p => { Made++; return new PersonRunner(S, p); };
+                R.Start = pr => Started++;
+                R.Fired = (pr, t, r) => { Fires++; C.Fire(pr.P.Id, pr.Name, t, r, pr.Alarms, false); };
+                R.Retarget = C.Retarget;
+                R.Sync(S);
+            }
+            public PersonRunner Of(string id) { return R.List.FirstOrDefault(x => x.P.Id == id); }
+            /// <summary>As MainForm does with a person's new reading: their alarms are checked, then every alarm is reconciled.</summary>
+            public void Reading(string id, int mg) { var pr = Of(id); pr.Sync(S); pr.Alarms.Check(MpR(mg)); C.Reconcile(false); }
+            public AlarmEntry Entry(string id) { return C.Pending.FirstOrDefault(e => e.Owner == id); }
+            public List<PersonConfig> Plan() { return S.People.Select(SourceIdentity.Clone).ToList(); }
+            /// <summary>The People page's "Save and connect" (ApplyPeople): only changed people stop, then MainForm reconciles.</summary>
+            public bool Save(List<PersonConfig> plan)
+            {
+                bool ok = R.Commit(S, PeopleRoster.ChangedBy(plan, S.MultiEnabled), () => S.CommitSource(() => { S.People = plan; }));
+                C.Reconcile(false);
+                return ok;
+            }
+            /// <summary>The People page's "Remove person" (RemovePerson).</summary>
+            public bool Remove(string id)
+            {
+                bool ok = R.Commit(S, pr => pr.P.Id == id, () => S.CommitSource(() => { S.People = S.People.Where(p => p.Id != id).ToList(); }));
+                C.Reconcile(false);
+                return ok;
+            }
+            public string Shown { get { var f = C.PopupForm ?? C.WindowForm; return f == null ? "-" : f.Text; } }
+            public void Done() { foreach (var pr in R.List) try { pr.Engine.Stop(); } catch { } }
+        }
+
+        static void Mp2Cleanup() { H6Reset(); H6Gone("mp2main", "mp2anna", "mp2ben", "mp2carla", "mp2anna2"); }
+
+        /// <summary>MP-02 follow-up. Would fail if removing or turning off one person (through the People page's own commit
+        /// sequence) ended another person's alarm in progress, restarted their connection, or sounded or notified again.</summary>
+        static void Test_MP02_RemoveOrDisableKeepsOtherAlarm()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (var mode in new[] { "visual", "both" })
+                    foreach (var path in new[] { "remove", "disable" })
+                        foreach (var gone in new[] { "mp2anna", "mp2ben" })
+                            foreach (bool benFirst in new[] { true, false })
+                                foreach (bool sameType in new[] { false, true })
+                                {
+                                    string keep = gone == "mp2anna" ? "mp2ben" : "mp2anna";
+                                    string w = "MP02-R " + mode + "/" + path + "/" + gone + (benFirst ? "/ben first" : "/anna first") + (sameType ? "/both low" : "") + ": ";
+                                    var f = new MpRoster(mode);
+                                    try
+                                    {
+                                        int annaMg = sameType ? 60 : 280;
+                                        if (benFirst) { f.Reading("mp2ben", 60); f.Reading("mp2anna", annaMg); }
+                                        else { f.Reading("mp2anna", annaMg); f.Reading("mp2ben", 60); }
+                                        var keepEntry = f.Entry(keep); var keepRunner = f.Of(keep);
+                                        Ok(keepEntry != null && f.Entry(gone) != null, w + "both alarms in progress");
+                                        int made = f.Made, started = f.Started, fires = f.Fires, sounds = f.Sounds, balloons = f.Balloons;
+                                        bool ok;
+                                        if (path == "remove") ok = f.Remove(gone);
+                                        else { var plan = f.Plan(); plan.First(p => p.Id == gone).Enabled = false; ok = f.Save(plan); }
+                                        Ok(ok, w + "saved");
+                                        Ok(ReferenceEquals(f.Entry(keep), keepEntry), w + "the other person's alarm is still the same one in progress");
+                                        Ok(f.Entry(gone) == null, w + "the removed or turned-off person's alarm ended");
+                                        Ok(ReferenceEquals(f.Of(keep), keepRunner) && f.Made == made && f.Started == started, w + "the other person's connection kept running (no new poll)");
+                                        Ok(f.Fires == fires && f.Sounds == sounds && f.Balloons == balloons, w + "nothing fired, sounded or was notified again");
+                                        string name = keep == "mp2anna" ? "Anna" : "Ben";
+                                        Ok(f.Shown.Contains("|" + name + "|"), w + "the other person's alarm is what is shown now (" + f.Shown + ")");
+                                        f.Reading(keep, 110);
+                                        // an alarm with a window waits for the user to close it (existing design); a visual one ends with its condition
+                                        if (mode == "both") { var p = f.C.PopupForm; Ok(p != null, w + "back in range: the alarm window waits to be closed"); if (p != null) p.Close(); }
+                                        Ok(f.C.Pending.Count == 0 && f.C.PopupForm == null && f.C.WindowForm == null, w + "back in range (and its window closed): nothing is shown any more");
+                                    }
+                                    finally { f.Done(); }
+                                }
+            }
+            finally { Mp2Cleanup(); }
+        }
+
+        /// <summary>MP-02 follow-up. Would fail if renaming, reordering or adding someone, or a save that could not be written,
+        /// restarted another person's connection, lost their repeat time, snooze or dismissal, showed an old name, or added a
+        /// second subscription to their alarms.</summary>
+        static void Test_MP02_EditAndRollbackKeepAlarmState()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (var mode in new[] { "visual", "both" })
+                {
+                    string w = "MP02-E " + mode + ": ";
+                    var f = new MpRoster(mode);
+                    try
+                    {
+                        f.Reading("mp2ben", 60);
+                        var e = f.Entry("mp2ben"); var ben = f.Of("mp2ben");
+                        int made = f.Made, fires = f.Fires, sounds = f.Sounds;
+
+                        var plan = f.Plan(); plan.First(p => p.Id == "mp2ben").Name = "Benjamin";
+                        Ok(f.Save(plan), w + "rename saved");
+                        Ok(ReferenceEquals(f.Of("mp2ben"), ben) && f.Made == made, w + "rename: the same connection keeps running");
+                        Ok(ben.Name == "Benjamin" && ReferenceEquals(ben.P, f.S.People.First(p => p.Id == "mp2ben")), w + "rename: the runner follows the committed settings");
+                        Ok(ReferenceEquals(f.Entry("mp2ben"), e) && f.Shown.Contains("|Benjamin|"), w + "rename: the alarm in progress shows the new name (" + f.Shown + ")");
+
+                        plan = f.Plan(); plan.Reverse();
+                        Ok(f.Save(plan), w + "reorder saved");
+                        Ok(f.R.List.Select(x => x.P.Id).SequenceEqual(new[] { "mp2ben", "mp2anna" }) && f.Made == made, w + "reorder: same runners, new order");
+
+                        plan = f.Plan(); plan.Add(Mp2P("mp2carla", "Carla"));
+                        Ok(f.Save(plan), w + "add saved");
+                        Ok(f.Made == made + 1 && ReferenceEquals(f.Of("mp2ben"), ben), w + "add: only Carla's connection is new");
+                        Ok(ReferenceEquals(f.Entry("mp2ben"), e) && f.Fires == fires && f.Sounds == sounds, w + "rename, reorder and add: Ben's alarm unchanged, nothing sounded again");
+
+                        // a save that replaces Ben's connection (same patient, another option) but cannot be written
+                        AppSettings.ForceSaveFailure = true;
+                        plan = f.Plan(); plan.First(p => p.Id == "mp2ben").NsIobCob = !plan.First(p => p.Id == "mp2ben").NsIobCob;
+                        Ok(!f.Save(plan), w + "failed save reported");
+                        AppSettings.ForceSaveFailure = false;
+                        var ben2 = f.Of("mp2ben");
+                        Ok(ben2 != null && !ReferenceEquals(ben2, ben) && !ben.Engine.Running, w + "failed save: Ben's connection was stopped and is running again from the settings as they were");
+                        Ok(ReferenceEquals(f.Entry("mp2ben"), e) && ReferenceEquals(e.Mgr, ben2.Alarms), w + "failed save: his alarm in progress carries on with his new connection");
+                        f.Reading("mp2ben", 60);
+                        Ok(f.Fires == fires && f.Sounds == sounds, w + "failed save: the next reading doesn't sound again before the repeat time");
+                        f.Reading("mp2ben", 40);
+                        Ok(f.Fires == fires + 1, w + "failed save: a new very low fires exactly once (no second subscription; got " + (f.Fires - fires) + ")");
+                        fires = f.Fires; sounds = f.Sounds;
+
+                        // dismissed, then the same failed save: it doesn't come back
+                        foreach (var x in f.C.Pending.Where(x => x.Owner == "mp2ben").ToList()) f.C.Ack(x);
+                        AppSettings.ForceSaveFailure = true; f.Save(plan); AppSettings.ForceSaveFailure = false;
+                        f.Reading("mp2ben", 40);
+                        Ok(f.Entry("mp2ben") == null && f.Fires == fires, w + "dismissed alarms stay dismissed after a failed save");
+
+                        // snoozed, then the same failed save: still snoozed
+                        f.Of("mp2ben").Alarms.SnoozeUntil = H6Now + 30 * 60000L;
+                        AppSettings.ForceSaveFailure = true; f.Save(plan); AppSettings.ForceSaveFailure = false;
+                        Ok(f.Of("mp2ben").Alarms.SnoozeUntil == H6Now + 30 * 60000L, w + "the snooze carries on after a failed save");
+                        Ok(f.S.People.First(p => p.Id == "mp2ben").Name == "Benjamin" && File.ReadAllText(AppSettings.FilePath).Contains("Benjamin"), w + "the settings as they were are still in memory and on disk");
+                    }
+                    finally { f.Done(); AppSettings.ForceSaveFailure = false; }
+                }
+                string pg = File.ReadAllText(@"src\Pages.cs");
+                int apply = pg.IndexOf("bool ok = m.CommitPeople(PeopleRoster.ChangedBy(plan, S.MultiEnabled)", StringComparison.Ordinal);
+                int rem = pg.IndexOf("bool ok = m.CommitPeople(pr => pr.P.Id == pc.Id,", StringComparison.Ordinal);
+                Ok(apply > 0 && rem > 0, "MP02-E: Save and connect and Remove person use the roster's commit (only affected people stop)");
+                Ok(apply < pg.IndexOf("foreach (var f in toDelete) all.Add(DataStore.DeleteFiles(f, false));", apply, StringComparison.Ordinal)
+                    && pg.IndexOf("return;", rem, StringComparison.Ordinal) < pg.IndexOf("m.ShowDeleteResult(DataStore.DeleteFiles(pc.HistoryFile, archives));", rem, StringComparison.Ordinal),
+                    "MP02-E: histories are deleted only after the change was written (nothing deleted on failure)");
+                string mf = File.ReadAllText(@"src\MainForm.cs");
+                Ok(mf.Contains("bool AlarmStillCurrent(AlarmEntry e) { return roster.IsCurrent(e, Alarms); }") && mf.Contains("if (!roster.Accepts(pr, r)) return;"),
+                    "MP02-E: the window uses the roster for current alarms and readings");
+            }
+            finally { Mp2Cleanup(); }
+        }
+
+        /// <summary>MP-02 follow-up. Would fail if a stopped or replaced runner could still raise or end an alarm: readings or
+        /// alarm checks of an old runner, late window closes, a switched patient inheriting an alarm, or turning several
+        /// people off ending the main person's alarm.</summary>
+        static void Test_MP02_RetiredRunnerCannotAffectReplacement()
+        {
+            try
+            {
+                Gl.Clock = () => H6Now;
+                foreach (var mode in new[] { "visual", "both" })
+                {
+                    string w = "MP02-X " + mode + ": ";
+                    var f = new MpRoster(mode);
+                    try
+                    {
+                        f.Reading("mp2anna", 280);
+                        var oldAnna = f.Of("mp2anna");
+                        var oldForm = f.C.PopupForm ?? f.C.WindowForm;
+                        int fires = f.Fires;
+
+                        // another patient for Anna (same person entry): a new runner, no alarm carried over
+                        var plan = f.Plan(); plan.First(p => p.Id == "mp2anna").NsUrl = "http://127.0.0.1:9/other";
+                        Ok(f.Save(plan), w + "patient switch saved");
+                        var newAnna = f.Of("mp2anna");
+                        Ok(newAnna != null && !ReferenceEquals(newAnna, oldAnna), w + "a new connection for the other patient");
+                        Ok(f.Entry("mp2anna") == null, w + "the earlier patient's alarm doesn't move to the new one");
+                        var stale = MpR(40);
+                        oldAnna.Alarms.Check(stale);
+                        Ok(f.Fires == fires && f.Entry("mp2anna") == null, w + "the old runner's alarm check raises nothing");
+                        Ok(!f.R.Accepts(oldAnna, stale), w + "the old runner's readings are not accepted");
+
+                        f.Reading("mp2anna", 300);
+                        var cur = f.Entry("mp2anna");
+                        Ok(cur != null && ReferenceEquals(cur.Mgr, newAnna.Alarms), w + "the new patient's own alarm");
+                        if (oldForm != null && !oldForm.IsDisposed) oldForm.Close();
+                        Ok(ReferenceEquals(f.Entry("mp2anna"), cur), w + "a late close of the old alarm's window doesn't end the current one");
+
+                        // alarms turned off for Anna, then on again: the alarm ends and nothing stale returns
+                        plan = f.Plan(); plan.First(p => p.Id == "mp2anna").UseAlarms = false;
+                        Ok(f.Save(plan) && ReferenceEquals(f.Of("mp2anna"), newAnna), w + "alarms off: same connection");
+                        Ok(f.Entry("mp2anna") == null, w + "alarms off: her alarm ends");
+                        plan = f.Plan(); plan.First(p => p.Id == "mp2anna").UseAlarms = true;
+                        f.Save(plan);
+                        Ok(f.Entry("mp2anna") == null, w + "alarms on again: no old alarm comes back by itself");
+
+                        // removed and added again (a new person entry): nothing of before
+                        f.Reading("mp2anna", 40);
+                        Ok(f.Remove("mp2anna"), w + "removed");
+                        plan = f.Plan(); var again = Mp2P("mp2anna2", "Anna"); again.NsUrl = "http://127.0.0.1:9/other"; plan.Add(again);
+                        Ok(f.Save(plan), w + "added again");
+                        newAnna.Alarms.Check(MpR(40));
+                        Ok(f.Entry("mp2anna") == null && f.Entry("mp2anna2") == null, w + "re-added: the removed runner can't raise an alarm");
+
+                        // following several people turned off: their alarms end, the main person's stays
+                        f.Main.Check(MpR(300)); f.Reading("mp2ben", 60);
+                        var mainE = f.Entry("");
+                        Ok(mainE != null && f.Entry("mp2ben") != null, w + "main and Ben alarming");
+                        f.S.MultiEnabled = false; f.R.Sync(f.S); f.C.Reconcile(false);
+                        Ok(ReferenceEquals(f.Entry(""), mainE) && f.Entry("mp2ben") == null && f.R.List.Count == 0, w + "several people off: only the main person's alarm stays");
+                    }
+                    finally { f.Done(); }
+                }
+            }
+            finally { Mp2Cleanup(); }
         }
 
     }

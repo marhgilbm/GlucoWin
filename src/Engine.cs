@@ -388,7 +388,8 @@ namespace GlucoPC
     /// source from the person), own engine, history and alarm state.</summary>
     class PersonRunner
     {
-        public readonly PersonConfig P;
+        /// <summary>The committed settings of this person (MP-02: rebound when a save keeps the runner).</summary>
+        public PersonConfig P { get; private set; }
         public readonly AppSettings Ps = new AppSettings();
         public readonly Engine Engine;
         public readonly AlarmManager Alarms;
@@ -398,7 +399,7 @@ namespace GlucoPC
         {
             P = p;
             Sync(main, true);
-            Ps.SaveHook = () => { p.ReadBack(Ps); main.Save(); };
+            Ps.SaveHook = () => { P.ReadBack(Ps); main.Save(); };
             Engine = new Engine(Ps, p.HistoryFile, p.Id); // log tag: the opaque ID, never the name
             Alarms = new AlarmManager(Ps);
         }
@@ -408,6 +409,14 @@ namespace GlucoPC
         public volatile string Label;
 
         public string Name { get { var l = Label; return !string.IsNullOrEmpty(l) ? l : string.IsNullOrEmpty(P.Name) ? I18n.T("Persona") : P.Name; } }
+
+        /// <summary>MP-02: a save kept this runner (same person, exactly the same connection): it now follows the committed copy p
+        /// (name, alarms and overlay line may have changed), and the session it keeps is saved there.</summary>
+        public void Rebind(PersonConfig p, AppSettings main)
+        {
+            P = p;
+            Sync(main);
+        }
 
         /// <summary>Copies display, alarm and timing settings from the main settings, then the person's source.</summary>
         public void Sync(AppSettings main) { Sync(main, false); }
@@ -438,6 +447,16 @@ namespace GlucoPC
         public event Action<string, Reading> Fired;
 
         public AlarmManager(AppSettings s) { S = s; }
+
+        /// <summary>MP-02: this manager replaces old for the same person and patient: their repeat times, conditions in
+        /// progress and snooze carry on, so nothing sounds again early and nothing dismissed comes back.</summary>
+        public void TakeOver(AlarmManager old)
+        {
+            if (old == null) return;
+            foreach (var kv in old.last) last[kv.Key] = kv.Value;
+            Active = new List<string>(old.Active);
+            SnoozeUntil = Math.Max(SnoozeUntil, old.SnoozeUntil);
+        }
 
         public bool Inactive(DateTime now)
         {

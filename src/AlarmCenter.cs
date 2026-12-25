@@ -51,6 +51,9 @@ namespace GlucoPC
         public Action<Form, string> UpdateOthers = (f, t) => { var a = f as AlarmForm; if (a != null) a.SetOthers(t); };
         public Action<AlarmConfig> PlaySound = c => AlarmSound.Play(c);
         public Action StopSound = () => AlarmSound.Stop();
+        /// <summary>MP-02/MP-07: a followed person's current label by ID (null = keep the name the alarm had): an alarm in
+        /// progress follows renames and reorders.</summary>
+        public Func<string, string> NameOf = o => null;
         /// <summary>The tray notification of a newly fired alarm.</summary>
         public Action<AlarmEntry> Balloon = e => { };
 
@@ -96,6 +99,14 @@ namespace GlucoPC
             return e;
         }
 
+        /// <summary>MP-02: a person's runner was replaced for the same patient: their alarms in progress now belong to the new
+        /// alarm manager (same entry, same window, no new sound).</summary>
+        public void Retarget(AlarmManager from, AlarmManager to)
+        {
+            if (from == null || to == null) return;
+            foreach (var e in list) if (ReferenceEquals(e.Mgr, from)) e.Mgr = to;
+        }
+
         /// <summary>The user dismissed this alarm (its window closed, or its sound time ended): it is over, the rest stay.</summary>
         public void Ack(AlarmEntry e)
         {
@@ -137,6 +148,8 @@ namespace GlucoPC
         public void Present()
         {
             if (Closing) return; // the app is closing: nothing is shown again (review R4)
+            foreach (var e in list)
+                if (!string.IsNullOrEmpty(e.Owner)) { var n = NameOf(e.Owner); if (!string.IsNullOrEmpty(n) && n != e.Name) { e.Name = n; Renamed(e); } }
             if (popupEntry != null && !list.Contains(popupEntry)) ClosePopup();
             var pending = Pending;
             var fx = pending.Where(e => e.Mode != "sound" && RowShown(e.Owner)).ToList();
@@ -163,6 +176,15 @@ namespace GlucoPC
         }
 
         string lastOverlay = "00|";
+
+        /// <summary>An alarm's person was renamed: its open window shows the new name.</summary>
+        void Renamed(AlarmEntry e)
+        {
+            if (e == popupEntry && popup != null) RenameForm(popup, e);
+            if (e == windowEntry && fallback.Window != null) RenameForm(fallback.Window, e);
+        }
+        /// <summary>Puts an alarm's (new) name on its open window.</summary>
+        public Action<Form, AlarmEntry> RenameForm = (f, e) => { var a = f as AlarmForm; if (a != null) a.SetName(e.Name); };
 
         /// <summary>The app is closing (review R4): alarms closed now are not shown again.</summary>
         public bool Closing;

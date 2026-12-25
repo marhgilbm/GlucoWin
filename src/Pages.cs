@@ -618,9 +618,8 @@ namespace GlucoPC
                 }
                 plan.Add(c);
             }
-            m.StopPeople();
-            bool ok = S.CommitSource(() => { S.People = plan; });
-            m.RebuildPeople();
+            // MP-02 follow-up: only the people this save changes, turns off or removes are stopped; the others keep running
+            bool ok = m.CommitPeople(PeopleRoster.ChangedBy(plan, S.MultiEnabled), () => S.CommitSource(() => { S.People = plan; }));
             if (!ok)
             {
                 MessageBox.Show(m, I18n.T("No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo."),
@@ -645,9 +644,8 @@ namespace GlucoPC
         {
             PD.Remove(pc);
             if (!S.People.Any(p => p.Id == pc.Id)) { m.RebuildPages(); return; } // only in the draft: nothing to delete
-            m.StopPeople();
-            bool ok = S.CommitSource(() => { S.People = S.People.Where(p => p.Id != pc.Id).ToList(); });
-            m.RebuildPeople();
+            // MP-02 follow-up: only the removed person's connection stops (before anything is written or deleted)
+            bool ok = m.CommitPeople(pr => pr.P.Id == pc.Id, () => S.CommitSource(() => { S.People = S.People.Where(p => p.Id != pc.Id).ToList(); }));
             m.RebuildPages(true);
             if (!ok)
             {

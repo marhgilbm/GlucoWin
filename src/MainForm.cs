@@ -119,6 +119,10 @@ namespace GlucoPC
             catch (Exception ex) { Log.E("Borrados pendientes: " + ex.GetType().Name); }
             Engine = new Engine(S);
             Alarms = new AlarmManager(S);
+            roster.Make = MakeRunner;
+            roster.Fired = (pr, typ, rd) => OnAlarm(typ, rd, pr);
+            roster.Retarget = (a, b) => Center.Retarget(a, b);
+            Center.NameOf = id => { var p = people.FirstOrDefault(x => x.P.Id == id); return p == null ? null : p.Name; };
             pg = new Pages(this);
 
             Text = "GlucoWin";
@@ -839,32 +843,48 @@ namespace GlucoPC
         }
 
         // ------------------------------------------------------------------ several people
-        readonly List<PersonRunner> people = new List<PersonRunner>();
+        // MP-02 follow-up: the runners of the other people, kept in step with the settings (unchanged ones keep running)
+        readonly PeopleRoster roster = new PeopleRoster();
+        List<PersonRunner> people { get { return roster.List; } }
         /// <summary>Other followed people currently running (empty when the option is off).</summary>
         public List<PersonRunner> People { get { return people; } }
 
         /// <summary>Starts/stops the engines of the other people to match the settings.</summary>
         /// <summary>Stops every other person's connection before their settings are committed (GW-15): a poll still running
         /// is fenced off by its generation and can no longer write or show a reading.</summary>
-        internal void StopPeople()
+        internal void StopPeople() { roster.Stop(pr => true); }
+
+        /// <summary>MP-02 follow-up: a change of the people (Save and connect, Remove person). Only the people it changes or
+        /// removes are stopped before it is written; everyone else keeps running, with their alarms in progress. false = not
+        /// written (the people as they were keep, or get back, their connections and alarms).</summary>
+        internal bool CommitPeople(Func<PersonRunner, bool> affected, Func<bool> write)
         {
-            foreach (var pr in people) { try { pr.Engine.Stop(); } catch { } }
-            people.Clear();
-            CheckVisualEnd(); // MP-02: their alarms end with them, nobody else's
-            UpdateAll();
+            bool ok = roster.Commit(S, affected, write);
+            AfterPeopleChanged();
+            return ok;
         }
 
         public void RebuildPeople()
         {
-            foreach (var pr in people) { try { pr.Engine.Stop(); } catch { } }
-            people.Clear();
+            roster.Sync(S);
+            AfterPeopleChanged();
+        }
+
+        void AfterPeopleChanged()
+        {
             if (PhoneKeys.Assign(S)) S.Save(); // MP-06: every person has their own PhoneBox key before anything is sent
-            var labels = PeopleNames.Labels(S); // MP-07
-            if (S.MultiEnabled)
-                foreach (var p in S.People.Where(x => x.Enabled && !string.IsNullOrEmpty(x.Source)))
+            RelabelPeople(); // MP-07
+            CheckVisualEnd(); // MP-02: alarms of people no longer followed (or of a switched patient) end; the others stay
+            lastTrayKey = "";
+            UpdateAll();
+        }
+
+        /// <summary>Makes (does not start) a person's runner, wired to the window, PhoneBox and the alarms.</summary>
+        PersonRunner MakeRunner(PersonConfig p)
+        {
                 {
                     var pr = new PersonRunner(S, p);
-                    pr.Label = PeopleNames.Pick(labels, p.Id);
+                    pr.Label = PeopleNames.Pick(PeopleNames.Labels(S), p.Id);
                     pr.Alarms.SnoozeUntil = Alarms.SnoozeUntil;
                     pr.Engine.Updated += () => SafeInvoke(UpdateAll);
                     // MP-06: each person's own stored key, whatever happens to the others (turned off, removed, reordered). A
@@ -873,14 +893,9 @@ namespace GlucoPC
                     // before leaving it, so IsLive is false from then on.
                     string key = PhoneKeys.KeyOf(p);
                     pr.Engine.NewValue += r => { if (pr.Engine.IsLive(r)) PhoneBox.PushReading(S, r, key, pr.Name, () => pr.Engine.IsLive(r)); };
-                    pr.Engine.NewValue += r => SafeInvoke(() => { if (!people.Contains(pr) || !pr.Engine.IsLive(r)) return; if (pr.P.UseAlarms) { pr.Sync(S); pr.Alarms.Check(r); CheckVisualEnd(); } UpdateAll(); });
-                    pr.Alarms.Fired += (t, r) => OnAlarm(t, r, pr);
-                    people.Add(pr);
-                    pr.Engine.Start();
+                    pr.Engine.NewValue += r => SafeInvoke(() => { if (!roster.Accepts(pr, r)) return; if (pr.P.UseAlarms) { pr.Sync(S); pr.Alarms.Check(r); CheckVisualEnd(); } UpdateAll(); });
+                    return pr;
                 }
-            CheckVisualEnd(); // MP-02: alarms of people no longer followed (or of an earlier runner) end; the others stay
-            lastTrayKey = "";
-            UpdateAll();
         }
 
         // ------------------------------------------------------------------ history status (R-01)
@@ -2991,11 +3006,7 @@ namespace GlucoPC
         }
 
         /// <summary>MP-02: an alarm's person is still followed (the very runner that raised it) with their alarms on.</summary>
-        bool AlarmStillCurrent(AlarmEntry e)
-        {
-            if (string.IsNullOrEmpty(e.Owner)) return ReferenceEquals(e.Mgr, Alarms);
-            return people.Any(p => p.P.Id == e.Owner && ReferenceEquals(p.Alarms, e.Mgr) && p.P.UseAlarms);
-        }
+        bool AlarmStillCurrent(AlarmEntry e) { return roster.IsCurrent(e, Alarms); }
 
         /// <summary>Ends the alarms that are over (any person's) and shows those still in progress.</summary>
         void CheckVisualEnd()
@@ -3044,7 +3055,7 @@ namespace GlucoPC
             var lay = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
             lay.Controls.Add(new Label { Text = "", Font = Theme.Icon(26f), ForeColor = Theme.Danger, AutoSize = true });
             if (!string.IsNullOrEmpty(who))
-                lay.Controls.Add(new Label { Text = who, Font = Theme.Semi(13f), ForeColor = Theme.Accent, AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
+                lay.Controls.Add(whoLabel = new Label { Name = "who", Text = who, Font = Theme.Semi(13f), ForeColor = Theme.Accent, AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
             lay.Controls.Add(new Label { Text = I18n.T("Alarma: {0}", AlarmTypes.Name(type)), Font = Theme.Semi(18f), AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
             string v = Gl.Fmt(r.Mgdl, s.UseMmol) + " " + Gl.Unit(s.UseMmol) + "  " + Gl.ArrowChar(r.Rate) + "   " + Gl.FmtDelta(r.Delta, s.UseMmol);
             if (type == AlarmTypes.Obsolete) v = I18n.T("Sin datos nuevos desde las {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
@@ -3070,6 +3081,14 @@ namespace GlucoPC
         }
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+
+        Label whoLabel;
+        /// <summary>The alarm's person was renamed while it is shown (MP-02 follow-up).</summary>
+        public void SetName(string name)
+        {
+            if (IsDisposed || whoLabel == null || string.IsNullOrEmpty(name)) return;
+            whoLabel.Text = name;
+        }
 
         /// <summary>The other alarms in progress changed (MP-02).</summary>
         public void SetOthers(string text)
