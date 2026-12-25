@@ -508,6 +508,13 @@ namespace GlucoPC
             switch (s ?? "") { case "libre": return "LibreLinkUp"; case "medtrum": return "Medtrum"; case "dexcom": return "Dexcom"; case "nightscout": return "Nightscout"; default: return s ?? ""; }
         }
 
+        /// <summary>What a People save stores: the people and, in the same write, a PhoneBox key for each new person (MP-06:
+        /// their connections start right after and take their key then; a failed write gives out no key).</summary>
+        internal static Action PeopleChange(AppSettings s, List<PersonConfig> plan)
+        {
+            return () => { s.People = plan; PhoneKeys.Assign(s); };
+        }
+
         bool ApplyPeople()
         {
             if (!peopleDirty || peopleDraft == null) { peopleDirty = false; return true; }
@@ -585,7 +592,7 @@ namespace GlucoPC
                 plan.Add(c);
             }
             // MP-02 follow-up: only the people this save changes, turns off or removes are stopped; the others keep running
-            bool ok = m.CommitPeople(PeopleRoster.ChangedBy(plan, S.MultiEnabled), () => S.CommitSource(() => { S.People = plan; }));
+            bool ok = m.CommitPeople(PeopleRoster.ChangedBy(plan, S.MultiEnabled), () => S.CommitSource(PeopleChange(S, plan)));
             if (!ok)
             {
                 MessageBox.Show(m, I18n.T("No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo."),
