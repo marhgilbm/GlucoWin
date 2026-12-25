@@ -130,6 +130,3 @@ $out.Add("file.CopyNeedsPatient=" + [bool]($txt -match "CopyNeedsPatient"))
 $out.Add("file.sha256=" + $(if (Test-Path $f) { (Get-FileHash $f -Algorithm SHA256).Hash } else { "none" }))
 $out.Add("files=" + ((Get-ChildItem $Data -File | Where-Object { $_.Name -notlike "log*" } | ForEach-Object Name | Sort-Object) -join ","))
 $out | Sort-Object
-
-
-

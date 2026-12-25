@@ -66,4 +66,3 @@ foreach ($v in @(@("2.10.8", $old), @("2.10.9", $new))) {
 $report | Set-Content (Join-Path $Out "upgrade-matrix.txt")
 $report
 Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
-
