@@ -124,6 +124,58 @@ namespace GlucoPC.Tests
             mv.u.mi.dx = (int)Math.Round((p.X - vs.Left) * 65535.0 / (vs.Width - 1)); mv.u.mi.dy = (int)Math.Round((p.Y - vs.Top) * 65535.0 / (vs.Height - 1));
             mv.u.mi.dwFlags = 0x0001 | 0x8000 | 0x4000; Send(mv); SetCursorPos(p.X, p.Y);
         }
+        // ------------------------------------------------------------ low-level mouse record (diagnostics only)
+        // A WH_MOUSE_LL hook on its own thread records every button press and release Windows' input stack processes, with
+        // the point and whether it was injected. It changes nothing and blocks nothing (the callback only appends and passes
+        // the event on). It tells an undelivered click apart: lost before Windows processed it (no low-level event), or
+        // processed by Windows but not received by GlucoWin's window (a low-level event, but no MouseDown).
+        delegate IntPtr LLProc(int code, IntPtr w, IntPtr l);
+        [StructLayout(LayoutKind.Sequential)] struct MSLL { public Point pt; public uint data, flags, time; public IntPtr extra; }
+        [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr h; public uint msg; public IntPtr w, l; public uint time; public Point pt; }
+        [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetWindowsHookEx(int id, LLProc fn, IntPtr mod, uint thread);
+        [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
+        [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string n);
+        internal struct LLEvent { public double Ms; public uint Msg; public Point Pt; public bool Injected; }
+        static readonly List<LLEvent> llEvents = new List<LLEvent>();
+        static LLProc llProc; static volatile bool llStarted; internal static volatile string LLStatus = "not started";
+        internal static void StartLowLevelRecord()
+        {
+            if (llStarted) return; llStarted = true;
+            var ready = new ManualResetEvent(false);
+            var t = new Thread(() =>
+            {
+                llProc = (code, w, l) =>
+                {
+                    if (code >= 0)
+                    {
+                        uint m = (uint)w.ToInt64();
+                        if (m == 0x201 || m == 0x202) // WM_LBUTTONDOWN, WM_LBUTTONUP
+                        {
+                            var s = (MSLL)Marshal.PtrToStructure(l, typeof(MSLL));
+                            lock (llEvents) { llEvents.Add(new LLEvent { Ms = Ms(), Msg = m, Pt = s.pt, Injected = (s.flags & 1) != 0 }); if (llEvents.Count > 4000) llEvents.RemoveRange(0, 2000); }
+                        }
+                    }
+                    return CallNextHookEx(IntPtr.Zero, code, w, l);
+                };
+                IntPtr hk = SetWindowsHookEx(14, llProc, GetModuleHandle(null), 0);
+                LLStatus = hk == IntPtr.Zero ? "hook refused (error " + Marshal.GetLastWin32Error() + ")" : "recording";
+                ready.Set();
+                if (hk == IntPtr.Zero) return;
+                MSG msg; while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0) { }
+            });
+            t.IsBackground = true; t.Name = "low-level mouse record"; t.Start();
+            ready.WaitOne(3000);
+        }
+        /// <summary>The low-level button events recorded from <paramref name="from"/> to <paramref name="to"/> (ms), described.</summary>
+        internal static string LowLevelSummary() { int d, u; lock (llEvents) { d = llEvents.Count(e => e.Msg == 0x201); u = llEvents.Count(e => e.Msg == 0x202); } return LLStatus + ", " + d + " presses and " + u + " releases in the last " + (d + u) + " button events kept"; }
+        internal static string LowLevelBetween(double from, double to)
+        {
+            List<LLEvent> got; lock (llEvents) got = llEvents.Where(e => e.Ms >= from && e.Ms <= to).ToList();
+            if (got.Count == 0) return "low-level hook (" + LLStatus + ") recorded no button event";
+            return "low-level hook recorded " + string.Join(", ", got.Select(e => (e.Msg == 0x201 ? "down" : "up") + " at +" + (e.Ms - from).ToString("0") + " ms (" + e.Pt.X + "," + e.Pt.Y + (e.Injected ? ", injected" : "") + ")"));
+        }
+
         internal static Point Center(Control c) { return UI(() => { var r = c.RectangleToScreen(c.ClientRectangle); return new Point(r.X + r.Width / 2, r.Y + r.Height / 2); }); }
         internal static string Describe(IntPtr h)
         {
@@ -142,7 +194,7 @@ namespace GlucoPC.Tests
             // page in full (the page itself with no transition over it, or the transition's last frame).
             public bool SamePage;
             public bool Delivered { get { return Down >= 0 && Clicked >= 0; } }
-            public string UnderPointer, Foreground, Capture, Inputs; public Action Unhook;
+            public string UnderPointer, Foreground, Capture, Inputs; public Point Target; public Action Unhook;
             public override string ToString()
             {
                 Func<double, string> f = x => x < 0 ? "-" : (x - Sent).ToString("0");
@@ -156,6 +208,7 @@ namespace GlucoPC.Tests
         internal static Click PointerClick(Control target, string what)
         {
             var ck = new Click { What = what };
+            StartLowLevelRecord();
             Front();
             var p = Center(target);
             IntPtr th = UI(() => target.Handle);
@@ -173,6 +226,7 @@ namespace GlucoPC.Tests
             ck.Sent = Ms(); uint s1 = Send(d); int e1 = Marshal.GetLastWin32Error(); Thread.Sleep(60); uint s2 = Send(u); int e2 = Marshal.GetLastWin32Error();
             if (s1 != 1 || s2 != 1) Note("SendInput refused the " + what + " click: down " + s1 + " (error " + e1 + "), up " + s2 + " (error " + e2 + ")");
             ck.Inputs = s1 + "/" + s2;
+            ck.Target = p;
             return ck;
         }
         /// <summary>Waits (state based, with a deadline) for the click's events, the destination and idle; then unhooks.</summary>

@@ -486,17 +486,23 @@ namespace GlucoPC.Tests
             Func<string> sample = () => { var p = System.Diagnostics.Process.GetCurrentProcess(); p.Refresh(); return p.PrivateMemorySize64 / 1048576 + "\t" + GC.GetTotalMemory(true) / 1048576 + "\t" + Ui.Resources(); };
             res.Add("0\t" + sample());
             int[] seq = { 6, 0, 7, 0 };
-            int failed = 0; double worst = 0;
+            int failed = 0; double worst = 0; string firstState = null;
             for (int cyc = 1; cyc <= cycles; cyc++)
             {
                 foreach (var to in seq) { var ck = Ui.NavClick(to, "soak"); if (!ck.Delivered) failed++; worst = Math.Max(worst, ck.Done - ck.Sent); }
                 if (cyc % 5 == 0) { Ui.ChoosePerson(cyc % 3); }
                 if (cyc % 10 == 0) { Ui.ToggleSide(); Ui.ToggleSide(); }
                 if (cyc % 10 == 0) res.Add(cyc + "\t" + sample());
-                if (cyc == 1 || cyc == cycles) Ui.Checkpoint("F/cycle-" + cyc, "soak cycle " + cyc, Ui.Expect0(0, Ui.ViewId() == "" ? "main" : Ui.ViewId(), false), Ui.Observe, 0, true, false);
+                if (cyc == 1 || cyc == cycles)
+                {
+                    // The person shown rotates every 5 cycles; the last picture must differ from the first only when the state does.
+                    string st = Ui.Expect0(0, Ui.ViewId() == "" ? "main" : Ui.ViewId(), false);
+                    if (firstState == null) firstState = st;
+                    Ui.Checkpoint("F/cycle-" + cyc, "soak cycle " + cyc, st, Ui.Observe, 0, cyc == 1 || st != firstState, false);
+                }
             }
             File.WriteAllLines(Path.Combine(Ui.outDir, "soak-" + Ui.tag + ".tsv"), res);
-            Ui.Note("soak: " + cycles + " cycles, " + (cycles * 4) + " navigations, " + failed + " undelivered, slowest handled click " + worst.ToString("0") + " ms");
+            Ui.Note("soak: " + cycles + " cycles, " + (cycles * 4) + " navigations, " + failed + " undelivered, slowest handled click " + worst.ToString("0") + " ms" + "; low-level mouse record: " + Ui.LowLevelSummary());
             foreach (var r in res) Ui.Note("   " + r.Replace("\t", " | "));
             Ui.Ok(failed == 0, "F: every soak click was delivered");
             Func<string, string, int> num = (s, key) => { int i = s.IndexOf(key + " "); if (i < 0) return -1; var t = new string(s.Substring(i + key.Length + 1).TakeWhile(char.IsDigit).ToArray()); return t.Length > 0 ? int.Parse(t) : -1; };

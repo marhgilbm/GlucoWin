@@ -117,7 +117,7 @@ namespace GlucoPC.Tests
             ProfileStop(kind + " " + PageName(from) + " \u2192 " + PageName(tag));
             Timing(kind, (bool)Get(T("Anim"), "Enabled") ? "on" : "off", PageName(from), PageName(tag), ck);
             Note(kind + " " + PageName(from) + " \u2192 " + PageName(tag) + ": " + ck + "; " + Gaps(ck.Sent, Math.Max(ck.AnimDone, ck.Idle) + 100));
-            if (!ck.Delivered) Note("   the click was not delivered: under pointer " + ck.UnderPointer + ", foreground " + ck.Foreground + ", inputs accepted " + ck.Inputs + ", mouse capture " + ck.Capture + ", mouse down seen " + (ck.Down >= 0) + ", up seen " + (ck.Up >= 0));
+            if (!ck.Delivered) Note("   the click was not delivered: under pointer " + ck.UnderPointer + ", foreground " + ck.Foreground + ", inputs accepted " + ck.Inputs + ", mouse capture " + ck.Capture + ", mouse down seen " + (ck.Down >= 0) + ", up seen " + (ck.Up >= 0) + "; target point " + ck.Target.X + "," + ck.Target.Y + "; " + Ui.LowLevelBetween(ck.Sent - 5, ck.Sent + 1000));
             return ck;
         }
 
