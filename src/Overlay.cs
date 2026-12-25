@@ -736,8 +736,9 @@ namespace GlucoPC
             int mainRows = rows.Count;
             if (others.Length > 0)
             {
-                if (S.MainName != "") { var mn = Txt(S.MainName, small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn); }
-                if (AlarmOwners.Contains("")) AlarmMark(row1, S.MainName != "" ? row1[0] : null, small);
+                // MP-07 follow-up: the main line carries the same label as the Person: list (also for a blank name)
+                var mn = Txt(PeopleNames.MainShown(S, true), small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
+                if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small);
                 float pv = big * 0.72f;
                 foreach (var pr in others)
                 {

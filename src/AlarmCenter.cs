@@ -54,6 +54,8 @@ namespace GlucoPC
         /// <summary>MP-02/MP-07: a followed person's current label by ID (null = keep the name the alarm had): an alarm in
         /// progress follows renames and reorders.</summary>
         public Func<string, string> NameOf = o => null;
+        /// <summary>MP-07 follow-up: the main person's label when others are followed (null = one person).</summary>
+        public Func<string> MainLabel = () => null;
         /// <summary>The tray notification of a newly fired alarm.</summary>
         public Action<AlarmEntry> Balloon = e => { };
 
@@ -227,7 +229,7 @@ namespace GlucoPC
         string Others(AlarmEntry e)
         {
             if (e == null) return "";
-            string main = !string.IsNullOrEmpty(S.MainName) ? S.MainName : I18n.T("Persona principal");
+            string main = MainLabel() ?? (!string.IsNullOrEmpty(S.MainName) ? S.MainName : I18n.T("Persona principal"));
             var o = Pending.Where(x => x != e).Select(x => (x.Name ?? main) + " · " + AlarmTypes.Name(x.Type)
                 + (x.Type == AlarmTypes.Obsolete || x.Reading == null ? "" : " · " + Gl.Fmt(x.Reading.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol))).ToList();
             return o.Count == 0 ? "" : I18n.T("También: {0}", string.Join("; ", o));

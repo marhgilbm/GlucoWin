@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace GlucoPC.Tests
@@ -477,7 +478,7 @@ namespace GlucoPC.Tests
             int i = mf.IndexOf("void PaintSideStatus(", StringComparison.Ordinal);
             int j = mf.IndexOf("// ------------------------------------------------------------------ alarms", i, StringComparison.Ordinal);
             string body = i > 0 && j > i ? mf.Substring(i, j - i) : "";
-            Ok(body.Contains("string cap = SideCaption;") && body.Contains("TextFormatFlags.EndEllipsis"), "the expanded card shows the person's label, shortened if long");
+            Ok(body.Contains("string cap = SideCaption;") && body.Contains("SideCard.Fit(g, cap, SideLabels()"), "the expanded card shows the person's label, shortened so it still tells people apart");
             Ok(mf.Contains("string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }"), "the label shows only with several people followed");
             Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName ="), "folded or not, a tooltip and accessible name say whose value it is");
             Ok(mf.Contains("            UpdateSideTip();"), "the tooltip follows the person shown and new values");
@@ -1219,6 +1220,161 @@ namespace GlucoPC.Tests
                 Ok(Pages.FindDuplicate(s, out sig) != null, "MP05-O: two people already following the same patient are still found (warned once)");
             }
             finally { H6Reset(); H6Gone("mp5own", "mp5main"); }
+        }
+
+
+        // ------------------------------------------------------------------ follow-up handoff: MP-07 and MP-08 (labels)
+
+        /// <summary>MP-07 follow-up. Would fail if, with several people, the main person's label on any surface (PhoneBox title,
+        /// alarm "Also" line, overlay main line, tray) differed from the Person: list, including for a blank, whitespace-only
+        /// or unusable name and a name another person also has; or if one person (no one else followed) got a label at all.</summary>
+        static void Test_MP07_MainLabelAcrossSurfaces()
+        {
+            var cases = new[] { new[] { "Sam", "Sam" }, new[] { "", "Ben" }, new[] { "   ", "Ben" }, new[] { "<>|", "Ben" }, new[] { "Ana", "ana" } };
+            foreach (var c in cases)
+            {
+                var s = new AppSettings { SaveHook = () => { } }; s.EnsureDefaults();
+                s.MultiEnabled = true; s.PhoneBoxEnabled = true; s.MainName = c[0]; s.AlarmsEnabled = true; s.InactiveEnabled = false;
+                s.People = new List<PersonConfig> { new PersonConfig { Id = "mp7b", Name = c[1], Source = "demo", Enabled = true } };
+                string w = "MP07-M main '" + c[0] + "', other '" + c[1] + "': ";
+                var labels = PeopleNames.Labels(s);
+                string picker = PeopleNames.Pick(labels, ""), other = PeopleNames.Pick(labels, "mp7b");
+                Ok(PeopleNames.MainShown(s, true) == picker && !string.IsNullOrWhiteSpace(picker) && !string.Equals(PeopleNames.Fold(picker), PeopleNames.Fold(other)),
+                    w + "the shown main label is the Person: list's (" + picker + " / " + other + ")");
+                Ok(PeopleNames.MainShown(s, false) == null, w + "with no one else followed, no label (as before)");
+
+                // PhoneBox: the main title as captured from the real send
+                var sent = new List<string>();
+                try
+                {
+                    PhoneBox.SendHook = (p, j) => { lock (sent) sent.Add(j); };
+                    PhoneBox.PushReading(s, MpR(120), "glucosa", PeopleNames.MainShown(s, true), () => true);
+                    WaitFor(() => { lock (sent) return sent.Count > 0; }, 3000);
+                    lock (sent) Ok(sent.Count == 1 && sent[0].Contains(Json.Ser(picker).Trim('"')), w + "PhoneBox's main title is the same label");
+                }
+                finally { PhoneBox.SendHook = null; }
+
+                // alarm "Also" line: the real centre with the window's hook
+                string othersSeen = null;
+                var ac = new AlarmCenter(s)
+                {
+                    MainLabel = () => PeopleNames.MainShown(s, true),
+                    MakeWindow = (e, o) => { othersSeen = o; return new Form(); },
+                    MakePopup = (e, o, snd) => new Form(), Show = f => { }, PlaySound = x => { }, StopSound = () => { }, UpdateOthers = (f, t) => { othersSeen = t; },
+                };
+                foreach (var t in new[] { AlarmTypes.Low, AlarmTypes.High }) s.Alarm(t).Mode = "visual";
+                var m1 = new AlarmManager(s); var m2 = new AlarmManager(s);
+                ac.Fire("", null, AlarmTypes.Low, MpR(60), m1, false);
+                ac.Fire("mp7b", other, AlarmTypes.High, MpR(280), m2, false);
+                Ok(othersSeen != null && othersSeen.Contains(picker + " · "), w + "the alarm window's 'Also' line names the main person the same way (" + othersSeen + ")");
+            }
+            string ov = File.ReadAllText(@"src\Overlay.cs"), mf = File.ReadAllText(@"src\MainForm.cs"), pg = File.ReadAllText(@"src\Pages.cs");
+            Ok(ov.Contains("Txt(PeopleNames.MainShown(S, true), small,") && !ov.Contains("S.MainName != \"\""), "MP07-M: the overlay's main line uses the label (also for a blank name)");
+            Ok(mf.Contains("PhoneBox.PushReading(S, r, \"glucosa\", MainSendLabel,") && pg.Contains("PhoneBox.PushReading(S, cur, \"glucosa\", m.MainSendLabel,"), "MP07-M: both main PhoneBox sends use the committed label");
+            Ok(mf.Contains("\"GlucoWin: --\" : MainLabel + \" \""), "MP07-M: the tray names the main person with the label");
+            Ok(!System.Text.RegularExpressions.Regex.IsMatch(mf + pg + ov, @"S\.MultiEnabled && S\.MainName != """" \? S\.MainName"), "MP07-M: no raw main name is sent or shown with several people");
+        }
+
+        /// <summary>MP-07 follow-up. Would fail if, after renaming, two people's export file names could collide (case ignored),
+        /// or a send queued by a stopped runner still went out.</summary>
+        static void Test_MP07_RenameAndExportOwnership()
+        {
+            var s = new AppSettings { SaveHook = () => { } }; s.EnsureDefaults(); s.MultiEnabled = true; s.PhoneBoxEnabled = true;
+            s.MainName = "Sam";
+            s.People = new List<PersonConfig> { new PersonConfig { Id = "mp7x", Name = "Ben", Source = "demo" }, new PersonConfig { Id = "mp7y", Name = "Cy", Source = "demo" } };
+            foreach (var rename in new[] { "sam", "SAM", "Sam:", "ben", "  " })
+            {
+                s.People[1].Name = rename;
+                var labels = PeopleNames.Labels(s);
+                var tags = new[] { "", "mp7x", "mp7y" }.Select(id => MainForm.FileTag(PeopleNames.Pick(labels, id)).ToUpperInvariant()).ToList();
+                Ok(tags.Distinct().Count() == 3 && tags.All(t => t != ""), "MP07-R rename to '" + rename + "': three different file names, case ignored (" + string.Join(", ", tags) + ")");
+            }
+            var sent = new List<string>();
+            try
+            {
+                PhoneBox.SendHook = (p, j) => { lock (sent) sent.Add(p); };
+                bool live = true;
+                PhoneBox.PushReading(s, MpR(120), "glucosa-3", "Cy", () => live);
+                live = false; // the runner stopped before the queued send went out
+                WaitFor(() => PhoneBox.Queued == 0, 3000);
+                lock (sent) Ok(sent.Count == 0, "MP07-R: a send queued by a runner that stopped meanwhile doesn't go out");
+            }
+            finally { PhoneBox.SendHook = null; }
+        }
+
+        /// <summary>MP-08 follow-up. Would fail if, in either sidebar width at 100/125/150/200 % scaling, the card didn't show a
+        /// visible label per person that tells them apart (shared prefixes, a " (2)" number), if that label overlapped the
+        /// number or arrow, or if one person got a label.</summary>
+        static void Test_MP08_BothWidthsRenderUniqueLabels()
+        {
+            float keep = OverlayForm.Dpi;
+            try
+            {
+                var sets = new[] { new[] { "Sam", "Sam (2)", "Person 2", "Ben" }, new[] { "Alexandra", "Alexander", "Alex", "Al" }, new[] { "Christopher Robinson", "Christopher Robertson", "Main person" } };
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    OverlayForm.Dpi = dpi;
+                    using (var font = new Font("Segoe UI", 8.5f * dpi))
+                    using (var bmp = new Bitmap(400, 200))
+                    using (var g = Graphics.FromImage(bmp))
+                        foreach (var set in sets)
+                        {
+                            // folded: the card is the sidebar's 68 px less 16 px of margin; open: half of the card's top line
+                            int foldedW = Theme.S(68) - Theme.S(16);
+                            Rectangle cap, val, arr;
+                            SideCard.FoldedLayout(new RectangleF(Theme.S(8), Theme.S(4), foldedW, Theme.S(80)), true, out cap, out val, out arr);
+                            Ok(!cap.IntersectsWith(val) && !cap.IntersectsWith(arr) && !val.IntersectsWith(arr) && cap.Bottom <= Theme.S(84) && arr.Bottom <= Theme.S(84),
+                                "MP08-W " + dpi + ": folded label, number and arrow don't overlap and stay in the card");
+                            foreach (var width in new[] { cap.Width, (int)((Theme.S(240) - Theme.S(36)) * 0.5f) - Theme.S(12) })
+                            {
+                                var shown = set.Select(l => SideCard.Fit(g, l, set, font, width)).ToList();
+                                string w = "MP08-W " + dpi + "x, width " + width + ": ";
+                                Ok(shown.Select(x => x.ToUpperInvariant()).Distinct().Count() == set.Length, w + "every person's visible label differs (" + string.Join(" | ", shown) + ")");
+                                for (int i = 0; i < set.Length; i++)
+                                {
+                                    var sz = TextRenderer.MeasureText(g, shown[i], font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                                    if (set[i].EndsWith(" (2)")) Ok(shown[i].EndsWith("2") || shown[i].EndsWith("(2)"), w + "the number of '" + set[i] + "' stays visible (" + shown[i] + ")");
+                                    // a form that fits and no one else's label could also show: then what is drawn must fit
+                                    var taken = new HashSet<string>(set.Where((x, j) => j != i).SelectMany(SideCard.Forms).Select(x => x.ToUpperInvariant()));
+                                    Func<string, int> wd = x => TextRenderer.MeasureText(g, x, font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                                    bool canFit = SideCard.Forms(set[i]).Any(f => wd(f) <= width && !taken.Contains(f.ToUpperInvariant()));
+                                    Ok(!canFit || sz.Width <= width, w + "'" + set[i] + "' is drawn within the width (" + shown[i] + ", " + sz.Width + " px)");
+                                    Ok(!taken.Contains(shown[i].ToUpperInvariant()), w + "'" + shown[i] + "' can't be mistaken for another person's label");
+                                }
+                                using (var red = new Bitmap(width + 20, 40))
+                                using (var rg = Graphics.FromImage(red))
+                                {
+                                    rg.Clear(Color.White);
+                                    TextRenderer.DrawText(rg, shown[0], font, new Rectangle(0, 0, width, 40), Color.Black, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                                    bool ink = false; for (int x = 0; x < red.Width && !ink; x++) for (int y = 0; y < 40 && !ink; y++) ink = red.GetPixel(x, y).R < 128;
+                                    Ok(ink, w + "the label is really drawn");
+                                }
+                            }
+                        }
+                }
+                Rectangle c0, v0, a0;
+                SideCard.FoldedLayout(new RectangleF(8, 4, 52, 80), false, out c0, out v0, out a0);
+                Ok(c0.IsEmpty && v0.Y == (int)4 + Theme.S(10), "MP08-W: one person: the folded card is as before (no label)");
+                string mf = File.ReadAllText(@"src\MainForm.cs");
+                Ok(mf.Contains("SideCard.FoldedLayout(rc, fcap != null, out capR, out top, out bottom);") && mf.Contains("SideCard.Fit(g, cap, SideLabels(), Theme.Small, lr.Width)")
+                    && !mf.Contains("TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);"), "MP08-W: both widths of the real card draw the fitted label");
+            }
+            finally { OverlayForm.Dpi = keep; }
+        }
+
+        /// <summary>MP-08 follow-up. Would fail if the tooltip and accessible name didn't name the person, value and unit
+        /// together (both units, stale and missing readings).</summary>
+        static void Test_MP08_NavigationAndFallbackStayTogether()
+        {
+            var r = MpR(126);
+            Ok(MainForm.SideTipText("Ben", r, false) == "Ben: 126 mg/dL " + Gl.ArrowChar(r.Rate), "MP08-N: mg/dL tooltip names Ben, value and unit");
+            Ok(MainForm.SideTipText("Ben", r, true).StartsWith("Ben: " + Gl.Fmt(126, true) + " mmol/L"), "MP08-N: mmol/L tooltip");
+            Ok(MainForm.SideTipText("Ben", null, true) == "Ben: ---", "MP08-N: no reading: the name and ---");
+            var old = new Reading { Time = Gl.Now() - 3 * 3600000L, Mgdl = 75, Rate = 0 };
+            Ok(MainForm.SideTipText("Sam (2)", old, false).StartsWith("Sam (2): 75 mg/dL"), "MP08-N: a stale reading keeps the full label");
+            Ok(MainForm.SideTipText(null, r, false) == null, "MP08-N: one person: no tooltip");
+            string mf = File.ReadAllText(@"src\MainForm.cs");
+            Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName = t ?? I18n.T(\"Glucosa\");"), "MP08-N: tooltip and accessible name change together");
         }
 
     }

@@ -42,6 +42,13 @@ namespace GlucoPC
             return res;
         }
 
+        /// <summary>MP-07 follow-up: the main person's label where several people are shown (others = someone else is followed
+        /// now), the same as in the Person: list, also for a blank or unusable name; null with one person (unchanged).</summary>
+        public static string MainShown(AppSettings s, bool others)
+        {
+            return others ? Pick(Labels(s), "") : null;
+        }
+
         /// <summary>The label of one person, or "Person" for someone not in the list.</summary>
         public static string Pick(Dictionary<string, string> labels, string id)
         {

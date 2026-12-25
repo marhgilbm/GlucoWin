@@ -123,6 +123,7 @@ namespace GlucoPC
             roster.Fired = (pr, typ, rd) => OnAlarm(typ, rd, pr);
             roster.Retarget = (a, b) => Center.Retarget(a, b);
             Center.NameOf = id => { var p = people.FirstOrDefault(x => x.P.Id == id); return p == null ? null : p.Name; };
+            Center.MainLabel = () => PeopleNames.MainShown(S, people.Count > 0);
             pg = new Pages(this);
 
             Text = "GlucoWin";
@@ -249,7 +250,8 @@ namespace GlucoPC
             e.NewValue += r =>
             {
                 if (!ReferenceEquals(e, Engine) || !e.IsLive(r)) return;
-                PhoneBox.PushReading(S, r, "glucosa", S.MultiEnabled && S.MainName != "" ? S.MainName : null, () => ReferenceEquals(e, Engine) && e.IsLive(r));
+                // MP-07 follow-up: the label committed on the window's thread (the same as in the Person: list)
+                PhoneBox.PushReading(S, r, "glucosa", MainSendLabel, () => ReferenceEquals(e, Engine) && e.IsLive(r));
             };
             e.NewValue += r => SafeInvoke(() => { if (!ReferenceEquals(e, Engine) || !e.IsLive(r)) return; Alarms.Check(r); CheckVisualEnd(); UpdateAll(); });
         }
@@ -1264,6 +1266,13 @@ namespace GlucoPC
         /// <summary>MP-08: whose value the sidebar card shows, only when other people are followed (null otherwise).</summary>
         string SideCaption { get { return DashPeople().Count > 0 ? ViewName : null; } }
 
+        /// <summary>The labels of everyone the Person: list offers (the main person first).</summary>
+        List<string> SideLabels()
+        {
+            var labels = PeopleNames.Labels(S);
+            return new[] { "" }.Concat(DashPeople().Select(p => p.Id)).Select(id => PeopleNames.Pick(labels, id)).ToList();
+        }
+
         /// <summary>MP-08: the sidebar card's tooltip and accessible name: "Anna: 7.2 mmol/L ↗"; null with one person.</summary>
         internal static string SideTipText(string label, Reading r, bool mmol)
         {
@@ -1331,7 +1340,7 @@ namespace GlucoPC
             if (people.Count > 0)
             {
                 // short form for everyone: the tooltip only holds 63 characters
-                var sb = new System.Text.StringBuilder(r == null ? "GlucoWin: --" : (S.MainName != "" ? S.MainName : "GlucoWin") + " " + mark(r) + Gl.Fmt(r.Mgdl, S.UseMmol) + Gl.ArrowChar(r.Rate));
+                var sb = new System.Text.StringBuilder(r == null ? "GlucoWin: --" : MainLabel + " " + mark(r) + Gl.Fmt(r.Mgdl, S.UseMmol) + Gl.ArrowChar(r.Rate));
                 foreach (var pr in people)
                 {
                     var c = pr.Engine.Store.Current;
@@ -1401,14 +1410,19 @@ namespace GlucoPC
         internal string ViewName { get { var pr = ViewRunner; return pr != null ? pr.Name : (people.Count > 0 ? MainLabel : S.MainName ?? ""); } }
 
         /// <summary>MP-07: the main person's label (their name, told apart from the others, or "Main person").</summary>
-        string MainLabel { get { return PeopleNames.Pick(PeopleNames.Labels(S), ""); } }
+        internal string MainLabel { get { return PeopleNames.Pick(PeopleNames.Labels(S), ""); } }
 
         /// <summary>MP-07: the running people's labels follow a change of names (the main person's is edited without rebuilding).</summary>
         void RelabelPeople()
         {
             var labels = PeopleNames.Labels(S);
             foreach (var pr in people) pr.Label = PeopleNames.Pick(labels, pr.P.Id);
+            MainSendLabel = PeopleNames.MainShown(S, people.Count > 0);
         }
+
+        /// <summary>MP-07 follow-up: the main person's label for PhoneBox, set on the window's thread whenever names or the people
+        /// change, read by sends on other threads (null = one person: no name, as before).</summary>
+        internal volatile string MainSendLabel;
 
         /// <summary>The person's name for export file names, only when other people are followed.</summary>
         string ViewFileTag { get { return people.Count > 0 ? FileTag(ViewName) : ""; } }
@@ -2883,10 +2897,15 @@ namespace GlucoPC
                 }
                 bool stale = r == null || now - r.Time >= S.ObsoleteMin * 60000L;
                 Color c = stale ? Draw.C(S.ColorObsolete) : Draw.ValueColor(S, r.Mgdl);
+                // MP-08 follow-up: with several people, a short label that tells them apart above the value
+                string fcap = SideCaption;
+                Rectangle capR, top, bottom;
+                SideCard.FoldedLayout(rc, fcap != null, out capR, out top, out bottom);
+                if (fcap != null)
+                    TextRenderer.DrawText(g, SideCard.Fit(g, fcap, SideLabels(), Theme.Small, capR.Width), Theme.Small, capR, Theme.Dim,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                 using (var f = Theme.Semi(12f))
                 {
-                    var top = new Rectangle((int)rc.X, (int)rc.Y + Theme.S(10), (int)rc.Width, Theme.S(30));
-                    var bottom = new Rectangle((int)rc.X, (int)rc.Y + Theme.S(42), (int)rc.Width, Theme.S(28));
                     var fl = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
                     TextRenderer.DrawText(g, r == null ? "---" : Gl.Fmt(r.Mgdl, S.UseMmol), f, top, c, fl);
                     if (r != null) TextRenderer.DrawText(g, Gl.ArrowChar(r.Rate), f, bottom, c, fl);
@@ -2909,7 +2928,9 @@ namespace GlucoPC
             {
                 float cw = sideStatus.Width - Theme.S(36);
                 var lr = new Rectangle((int)(x + cw * 0.5f), Theme.S(10), (int)(cw * 0.5f) - Theme.S(12), Theme.S(18));
-                TextRenderer.DrawText(g, cap, Theme.Small, lr, Theme.Dim, TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                // MP-08 follow-up: a long name is shortened so that it still tells people apart (never cut off at the end)
+                TextRenderer.DrawText(g, SideCard.Fit(g, cap, SideLabels(), Theme.Small, lr.Width), Theme.Small, lr, Theme.Dim,
+                    TextFormatFlags.Right | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
             }
             string sub = r == null ? (ViewEngine.LastError != "" ? I18n.T("Sin conexión") : I18n.T("Esperando datos")) : Gl.FmtDelta(r.Delta, S.UseMmol) + "  ·  " + I18n.T("hace {0}", Gl.Ago(r.Time, now));
             Txt(g, sub, Theme.Small, ViewEngine.LastError != "" ? Theme.Danger : Theme.Dim, x + Theme.S(16), Theme.S(56));

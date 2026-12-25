@@ -1268,7 +1268,7 @@ namespace GlucoPC
                     // GW-22: sent only if, when it goes out, this is still the main engine's current value and PhoneBox is still on
                     var e = m.Engine;
                     var cur = e.Store.Current;
-                    if (v && cur != null) PhoneBox.PushReading(S, cur, "glucosa", S.MultiEnabled && S.MainName != "" ? S.MainName : null, () => ReferenceEquals(e, m.Engine) && e.IsLive(cur));
+                    if (v && cur != null) PhoneBox.PushReading(S, cur, "glucosa", m.MainSendLabel, () => ReferenceEquals(e, m.Engine) && e.IsLive(cur));
                 }));
 
             var t = p.Section(I18n.T("Barra de notificaciones"));
