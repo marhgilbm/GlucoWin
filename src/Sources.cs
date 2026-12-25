@@ -373,7 +373,7 @@ namespace GlucoPC
                         patients = p; patientsTime = Gl.Now();
                         if (p.Count == 0) return null;
                     }
-                    string pid = ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, patients, b => { s.LibreBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient));
+                    string pid = ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, patients, b => { s.LibreBoundEnc = b; s.Save(); }, s.CopyWaits);
                     if (BoundNow) return null; // the binding is saved before any reading is taken in (GW-20)
                     if (pid == null) { LastError = NoPatient(s.LibrePatientId, s.LibreBoundEnc); return null; }
                     if (!PatientIdOk(pid)) { LastError = I18n.T("LibreLinkUp: respuesta sin datos."); return null; }
@@ -721,6 +721,16 @@ namespace GlucoPC
 
         /// <summary>For the unit check: the value Medtrum sends now for the chosen patient, as sent (NaN when there is none, with
         /// the reason in LastError). Signs in with the given settings; stores nothing, binds no patient, takes in no reading.</summary>
+        /// <summary>The patient whose current value the unit check reads (null: none): the chosen one, and never another in
+        /// place of one that disappeared (GW-20); with none chosen, the account's only patient, except for a copied account
+        /// still waiting for its choice (four-fixes 3). The check reads a value only: nothing is taken in until the save.</summary>
+        internal static string CheckPatient(string chosen, AppSettings s, Dictionary<string, string> p)
+        {
+            if (!string.IsNullOrEmpty(chosen)) return p.ContainsKey(chosen) ? chosen : null;
+            if (s.CopyWaits) return null;
+            return p.Count == 1 ? p.Keys.First() : null;
+        }
+
         public double CurrentRawValue(AppSettings s)
         {
             lock (lck)
@@ -734,7 +744,7 @@ namespace GlucoPC
                 if (jar == null && !Login(s)) return double.NaN;
                 var p = LoadPatients(s);
                 if (p == null || p.Count == 0) return double.NaN;
-                string pid = !string.IsNullOrEmpty(s.MedPatientId) && p.ContainsKey(s.MedPatientId) ? s.MedPatientId : p.Count == 1 ? p.Keys.First() : null;
+                string pid = CheckPatient(s.MedPatientId, s, p);
                 if (pid == null) { LastError = I18n.T("Elige primero el paciente."); return double.NaN; }
                 var o = Check(Http.Request("GET", Base(s) + "/mobile/ajax/monitor?flag=monitor_list", Hdr(), null, jar, false));
                 if (o == null) return double.NaN;
@@ -780,7 +790,7 @@ namespace GlucoPC
                         patients = p;
                         if (p.Count == 0) return null;
                     }
-                    string pid = ResolvePatient(s.MedPatientId, s.MedBoundEnc, patients, b => { s.MedBoundEnc = b; s.Save(); }, !string.IsNullOrEmpty(s.CopyNeedsPatient));
+                    string pid = ResolvePatient(s.MedPatientId, s.MedBoundEnc, patients, b => { s.MedBoundEnc = b; s.Save(); }, s.CopyWaits);
                     if (BoundNow) return null; // the binding is saved before any reading is taken in (GW-20)
                     if (pid == null) { LastError = NoPatient(s.MedPatientId, s.MedBoundEnc); return null; }
 

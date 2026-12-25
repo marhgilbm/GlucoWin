@@ -580,8 +580,8 @@ namespace GlucoPC
                     c.LibreBoundEnc = change == SourceChange.Identity ? "" : old.LibreBoundEnc;
                     c.MedBoundEnc = change == SourceChange.Identity ? "" : old.MedBoundEnc;
                 }
-                // MP-05 follow-up: a copy whose account or server was replaced by another setup no longer waits for a choice
-                if (!string.IsNullOrEmpty(c.CopyNeedsPatient) && !SourceIdentity.NeedsPatient(c)) c.CopyNeedsPatient = "";
+                // MP-05 follow-up: the copy's requirement ends only in what is saved (a choice made, or the setup replaced)
+                SourceIdentity.FinalizeChoice(c);
                 plan.Add(c);
             }
             // MP-02 follow-up: only the people this save changes, turns off or removes are stopped; the others keep running

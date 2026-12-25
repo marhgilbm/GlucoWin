@@ -75,6 +75,7 @@ namespace GlucoPC
         {
             var s = Json.De<AppSettings>(text);
             if (s == null) throw new InvalidDataException(I18n.T("archivo vacío"));
+            AppSettings.MigrateCopyMarkers(text, s); // four-fixes 1: an earlier build's plain-text copy marker becomes the wait
             var bad = Safe.SettingsProblems(s);
             if (bad.Count > 0) throw new InvalidDataException(I18n.T("valores no válidos: ") + string.Join(", ", bad));
             var plan = new Plan { Settings = s };

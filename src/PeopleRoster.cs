@@ -31,15 +31,18 @@ namespace GlucoPC
             return pr != null && p != null && p.Enabled && !string.IsNullOrEmpty(p.Source) && string.Equals(pr.P.Id, p.Id, StringComparison.OrdinalIgnoreCase)
                 && SourceIdentity.Compare(pr.P, p) == SourceChange.None
                 // MP-05 follow-up: a copied account's wait for a patient choice is part of what the connection does
-                && (pr.P.CopyNeedsPatient ?? "") == (p.CopyNeedsPatient ?? "");
+                && pr.P.CopyWaits == p.CopyWaits;
         }
 
         /// <summary>A new runner for p continues the alarms of the earlier runner of a: the same person following the same,
-        /// known patient. A switched account, server, patient or Nightscout secret never does.</summary>
+        /// known patient. A switched account, server, patient or Nightscout secret never does, and neither does a connection
+        /// that waits for its patient to be chosen, or one that did (four-fixes 2): until then it follows no one, so an alarm,
+        /// its repeat times and conditions end there and never come back with the patient chosen later.</summary>
         internal static bool Continues(PersonConfig a, PersonConfig p)
         {
             return a != null && p != null && string.Equals(a.Id, p.Id, StringComparison.OrdinalIgnoreCase)
-                && SourceIdentity.Key(a) != "" && SourceIdentity.Compare(a, p) != SourceChange.Identity;
+                && SourceIdentity.Key(a) != "" && SourceIdentity.Compare(a, p) != SourceChange.Identity
+                && !a.CopyWaits && !p.CopyWaits;
         }
 
         /// <summary>Which runners a save of plan stops before it is written (GW-15): those whose person goes, is turned off or

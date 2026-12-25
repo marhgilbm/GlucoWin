@@ -80,13 +80,20 @@ namespace GlucoPC
             DexUserEnc = ""; DexPassEnc = ""; DexServer = "eu";
             MedUserEnc = ""; MedPassEnc = ""; MedTld = "eu"; MedPatientId = ""; MedBoundEnc = ""; MedUnit = "";
             NsUrl = ""; NsSecretEnc = ""; NsTokenEnc = ""; NsIobCob = true; NsTrustAll = false;
-            CopyNeedsPatient = "";
         }
 
         /// <summary>MP-05 follow-up: this connection's account was copied from the main person: until a patient is chosen
-        /// explicitly for this very account and server (the value: SourceIdentity.Account), it fetches, binds, stores and
-        /// alarms nothing. Kept through saves, drafts and restarts; "" = no such requirement.</summary>
-        public string CopyNeedsPatient { get; set; }
+        /// explicitly for this very account and server and saved, it fetches, binds, stores and alarms nothing. Kept through
+        /// saves, drafts and restarts. Only a yes/no is stored (four-fixes 1): the account it was copied for is the account
+        /// the saved connection has, and in a draft it is kept in memory (CopiedAccount), never written anywhere.</summary>
+        public bool CopyWaits { get; set; }
+
+        /// <summary>In memory only (a field: never serialized): the account and server (SourceIdentity.Account) a draft's copy
+        /// was made for; null = the account the connection has.</summary>
+        internal string CopiedAccount;
+        /// <summary>In memory only: the account and server the current explicit patient was chosen for (null: none chosen in
+        /// this draft). A choice counts for a copy only when it was made for the account the copy is for.</summary>
+        internal string ChoiceFor;
 
         public static string NewId() { return Guid.NewGuid().ToString("N").Substring(0, 10); }
 
@@ -208,9 +215,9 @@ namespace GlucoPC
         /// <summary>The unit Medtrum sends this connection's values in, as the user confirmed against their Medtrum app:
         /// "mmol", "mgdl", "" (set up before the check: read as mmol/L) or "pending" (not confirmed: no readings). Medtrum documents none (GW-CALC-06).</summary>
         public string MedUnit { get; set; }
-        /// <summary>MP-05 follow-up: a person's copied account still needs a patient chosen (PersonConfig.CopyNeedsPatient).
-        /// Always "" for the main person.</summary>
-        public string CopyNeedsPatient { get; set; }
+        /// <summary>MP-05 follow-up: a person's copied account still needs a patient chosen (PersonConfig.CopyWaits). Always
+        /// false for the main person.</summary>
+        public bool CopyWaits { get; set; }
         /// <summary>The one-time question for Medtrum connections set up before the unit check (GW-CALC-06) has been asked.</summary>
         public bool MedLegacyAsked { get; set; }
         public string NsUrl { get; set; }
@@ -520,7 +527,16 @@ namespace GlucoPC
                     var s = FromText(text, out save);
                     if (s != null)
                     {
-                        if (save) s.Save();
+                        if (save)
+                        {
+                            bool written = s.TrySave();
+                            // four-fixes 1: reported as cleaned only once the file without the old marker is really written
+                            if (s.copyMarkersMigrated)
+                            {
+                                if (written) Log.I("Marca de copia migrada: settings.json ya no guarda la cuenta copiada");
+                                else Log.E("Marca de copia: no se pudo reescribir settings.json; queda como estaba y la persona sigue esperando a que se elija su paciente");
+                            }
+                        }
                         return s;
                     }
                 }
@@ -547,9 +563,44 @@ namespace GlucoPC
             foreach (var p in s.People)
                 if (p != null && !p.Enabled && (p.Source ?? "") == "medtrum" && string.IsNullOrEmpty(p.MedUnit)) { p.MedUnit = MedtrumSource.Pending; med = true; }
             if (med) Log.I("Medtrum: conexiones desactivadas sin comprobar, sin confirmar");
-            save = migrated || keys || med;
+            bool copy = MigrateCopyMarkers(text, s);
+            s.copyMarkersMigrated = copy;
+            save = migrated || keys || med || copy;
             return s;
         }
+
+        /// <summary>Set by FromText when an earlier build's copy markers were found (Load reports the result of the rewrite).</summary>
+        internal bool copyMarkersMigrated;
+
+        /// <summary>Four-fixes 1: an earlier build stored a copied account's wait as "CopyNeedsPatient", holding the account
+        /// (with its email) in plain text. Any such marker that is not empty becomes the yes/no wait (one that can't be read
+        /// safely, too: the connection stays blocked until a patient is chosen); the old field is no longer read or written,
+        /// so the next write leaves it out. The main person never waits. true = the file should be written again.</summary>
+        internal static bool MigrateCopyMarkers(string text, AppSettings s)
+        {
+            bool any = false;
+            try
+            {
+                var raw = Json.Parse(text) as Dictionary<string, object>;
+                if (raw == null) return false;
+                object v;
+                if (raw.TryGetValue("CopyNeedsPatient", out v) && Marked(v)) any = true;
+                if (s.CopyWaits) { s.CopyWaits = false; any = true; }
+                var arr = Json.Arr(raw, "People");
+                if (arr != null && s.People != null)
+                    for (int i = 0; i < arr.Length && i < s.People.Count; i++)
+                    {
+                        var p = arr[i] as Dictionary<string, object>;
+                        if (p == null || s.People[i] == null || !p.TryGetValue("CopyNeedsPatient", out v) || !Marked(v)) continue;
+                        s.People[i].CopyWaits = true;
+                        any = true;
+                    }
+            }
+            catch (Exception ex) { Log.E("Migrate copy markers: " + ex.GetType().Name); }
+            return any;
+        }
+
+        static bool Marked(object v) { return v != null && !(v is string && ((string)v).Trim() == ""); }
 
         /// <summary>Fields that older versions saved as plain text; now stored encrypted in "...Enc".</summary>
         static readonly string[] PlainFields = { "LibreUser", "DexUser", "MedUser", "NsToken" };
@@ -728,11 +779,14 @@ namespace GlucoPC
         }
 
         readonly object saveLock = new object();
-        public void Save()
+        public void Save() { TrySave(); }
+
+        /// <summary>Save, telling whether settings.json was really written (false: it is as it was).</summary>
+        internal bool TrySave()
         {
             var hook = SaveHook;
-            if (hook != null) { hook(); return; }
-            if (Frozen) return; // settings are being replaced by an import (GW-16)
+            if (hook != null) { hook(); return true; }
+            if (Frozen) return false; // settings are being replaced by an import (GW-16)
             try
             {
                 lock (saveLock)
@@ -740,8 +794,9 @@ namespace GlucoPC
                     // all at once, never through a link: a crash leaves the old settings or the new ones (R-07)
                     Paths.WriteAtomic(FilePath, new System.Text.UTF8Encoding(false).GetBytes(Json.Ser(this)));
                 }
+                return true;
             }
-            catch (Exception ex) { Log.E("Save settings: " + ex.Message); }
+            catch (Exception ex) { Log.E("Save settings: " + ex.Message); return false; }
         }
     }
 }

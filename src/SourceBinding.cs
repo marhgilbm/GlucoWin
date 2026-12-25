@@ -75,9 +75,12 @@ namespace GlucoPC
         public static string Account(PersonConfig c)
         {
             if (c == null) return "";
-            var x = Clone(c);
-            x.LibrePatientId = ""; x.MedPatientId = "";
-            return Key(x);
+            switch (c.Source ?? "")
+            {
+                case "libre": return "libre|" + N(c.LibreTld).ToLowerInvariant() + "|" + U(c.LibreUserEnc) + "|";
+                case "medtrum": return "medtrum|" + N(c.MedTld).ToLowerInvariant() + "|" + U(c.MedUserEnc) + "|";
+                default: return Key(c);
+            }
         }
 
         /// <summary>MP-05 follow-up: "Use the main person's account": the main person's sign-in and server, no patient, the
@@ -87,22 +90,41 @@ namespace GlucoPC
             pc.CopyFrom(s);
             pc.LibrePatientId = ""; pc.MedPatientId = "";
             if (s.Source == "medtrum") pc.MedUnit = MedtrumSource.Pending;
-            pc.CopyNeedsPatient = Account(pc);
+            pc.CopyWaits = true;
+            pc.CopiedAccount = Account(pc);
+            pc.ChoiceFor = null;
         }
 
-        /// <summary>MP-05 follow-up: the user chose a patient in a person's patient list. Only an explicit patient ("" = automatic
-        /// is not one) for the account and server the copy was made for meets the copy's requirement.</summary>
+        /// <summary>The account and server a copy was made for: the draft's own record, else (saved settings) the account the
+        /// connection has.</summary>
+        static string CopiedOf(PersonConfig pc) { return pc.CopiedAccount ?? Account(pc); }
+
+        /// <summary>MP-05 follow-up: the user chose a patient in a person's patient list ("" = automatic, which is no choice).
+        /// It is a draft change: only a saved choice (FinalizeChoice, on a successful commit) ends a copy's wait, so going
+        /// back to Automatic, cancelling or a failed save leaves the requirement in place (four-fixes 3).</summary>
         public static void ChoosePatient(PersonConfig pc, bool medtrum, string pid)
         {
             if (medtrum) pc.MedPatientId = pid ?? ""; else pc.LibrePatientId = pid ?? "";
-            if (!string.IsNullOrEmpty(pid) && !string.IsNullOrEmpty(pc.CopyNeedsPatient) && Account(pc) == pc.CopyNeedsPatient) pc.CopyNeedsPatient = "";
+            pc.ChoiceFor = string.IsNullOrEmpty(pid) ? null : Account(pc);
         }
 
-        /// <summary>MP-05 follow-up: the connection still waits for its patient to be chosen (a copy whose account wasn't
-        /// replaced by another setup).</summary>
+        /// <summary>MP-05 follow-up: in the settings about to be saved, a copy that no longer waits (its patient chosen for its
+        /// account, or its account or server replaced by another setup) loses the requirement. Only ever called on the copy
+        /// of the draft that is being committed: if the commit fails, the draft still waits.</summary>
+        public static void FinalizeChoice(PersonConfig c)
+        {
+            if (c.CopyWaits && !NeedsPatient(c)) { c.CopyWaits = false; c.CopiedAccount = null; c.ChoiceFor = null; }
+        }
+
+        /// <summary>MP-05 follow-up: the connection still waits for its patient to be chosen: a copy whose account and server
+        /// are still the ones it was made for, without an explicit patient chosen for that very account.</summary>
         public static bool NeedsPatient(PersonConfig pc)
         {
-            return pc != null && !string.IsNullOrEmpty(pc.CopyNeedsPatient) && Account(pc) == pc.CopyNeedsPatient;
+            if (pc == null || !pc.CopyWaits) return false;
+            string acct = Account(pc);
+            if (acct != CopiedOf(pc)) return false; // replaced by another setup
+            string pid = ((pc.Source ?? "") == "medtrum" ? pc.MedPatientId : pc.LibrePatientId) ?? "";
+            return pid.Trim() == "" || pc.ChoiceFor != acct;
         }
 
         /// <summary>The connection names an account or server (not blank after an import that left out sign-in details).</summary>
@@ -201,7 +223,14 @@ namespace GlucoPC
         }
 
         /// <summary>A deep copy (drafts are edited on copies, never on the committed settings).</summary>
-        public static PersonConfig Clone(PersonConfig p) { return p == null ? null : Json.De<PersonConfig>(Json.Ser(p)); }
+        public static PersonConfig Clone(PersonConfig p)
+        {
+            if (p == null) return null;
+            var x = Json.De<PersonConfig>(Json.Ser(p));
+            // what a copy waits for is kept in memory with the draft (four-fixes 1), never in the text
+            if (p.CopyWaits) { x.CopiedAccount = CopiedOf(p); x.ChoiceFor = p.ChoiceFor; }
+            return x;
+        }
     }
 
     static class HistoryIds

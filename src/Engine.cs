@@ -229,7 +229,7 @@ namespace GlucoPC
             }
             // MP-05 follow-up: a copied account waits for its patient to be chosen explicitly: nothing is fetched, bound,
             // stored, shown or alarmed until then
-            if (!string.IsNullOrEmpty(snap.CopyNeedsPatient))
+            if (snap.CopyWaits)
             {
                 LastError = I18n.T("Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.");
                 FireUpdated();
