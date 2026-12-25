@@ -270,7 +270,9 @@ namespace GlucoPC.Tests
         static void Test_MP02_NewTextsTranslated()
         {
             var keys = File.ReadAllLines(@"lang\keys.txt");
-            foreach (var es in new[] { "También: {0}", "Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación." })
+            foreach (var es in new[] { "También: {0}", "Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.",
+                "{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \\\"Buscar\\\" y elige el paciente de {0}: cada persona necesita el suyo.",
+                "{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}." })
             {
                 var k = keys.FirstOrDefault(l => l.EndsWith("|" + es));
                 Ok(k != null, "key exists: " + es.Substring(0, 12));
@@ -279,6 +281,73 @@ namespace GlucoPC.Tests
                 foreach (var f in Directory.GetFiles("lang", "*.txt").Where(f => !f.EndsWith("keys.txt")))
                     Ok(File.ReadAllLines(f).Any(l => l.StartsWith(id) && l.Length > id.Length), Path.GetFileName(f) + " translates " + es.Substring(0, 12));
             }
+        }
+
+
+        static PersonConfig MpConn(string src, string user, string patient = "", string bound = "", string tld = null)
+        {
+            var c = new PersonConfig { Id = Guid.NewGuid().ToString("N"), Enabled = true, Source = src };
+            switch (src)
+            {
+                case "libre": c.LibreUserEnc = Crypto.Protect(user); c.LibrePatientId = patient; c.LibreBoundEnc = bound == "" ? "" : Crypto.Protect(bound); if (tld != null) c.LibreTld = tld; break;
+                case "medtrum": c.MedUserEnc = Crypto.Protect(user); c.MedPatientId = patient; c.MedBoundEnc = bound == "" ? "" : Crypto.Protect(bound); if (tld != null) c.MedTld = tld; break;
+                case "dexcom": c.DexUserEnc = Crypto.Protect(user); break;
+                case "nightscout": c.NsUrl = user; c.NsSecretEnc = Crypto.Protect(patient); break;
+            }
+            return c;
+        }
+
+        /// <summary>MP-04: a Medtrum unit counts as confirmed only when the user chose or checked it for this very identity
+        /// (service, server, account and patient); a copied unit or a later patient change is asked again, and a connection
+        /// saved while turned off stays "not confirmed" until it is checked.</summary>
+        static void Test_MP04_MedtrumConfirmationBelongsToTheIdentity()
+        {
+            var p = MpConn("medtrum", "fam@example.test", "p1");
+            string k = SourceIdentity.Key(p);
+            Ok(MedtrumSource.NeedsConfirm(true, null, k, "mgdl"), "a unit copied from the main account (never chosen for this patient) is checked");
+            Ok(!MedtrumSource.NeedsConfirm(true, k, k, "mgdl"), "a unit chosen by hand for this patient counts as confirmed");
+            p.MedPatientId = "p2";
+            Ok(MedtrumSource.NeedsConfirm(true, k, SourceIdentity.Key(p), "mgdl"), "choosing another patient after choosing the unit asks again");
+            Ok(MedtrumSource.NeedsConfirm(false, null, k, MedtrumSource.Pending), "a connection not confirmed (e.g. saved while off) is checked when saved again");
+            Ok(!MedtrumSource.NeedsConfirm(false, null, k, ""), "an older connection never checked keeps working (asked once at start)");
+            Ok(!MedtrumSource.NeedsConfirm(false, null, k, "mmol"), "a confirmed connection whose password changed asks nothing");
+            Ok(MedtrumSource.NeedsConfirm(true, k, k, ""), "choosing 'not checked' for a new connection doesn't skip the check");
+
+            string pg = File.ReadAllText(@"src\Pages.cs").Replace("\r\n", "\n");
+            Ok(pg.Contains("pc.CopyFrom(S); pc.LibrePatientId = \"\"; pc.MedPatientId = \"\"; if (S.Source == \"medtrum\") pc.MedUnit = MedtrumSource.Pending;"),
+                "copying a Medtrum account copies it as not confirmed");
+            Ok(!pg.Contains("if (!d.Enabled || (d.Source ?? \"\") != \"medtrum\""), "a turned-off Medtrum connection is not skipped by the check");
+            Ok(pg.Contains("if (!d.Enabled) { d.MedUnit = MedtrumSource.Pending; continue; }"), "a turned-off new connection is saved as not confirmed");
+            Ok(pg.Contains("SourceIdentity.Key(dd) != key") && pg.Contains("SourceIdentity.Key(draft) != key"), "a check result for an identity edited meanwhile is discarded");
+            Ok(pg.Contains("medChosenFor[pc] = SourceIdentity.Key(pc)") && pg.Contains("medChosenFor[D] = SourceIdentity.Key(D)"), "a hand-chosen unit is recorded with its identity on both pages");
+        }
+
+        /// <summary>MP-05: two connections that would show the same person's readings are found: the same service, server and
+        /// account and the same patient (chosen or bound), or a patient not chosen yet on an account someone else uses.</summary>
+        static void Test_MP05_DuplicatePatientIsFound()
+        {
+            Ok(SourceIdentity.SamePerson(MpConn("libre", "fam@example.test"), MpConn("libre", "FAM@example.test ")), "the same account with no patient chosen on either is the same person");
+            Ok(SourceIdentity.SamePerson(MpConn("libre", "fam@example.test", "", "kid1"), MpConn("libre", "fam@example.test")), "no patient chosen on an account whose patient another uses is a duplicate");
+            Ok(SourceIdentity.SamePerson(MpConn("libre", "fam@example.test", "kid1"), MpConn("libre", "fam@example.test", "", "kid1")), "a chosen patient equal to another's bound patient is a duplicate");
+            Ok(!SourceIdentity.SamePerson(MpConn("libre", "fam@example.test", "kid1"), MpConn("libre", "fam@example.test", "kid2")), "two different patients on one account are allowed");
+            Ok(!SourceIdentity.SamePerson(MpConn("libre", "fam@example.test", "", "kid1"), MpConn("libre", "fam@example.test", "kid2")), "a bound patient and another chosen patient are allowed");
+            Ok(!SourceIdentity.SamePerson(MpConn("libre", "fam@example.test"), MpConn("libre", "other@example.test")), "different accounts are allowed");
+            Ok(!SourceIdentity.SamePerson(MpConn("libre", "fam@example.test", "", "", "io"), MpConn("libre", "fam@example.test", "", "", "eu")), "different servers are allowed");
+            Ok(SourceIdentity.SamePerson(MpConn("medtrum", "m@example.test", "p1"), MpConn("medtrum", "m@example.test", "p1")), "Medtrum: the same patient is a duplicate");
+            Ok(!SourceIdentity.SamePerson(MpConn("medtrum", "m@example.test", "p1"), MpConn("libre", "m@example.test", "p1")), "different services are allowed");
+            Ok(SourceIdentity.SamePerson(MpConn("dexcom", "d@example.test"), MpConn("dexcom", "d@example.test")), "Dexcom: the same account is a duplicate");
+            Ok(SourceIdentity.SamePerson(MpConn("nightscout", "https://ns.example.test/", "s1"), MpConn("nightscout", "https://ns.example.test", "s1")), "Nightscout: the same site and secret is a duplicate");
+            Ok(!SourceIdentity.SamePerson(MpConn("nightscout", "https://ns.example.test", "s1"), MpConn("nightscout", "https://ns.example.test", "s2")), "Nightscout: another secret may be another person");
+            Ok(!SourceIdentity.SamePerson(new PersonConfig { Source = "demo" }, new PersonConfig { Source = "demo" }), "demo connections (test values) are never duplicates");
+            Ok(!SourceIdentity.SamePerson(MpConn("libre", ""), MpConn("libre", "")), "connections without an account are not compared");
+
+            string pg = File.ReadAllText(@"src\Pages.cs");
+            int i = pg.IndexOf("bool ApplyPeople()", StringComparison.Ordinal), j = pg.IndexOf("public bool ApplySource()", StringComparison.Ordinal);
+            Ok(i > 0 && pg.IndexOf("DuplicateOf(", i, StringComparison.Ordinal) > i && pg.IndexOf("DuplicateOf(", j, StringComparison.Ordinal) > j,
+                "saving People and the Data source page both check for a duplicate");
+            Ok(pg.Contains("static string DuplicateOf("), "one rule for both pages");
+            string src = File.ReadAllText(@"src\Sources.cs");
+            Ok(src.Contains("if (bound != \"\") return patients != null && patients.ContainsKey(bound) ? bound : null;"), "a bound patient is still never replaced by another");
         }
 
     }

@@ -848,3 +848,5 @@
 873|Your {0} account was copied to {1}. Click \"Search\", choose the patient, then \"Save and connect\".
 874|Also: {0}
 875|This window appears because the overlay doesn't show this person and this alarm is only shown as an animation.
+876|{0} and {1} follow the same patient (or none chosen) with the same {2} account. Click \"Search\" and choose {0}'s patient: each person needs their own.
+877|{0} and {1} use the same {2} connection, so they would show the same readings. Change or remove {0}'s connection.

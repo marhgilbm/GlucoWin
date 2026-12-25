@@ -85,6 +85,43 @@ namespace GlucoPC
             }
         }
 
+        /// <summary>MP-05: the patient a LibreLinkUp or Medtrum connection fetches: the chosen one, else the one bound earlier.
+        /// "" = none yet (the account's only patient would be bound automatically).</summary>
+        public static string PatientOf(PersonConfig c)
+        {
+            switch (c.Source ?? "")
+            {
+                case "libre": return N(c.LibrePatientId) != "" ? N(c.LibrePatientId) : P(c.LibreBoundEnc).Trim();
+                case "medtrum": return N(c.MedPatientId) != "" ? N(c.MedPatientId) : P(c.MedBoundEnc).Trim();
+                default: return "";
+            }
+        }
+
+        /// <summary>MP-05: a and b would show the same person's readings: the same service, server and account and, for an
+        /// account that can follow several patients, the same patient, or no patient chosen yet on one of them (the account's
+        /// only patient would be bound automatically). Nightscout: the same site with the same secret and token. Demo
+        /// connections (test values) and connections without an account are never duplicates.</summary>
+        public static bool SamePerson(PersonConfig a, PersonConfig b)
+        {
+            if (a == null || b == null) return false;
+            string s = a.Source ?? "";
+            if (s == "" || s == "demo" || s != (b.Source ?? "") || !Resolved(a) || !Resolved(b)) return false;
+            switch (s)
+            {
+                case "libre":
+                    if (N(a.LibreTld).ToLowerInvariant() != N(b.LibreTld).ToLowerInvariant() || U(a.LibreUserEnc) != U(b.LibreUserEnc)) return false;
+                    break;
+                case "medtrum":
+                    if (N(a.MedTld).ToLowerInvariant() != N(b.MedTld).ToLowerInvariant() || U(a.MedUserEnc) != U(b.MedUserEnc)) return false;
+                    break;
+                case "dexcom": return Key(a) == Key(b);
+                case "nightscout": return Key(a) == Key(b) && Secrets(a) == Secrets(b);
+                default: return false;
+            }
+            string pa = PatientOf(a), pb = PatientOf(b);
+            return pa == "" || pb == "" || pa == pb;
+        }
+
         static string Secrets(PersonConfig c)
         {
             switch (c.Source ?? "")

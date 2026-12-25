@@ -377,11 +377,11 @@ namespace GlucoPC.Tests
             var rows = Json.Arr(JsonOf("{\"data\":[[0,1767225600,0,106],[0,1767225900,0,5.9]]}"), "data");
             Eq(0, MedtrumSource.ParseGraph(rows, 0, MedtrumSource.Pending).Count, "MEDCONF: no history is stored while not confirmed");
 
-            Ok(MedtrumSource.NeedsConfirm(true, "", ""), "MEDCONF: a new connection is checked");
-            Ok(MedtrumSource.NeedsConfirm(true, "mmol", "mmol"), "MEDCONF: a switched account is checked again even with a unit already set");
-            Ok(!MedtrumSource.NeedsConfirm(true, "", "mgdl"), "MEDCONF: a unit the user chose by hand in this edit counts as confirmed");
-            Ok(MedtrumSource.NeedsConfirm(true, "mgdl", MedtrumSource.Pending), "MEDCONF: choosing 'not confirmed' by hand doesn't skip the check");
-            Ok(!MedtrumSource.NeedsConfirm(false, "", ""), "MEDCONF: a password or option change on the same account asks nothing");
+            Ok(MedtrumSource.NeedsConfirm(true, null, "k", ""), "MEDCONF: a new connection is checked");
+            Ok(MedtrumSource.NeedsConfirm(true, null, "k", "mmol"), "MEDCONF: a switched account is checked again even with a unit already set");
+            Ok(!MedtrumSource.NeedsConfirm(true, "k", "k", "mgdl"), "MEDCONF: a unit the user chose by hand in this edit counts as confirmed");
+            Ok(MedtrumSource.NeedsConfirm(true, "k", "k", MedtrumSource.Pending), "MEDCONF: choosing 'not confirmed' by hand doesn't skip the check");
+            Ok(!MedtrumSource.NeedsConfirm(false, null, "k", ""), "MEDCONF: a password or option change on the same account asks nothing");
 
             string pg = System.IO.File.ReadAllText(@"src\Pages.cs");
             Ok(pg.Contains("draft.MedUnit = u ?? MedtrumSource.Pending;") && pg.Contains("dd.MedUnit = u ?? MedtrumSource.Pending;"),

@@ -846,3 +846,5 @@
 873|Dein {0}-Konto wurde für {1} übernommen. Klicke auf \"Suchen\", wähle den Patienten und dann \"Speichern und verbinden\".
 874|Außerdem: {0}
 875|Dieses Fenster erscheint, weil das Overlay diese Person nicht anzeigt und dieser Alarm nur als Animation angezeigt wird.
+876|{0} und {1} folgen mit demselben {2}-Konto demselben Patienten (oder keinem ausgewählten). Klicke auf \"Suchen\" und wähle den Patienten für {0}: Jede Person braucht ihren eigenen.
+877|{0} und {1} verwenden dieselbe {2}-Verbindung und würden daher dieselben Werte zeigen. Ändere oder entferne die Verbindung von {0}.

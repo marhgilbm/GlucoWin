@@ -683,13 +683,17 @@ namespace GlucoPC
         /// user confirms the unit or chooses it (GW-CALC-06, owner decision 2026-12-24).</summary>
         internal const string Pending = "pending";
 
-        /// <summary>Whether saving a Medtrum connection must first compare Medtrum's value with the user's app: a new connection, or
-        /// one switched to another account, server or patient, unless the user chose mmol/L or mg/dL by hand in this edit.</summary>
-        internal static bool NeedsConfirm(bool newOrSwitched, string before, string after)
+        /// <summary>Whether saving a Medtrum connection must first compare Medtrum's value with the user's app (MP-04): a new
+        /// connection, or one switched to another account, server or patient, unless the user chose (or checked) mmol/L or mg/dL
+        /// for this very identity in this edit (chosenFor = SourceIdentity.Key when they chose it, identity = the key now). A
+        /// unit copied from another connection was never chosen for this patient. A connection not confirmed (e.g. saved while
+        /// turned off) is checked whenever it is saved again; an older one never checked ("") keeps working.</summary>
+        internal static bool NeedsConfirm(bool newOrSwitched, string chosenFor, string identity, string unit)
         {
+            unit = unit ?? "";
+            if (unit == Pending) return true;
             if (!newOrSwitched) return false;
-            after = after ?? "";
-            return !((after == "mmol" || after == "mgdl") && after != (before ?? ""));
+            return !((unit == "mmol" || unit == "mgdl") && chosenFor != null && chosenFor == (identity ?? ""));
         }
 
         /// <summary>A unit this connection may be read in: confirmed ("mmol", "mgdl") or an existing connection never checked ("",

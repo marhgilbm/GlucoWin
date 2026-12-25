@@ -846,3 +846,5 @@
 873|Ton compte {0} a été copié pour {1}. Clique sur \"Rechercher\", choisis le patient, puis \"Enregistrer et connecter\".
 874|Aussi : {0}
 875|Cette fenêtre s'affiche parce que l'overlay n'affiche pas cette personne et que cette alarme ne s'affiche que sous forme d'animation.
+876|{0} et {1} suivent le même patient (ou aucun choisi) avec le même compte {2}. Cliquez sur \"Rechercher\" et choisissez le patient de {0} : chaque personne a besoin du sien.
+877|{0} et {1} utilisent la même connexion {2} et afficheraient donc les mêmes valeurs. Modifiez ou supprimez la connexion de {0}.

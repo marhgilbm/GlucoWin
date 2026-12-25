@@ -846,3 +846,5 @@
 873|{0} hesabınız {1} için kopyalandı. \"Ara\"ya tıklayın, hastayı seçin, ardından \"Kaydet ve bağlan\"a tıklayın.
 874|Ayrıca: {0}
 875|Bu pencere, overlay bu kişiyi göstermediği ve bu alarm yalnızca animasyonla gösterildiği için açıldı.
+876|{0} ve {1} aynı {2} hesabıyla aynı hastayı (ya da seçilmemiş hastayı) takip ediyor. \"Ara\"ya tıklayın ve {0} için hastayı seçin: her kişinin kendi hastası olmalı.
+877|{0} ve {1} aynı {2} bağlantısını kullanıyor, bu yüzden aynı değerleri gösterirler. {0} bağlantısını değiştirin veya kaldırın.

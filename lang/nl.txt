@@ -846,3 +846,5 @@
 873|Je {0}-account is gekopieerd naar {1}. Klik op \"Zoeken\", kies de patiënt en daarna \"Opslaan en verbinden\".
 874|Ook: {0}
 875|Dit venster verschijnt omdat de overlay deze persoon niet toont en dit alarm alleen als animatie wordt getoond.
+876|{0} en {1} volgen met hetzelfde {2}-account dezelfde patiënt (of geen gekozen). Klik op \"Zoeken\" en kies de patiënt van {0}: elke persoon heeft een eigen patiënt nodig.
+877|{0} en {1} gebruiken dezelfde {2}-verbinding en zouden dus dezelfde waarden tonen. Wijzig of verwijder de verbinding van {0}.

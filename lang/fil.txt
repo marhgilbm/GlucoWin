@@ -848,3 +848,5 @@
 873|Nakopya ang iyong {0} account kay {1}. I-click ang \"Hanapin\", piliin ang pasyente, saka ang \"I-save at ikonekta\".
 874|Pati: {0}
 875|Lumabas ang window na ito dahil hindi ipinapakita ng overlay ang taong ito at animasyon lang ang paraan ng pagpapakita ng alarm na ito.
+876|Iisang pasyente (o walang napili) ang sinusundan nina {0} at {1} gamit ang iisang {2} account. I-click ang \"Hanapin\" at piliin ang pasyente ni {0}: kailangan ng bawat tao ang sarili niyang pasyente.
+877|Iisang {2} na koneksyon ang gamit nina {0} at {1}, kaya pareho ang ipapakita nilang mga reading. Palitan o alisin ang koneksyon ni {0}.

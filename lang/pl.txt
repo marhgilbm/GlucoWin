@@ -846,3 +846,5 @@
 873|Twoje konto {0} zostało skopiowane dla: {1}. Kliknij \"Szukaj\", wybierz pacjenta, a potem \"Zapisz i połącz\".
 874|Także: {0}
 875|To okno pojawia się, ponieważ nakładka nie pokazuje tej osoby, a ten alarm jest pokazywany tylko jako animacja.
+876|{0} i {1} obserwują tego samego pacjenta (lub żadnego wybranego) z tego samego konta {2}. Kliknij \"Szukaj\" i wybierz pacjenta dla {0}: każda osoba potrzebuje własnego.
+877|{0} i {1} używają tego samego połączenia {2}, więc pokazywałyby te same odczyty. Zmień lub usuń połączenie {0}.
