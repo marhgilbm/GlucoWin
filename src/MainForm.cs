@@ -134,6 +134,16 @@ namespace GlucoPC
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(Theme.S(1120), Theme.S(760));
             MinimumSize = new Size(Theme.S(860), Theme.S(560));
+            // UI-01: inside the work area of the screen it opens on (on a small or scaled screen the taskbar hid its bottom,
+            // where Save and connect is)
+            {
+                var work = Screen.FromPoint(Cursor.Position).WorkingArea;
+                Size min;
+                var start = FitStart(Size, MinimumSize, work, out min);
+                MinimumSize = min;
+                StartPosition = FormStartPosition.Manual;
+                Bounds = start;
+            }
 
             // ---- sidebar
             side = new Panel { Dock = DockStyle.Left, Width = s.SideCollapsed ? SideNarrow : SideWide, BackColor = Theme.Side };
@@ -523,6 +533,15 @@ namespace GlucoPC
             tray.Dispose();
             UnregisterHotkeys();
             Application.Exit();
+        }
+
+        /// <summary>UI-01: where the main window opens: its designed size where it fits, otherwise only as much smaller as the
+        /// work area needs, centred in it. The minimum size is lowered to fit too, never raised.</summary>
+        internal static Rectangle FitStart(Size want, Size min, Rectangle work, out Size minimum)
+        {
+            minimum = new Size(Math.Min(min.Width, work.Width), Math.Min(min.Height, work.Height));
+            int w = Math.Min(want.Width, work.Width), h = Math.Min(want.Height, work.Height);
+            return new Rectangle(work.Left + (work.Width - w) / 2, work.Top + (work.Height - h) / 2, w, h);
         }
 
         // ------------------------------------------------------------------ navigation
