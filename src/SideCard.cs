@@ -35,27 +35,57 @@ namespace GlucoPC
             { k = b.Substring(i + 2, b.Length - i - 3); b = b.Substring(0, i).Trim(); }
         }
 
-        /// <summary>Short forms of a label, shortest prefix first (two characters, then one); the last is the full label.</summary>
-        internal static List<string> Forms(string label)
+        // Sidebar performance: the work per label is bounded, whatever the length of the names. A short form keeps at most
+        // MaxPrefix characters of the start and MaxEnd of the end (a longer one can't fit in either sidebar width: the font
+        // grows with the display scaling, so the same number of characters fits at every scale). Candidates are made one at
+        // a time, in the order below, and only what can still fit is measured. Collisions are found by matching a candidate
+        // against each other label directly, not by listing every form of every label. Text longer than MeasureCap characters
+        // is measured only when its first MeasureCap characters fit.
+        internal const int MaxPrefix = 32, MaxEnd = 32, MeasureCap = 64;
+        const int CacheEntries = 64, CacheChars = 65536;
+
+        /// <summary>Work done since the tests last reset them: candidate strings made, their characters, width measurements,
+        /// the characters measured, and collision comparisons. Plain counts; nothing reads them in the app.</summary>
+        internal static long Built, BuiltChars, Measured, MeasuredChars, Compared;
+
+        /// <summary>A label, split once: the name (b), its " (2)" number (k), its characters and where each starts.</summary>
+        sealed class Info
         {
-            string b, k; Split(label, out b, out k);
-            var el = Elems(b);
-            var l = new List<string>();
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            Action<string> add = s => { if (seen.Add(s)) l.Add(s); };
-            foreach (int n in PrefixLengths(el.Length))
+            internal string Label, Trim, B, K, FullK, Ini;
+            internal string[] El;
+            internal int[] Off; // Off[i]: where character i starts in B; Off[El.Length] == B.Length
+            internal Info(string label)
             {
-                add(Join(el, 0, n) + Dots + k);
-                for (int e = 1; n + e < el.Length; e++) add(Join(el, 0, n) + Dots + Join(el, el.Length - e, e) + k);
+                Label = label ?? ""; Trim = Label.Trim();
+                Split(Label, out B, out K);
+                El = Elems(B);
+                Off = new int[El.Length + 1];
+                for (int i = 0; i < El.Length; i++) Off[i + 1] = Off[i] + El[i].Length;
+                FullK = K == "" ? B : B + " (" + K + ")";
+                Ini = Initials(Label);
             }
-            if (b != "") add(k == "" ? b : b + " (" + k + ")");
-            return l;
         }
 
-        /// <summary>The prefix lengths tried: 2, 3, ... (fewer than the whole name), then 1.</summary>
+        static string Made(string s) { Built++; BuiltChars += s.Length; return s; }
+
+        /// <summary>The short forms tried for a label, in order: for each prefix (2, 3, ... characters, then 1, at most
+        /// MaxPrefix and fewer than the whole name), the prefix alone, then with 1, 2, ... characters of the end (at most
+        /// MaxEnd), always with the label's " (2)" number. Made one at a time.</summary>
+        internal static IEnumerable<string> Candidates(string label)
+        {
+            var i = new Info(label);
+            foreach (int n in PrefixLengths(i.El.Length))
+            {
+                string pre = Join(i.El, 0, n) + Dots;
+                yield return Made(pre + i.K);
+                for (int e = 1; e <= MaxEnd && n + e < i.El.Length; e++) yield return Made(pre + Join(i.El, i.El.Length - e, e) + i.K);
+            }
+        }
+
+        /// <summary>The prefix lengths tried: 2, 3, ... (fewer than the whole name, at most MaxPrefix), then 1.</summary>
         static IEnumerable<int> PrefixLengths(int len)
         {
-            for (int n = 2; n < len; n++) yield return n;
+            for (int n = 2; n < len && n <= MaxPrefix; n++) yield return n;
             if (len > 1) yield return 1;
         }
 
@@ -68,7 +98,46 @@ namespace GlucoPC
             return string.Concat(words.Select(x => Elems(x)[0].ToUpperInvariant())) + k;
         }
 
+        /// <summary>Whether another label could be read as s (letter case ignored): it is the label itself, its initials or
+        /// one of its short forms, of any length (a start of the name, "…", an end of it, then its " (2)" number, together
+        /// fewer characters than the whole name). Checked directly: the work grows with the length of s, not of the label.</summary>
+        internal static bool ReadsAs(string label, string s) { return ReadsAs(new Info(label), s); }
+
+        static bool ReadsAs(Info o, string s)
+        {
+            Compared++;
+            if (string.IsNullOrEmpty(s)) return false;
+            if (o.Trim != "" && string.Equals(o.Trim, s, StringComparison.OrdinalIgnoreCase)) return true;
+            if (o.B != "" && string.Equals(o.FullK, s, StringComparison.OrdinalIgnoreCase)) return true;
+            if (o.Ini != "" && string.Equals(o.Ini, s, StringComparison.OrdinalIgnoreCase)) return true;
+            if (o.El.Length < 2 || !s.EndsWith(o.K, StringComparison.Ordinal)) return false;
+            for (int d = s.IndexOf(Dots, StringComparison.Ordinal); d >= 0; d = s.IndexOf(Dots, d + 1, StringComparison.Ordinal))
+            {
+                int yl = s.Length - d - Dots.Length - o.K.Length;
+                if (d == 0 || yl < 0 || d > o.B.Length || yl > o.B.Length) continue;
+                if (string.Compare(o.B, 0, s, 0, d, StringComparison.OrdinalIgnoreCase) != 0) continue;
+                int nx = Array.BinarySearch(o.Off, d);
+                if (nx < 1) continue;
+                int ny = 0;
+                if (yl > 0)
+                {
+                    if (string.Compare(o.B, o.B.Length - yl, s, d + Dots.Length, yl, StringComparison.OrdinalIgnoreCase) != 0) continue;
+                    int at = Array.BinarySearch(o.Off, o.B.Length - yl);
+                    if (at < 0) continue;
+                    ny = o.El.Length - at;
+                }
+                if (nx + ny < o.El.Length) return true;
+            }
+            return false;
+        }
+
         static readonly Dictionary<string, List<string>> cache = new Dictionary<string, List<string>>();
+        static int cacheChars;
+
+        /// <summary>How many groups are remembered, and the characters their keys hold (for the tests).</summary>
+        internal static int CacheCount { get { lock (cache) return cache.Count; } }
+        internal static int CacheSize { get { lock (cache) return cacheChars; } }
+        internal static void ClearCache() { lock (cache) { cache.Clear(); cacheChars = 0; } }
 
         /// <summary>The form of label shown in width w with font f, as part of all (the Person: list).</summary>
         internal static string Fit(Graphics g, string label, IEnumerable<string> all, Font f, int w)
@@ -81,7 +150,8 @@ namespace GlucoPC
 
         /// <summary>The visible form of every label of a group (the Person: list), in the same order: each fits in w with f
         /// (measured as it is drawn), is not blank and differs from every other one shown and from every other person's
-        /// label, short form and initials (letter case ignored). Remembered, so painting stays quick for long names.</summary>
+        /// label, short form and initials (letter case ignored). Remembered (at most CacheEntries groups and CacheChars
+        /// characters of names), so unchanged repaints do no fitting work; callers get their own copy.</summary>
         internal static List<string> FitAll(Graphics g, IList<string> labels, Font f, int w)
         {
             string key = string.Join("\u0001", labels) + "\u0002" + f.Name + "|" + f.SizeInPoints + "|" + f.Style + "|" + w + "|" + g.DpiX;
@@ -93,47 +163,49 @@ namespace GlucoPC
             var res = Choose(g, labels, f, w);
             lock (cache)
             {
-                if (cache.Count > 64) cache.Clear();
-                cache[key] = res;
+                if (key.Length <= CacheChars && !cache.ContainsKey(key))
+                {
+                    if (cache.Count >= CacheEntries || cacheChars + key.Length > CacheChars) { cache.Clear(); cacheChars = 0; }
+                    cache[key] = res.ToList();
+                    cacheChars += key.Length;
+                }
             }
-            return res.ToList();
+            return res;
         }
 
         static List<string> Choose(Graphics g, IList<string> labels, Font f, int w)
         {
-            Func<string, int> width = s => TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
-            int count = labels.Count;
-            // what each person's label could be read as: the label itself, its short forms and its initials
-            var reads = new List<HashSet<string>>();
-            var times = new Dictionary<string, int>();
-            foreach (var l in labels)
+            Func<string, int> width = s => { Measured++; MeasuredChars += s.Length; return TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width; };
+            // fits: a long text is measured whole only if its first MeasureCap characters fit
+            Func<string, bool> fits = s =>
             {
-                var r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                if ((l ?? "").Trim() != "") r.Add(l.Trim());
-                foreach (var x in Forms(l)) r.Add(x);
-                string ini = Initials(l);
-                if (ini != "") r.Add(ini);
-                reads.Add(r);
-                foreach (var x in r) { int c; times.TryGetValue(x.ToUpperInvariant(), out c); times[x.ToUpperInvariant()] = c + 1; }
-            }
+                if (s.Length > MeasureCap)
+                {
+                    var el = Elems(s);
+                    if (el.Length > MeasureCap && width(Join(el, 0, MeasureCap)) > w) return false;
+                }
+                return width(s) <= w;
+            };
+            int count = labels.Count;
+            var info = labels.Select(l => new Info(l)).ToList();
             var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var res = new List<string>();
             for (int i = 0; i < count; i++)
             {
-                string label = labels[i] ?? "";
-                var mine = reads[i];
+                var me = info[i];
+                int self = i;
                 // another person's label could be read as s, or s is already shown for someone
                 Func<string, bool> taken = s =>
                 {
                     if (shown.Contains(s)) return true;
-                    int c; times.TryGetValue(s.ToUpperInvariant(), out c);
-                    return c - (mine.Contains(s) ? 1 : 0) > 0;
+                    for (int j = 0; j < count; j++) if (j != self && ReadsAs(info[j], s)) return true;
+                    return false;
                 };
-                Func<string, bool> ok = s => s.Trim() != "" && !taken(s) && width(s) <= w;
+                Func<string, bool> ok = s => s.Trim() != "" && !taken(s) && fits(s);
                 string pick = null;
-                if (label.Trim() != "" && ok(label)) pick = label;
-                if (pick == null) pick = ShortForm(label, taken, s => width(s) <= w);
-                if (pick == null) { string ini = Initials(label); if (ini != "" && ok(ini)) pick = ini; }
+                if (me.Trim != "" && ok(me.Label)) pick = me.Label;
+                if (pick == null) pick = ShortForm(me, taken, fits);
+                if (pick == null && me.Ini != "" && ok(me.Ini)) pick = me.Ini;
                 for (int k = i + 1; pick == null && k < i + 1 + 10 * (count + 1); k += count + 1)
                 {
                     if (ok("#" + k)) pick = "#" + k;
@@ -146,22 +218,22 @@ namespace GlucoPC
             return res;
         }
 
-        /// <summary>The shortest short form not taken that fits, in the order of Forms, measuring only what can still fit: a
-        /// longer end or prefix is never narrower.</summary>
-        static string ShortForm(string label, Func<string, bool> taken, Func<string, bool> fits)
+        /// <summary>The first short form, in the order of Candidates, that is not taken and fits, measuring only what can
+        /// still fit: a longer end or prefix is never narrower.</summary>
+        static string ShortForm(Info me, Func<string, bool> taken, Func<string, bool> fits)
         {
-            string b, k; Split(label, out b, out k);
-            var el = Elems(b);
+            var el = me.El; string k = me.K;
             bool wide = false; // a prefix of n characters didn't fit: no longer one will (one character is still tried)
             foreach (int n in PrefixLengths(el.Length))
             {
                 if (wide && n > 1) continue;
                 string pre = Join(el, 0, n) + Dots;
-                if (!fits(pre + k)) { if (n > 1) { wide = true; continue; } break; }
-                if (!taken(pre + k)) return pre + k;
-                for (int e = 1; n + e < el.Length; e++)
+                string p = Made(pre + k);
+                if (!fits(p)) { if (n > 1) { wide = true; continue; } break; }
+                if (!taken(p)) return p;
+                for (int e = 1; e <= MaxEnd && n + e < el.Length; e++)
                 {
-                    string s = pre + Join(el, el.Length - e, e) + k;
+                    string s = Made(pre + Join(el, el.Length - e, e) + k);
                     if (taken(s)) continue;
                     if (fits(s)) return s;
                     break;
