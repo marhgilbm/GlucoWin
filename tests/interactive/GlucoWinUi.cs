@@ -596,8 +596,11 @@ namespace GlucoPC.Tests
             double end = Ms() + 20000;
             while (Ms() < end && !(CurMg("") > 0 && (Runners.Count == 0 || Runners.Cast<object>().All(r => CurMg((string)UI(() => Get(Get(r, "P"), "Id"))) > 0)))) Thread.Sleep(100);
             UI(() => { }); Thread.Sleep(800);
-            Note("started: readings main " + CurMg("") + (Runners.Count > 0 ? ", anna " + CurMg("anna") + ", ben " + CurMg("ben") : "") + "; " + Gaps(0, Ms()) + "; " + Resources());
+            Note("started: readings main " + CurMg("") + (Runners.Count > 0 ? ", anna " + NoteMg("anna") + ", ben " + NoteMg("ben") : "") + "; " + Gaps(0, Ms()) + "; " + Resources());
         }
+
+        /// <summary>For the start-up note only: a person this run removed or gave a new history (a new id) shows as "none".</summary>
+        static string NoteMg(string id) { return UI(() => Runner(id)) == null ? "none" : CurMg(id).ToString(); }
 
         static void Setup(string what) { }
 
