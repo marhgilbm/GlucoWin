@@ -676,6 +676,8 @@ namespace GlucoPC
         /// <summary>Tests: makes writing settings.json fail (a full disk or a locked file).</summary>
         internal static volatile bool ForceSaveFailure;
 
+        // counts the commits of the connection settings (CommitSource): the interactive tests read it to count saves
+        int sourceVersion;
         bool sessionChanged;
         // GW-18: changes only when the main person's connection or history is committed (not another person's). An engine
         // is bound to the version it was made for: a poll of an older version never fetches, stores or shows anything.
@@ -813,6 +815,7 @@ namespace GlucoPC
                     if (Frozen) throw new IOException("settings are being replaced");
                     if (ForceSaveFailure) throw new IOException("settings write failure (test)");
                     Paths.WriteAtomic(FilePath, new System.Text.UTF8Encoding(false).GetBytes(Json.Ser(this)));
+                    sourceVersion++;
                     if (MainBinding() != mainBefore) mainVersion++;
                     bindingUnsaved = false;
                     return true;
