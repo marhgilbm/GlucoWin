@@ -576,7 +576,8 @@ namespace GlucoPC
         /// <summary>The history files on this PC, for the people in these settings: (stem, ID, name).</summary>
         public static List<Tuple<string, string, string>> Files(AppSettings s)
         {
-            var l = new List<Tuple<string, string, string>> { Tuple.Create("history", "*", s.MainName ?? "") };
+            // L12: the main person's current history, also when it has its own ID (history_<id>, since 2.10.3)
+            var l = new List<Tuple<string, string, string>> { Tuple.Create(Path.GetFileNameWithoutExtension(s.MainHistoryFile), "*", s.MainName ?? "") };
             foreach (var p in s.People ?? new List<PersonConfig>())
                 if (p != null && !string.IsNullOrEmpty(p.Id)) l.Add(Tuple.Create(Path.GetFileNameWithoutExtension(p.HistoryFile), p.Id, p.Name ?? ""));
             return l;
