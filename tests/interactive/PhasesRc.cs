@@ -490,7 +490,8 @@ namespace GlucoPC.Tests
                 if (liveHistory)
                     Ui.Ok(pick == null && !setCalled && (bool)Ui.Get(src, "OwnerUnknown"), "L8: with her 40 readings, the only patient pat-B is not taken (" + (pick ?? "none") + "), reported as unknown");
                 else
-                    Ui.Ok(pick == "pat-B" && setCalled, "L8 control: with an empty history the only patient is still taken (" + (pick ?? "none") + ")");
+                    // GW-20: the only patient is bound (saved first) and read from the next poll on: no patient for this call
+                    Ui.Ok(pick == null && setCalled && (bool)Ui.Get(src, "BoundNow") && !(bool)Ui.Get(src, "OwnerUnknown"), "L8 control: with an empty history the only patient is still taken: bound and saved first, read from the next poll (" + (setCalled ? "saved" : "not saved") + ")");
             }
             Ui.Poll("lia"); Thread.Sleep(1500);
             Ui.Ok(Ui.UI(() => (int)Ui.Call(store, "CountBefore", long.MaxValue)) == 40 && DiskBound("lia") == "", "L8: after a real poll (offline), still 40 readings and no patient saved");
