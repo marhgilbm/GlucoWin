@@ -18,6 +18,16 @@ namespace GlucoPC
         public readonly CheckBox AgreeBox, SafetyBox;
         readonly TableLayoutPanel safetyText;
         readonly Panel safetyPanel;
+        // L10: the reading part (notices, links, the Terms text) scrolls; the two boxes and the buttons sit in a part of
+        // their own at the bottom that never scrolls, so they can always be read and reached without maximizing
+        internal readonly Panel Scroller;
+        internal readonly TableLayoutPanel Reading, Bottom;
+        internal readonly RichTextBox Doc;
+        internal Control SafetyNotice { get { return safetyPanel; } }
+        int docRow;
+        bool fitting;
+        /// <summary>The Terms text is never made smaller than this (about six lines); below it the reading part scrolls.</summary>
+        internal static int MinDocHeight { get { return Theme.S(110); } }
         public readonly Button AgreeButton, DeclineButton;
         public readonly Button ExportButton;
         readonly Timer signals;
@@ -35,14 +45,21 @@ namespace GlucoPC
             ShowInTaskbar = true;
             MinimizeBox = true; MaximizeBox = true;
             BackColor = Theme.Bg; ForeColor = Theme.Fg; Font = Theme.Base;
-            MinimumSize = new Size(Theme.S(560), Theme.S(520));
             var wa = Screen.PrimaryScreen.WorkingArea;
-            Size = new Size(Math.Min(Theme.S(820), wa.Width - 40), Math.Min(Theme.S(860), wa.Height - 40));
-            Padding = new Padding(Theme.S(20));
+            MinimumSize = MinSize(wa);
+            Size = StartSize(wa);
+            Padding = new Padding(Theme.S(16));
 
-            var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, BackColor = Theme.Bg };
+            Scroller = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Theme.Bg, TabIndex = 0 };
+            Bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, BackColor = Theme.Bg, TabIndex = 1, Padding = new Padding(0, Theme.S(6), 0, 0) };
+            Bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            // the Fill part first, then the Bottom part: Windows Forms docks the last added first
+            Controls.Add(Scroller); Controls.Add(Bottom);
+            var t = new TableLayoutPanel { Location = Point.Empty, ColumnCount = 1, BackColor = Theme.Bg };
             t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            Controls.Add(t);
+            Reading = t;
+            Scroller.Controls.Add(t);
+            Action<Control> below = c => { Bottom.RowCount++; Bottom.RowStyles.Add(new RowStyle(SizeType.AutoSize)); Bottom.Controls.Add(c, 0, Bottom.RowCount - 1); };
             Action<Control> add = c => { t.RowCount++; t.RowStyles.Add(new RowStyle(SizeType.AutoSize)); t.Controls.Add(c, 0, t.RowCount - 1); };
 
             add(Lbl(I18n.T("Bienvenido a GlucoWin"), Theme.Title, Theme.Fg));
@@ -83,18 +100,21 @@ namespace GlucoPC
                 // an explicit font: inheriting the dialog's font later would reset the headings and bold text to plain
                 Font = Theme.Base, Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Input, ForeColor = Theme.Fg,
                 ScrollBars = RichTextBoxScrollBars.Vertical, DetectUrls = false, TabStop = true, ShortcutsEnabled = true,
-                AccessibleName = I18n.T("Texto completo de los Términos y condiciones"), MinimumSize = new Size(0, Theme.S(160))
+                AccessibleName = I18n.T("Texto completo de los Términos y condiciones")
             };
             Render(text, terms.Text);
-            t.RowCount++; t.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); t.Controls.Add(text, 0, t.RowCount - 1);
+            Doc = text;
+            // L10: an exact height set by Fit (never below MinDocHeight), not a share of what is left: a share could be less
+            // than nothing on a short screen, and the text then covered the boxes below it
+            t.RowCount++; docRow = t.RowCount - 1; t.RowStyles.Add(new RowStyle(SizeType.Absolute, MinDocHeight)); t.Controls.Add(text, 0, docRow);
 
             if (Beta.PublicBeta) add(Box(Beta.Notice, Theme.Card, Theme.Fg));
 
             AgreeBox = Check(I18n.T("He leído y acepto los Términos y condiciones de GlucoWin."));
             SafetyBox = Check(I18n.T("Entiendo que GlucoWin es solo complementario y que nunca debe ser mi único monitor ni mi única alarma de glucosa."));
-            add(AgreeBox); add(SafetyBox);
+            below(AgreeBox); below(SafetyBox);
 
-            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, BackColor = Theme.Bg, Margin = new Padding(0, Theme.S(8), 0, 0) };
+            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, BackColor = Theme.Bg, Margin = new Padding(0, Theme.S(8), 0, 0) };
             AgreeButton = Btn(I18n.T("Aceptar y continuar"), true);
             DeclineButton = Btn(I18n.T("Rechazar y salir"), false);
             AgreeButton.Enabled = false;
@@ -109,7 +129,7 @@ namespace GlucoPC
                 ExportButton.Click += delegate { ExportHistory(); };
                 buttons.Controls.Add(ExportButton);
             }
-            add(buttons);
+            below(buttons);
 
             EventHandler changed = delegate { AgreeButton.Enabled = AgreeBox.Checked && SafetyBox.Checked; };
             AgreeBox.CheckedChanged += changed;
@@ -183,22 +203,78 @@ namespace GlucoPC
 
         void ExportHistory() { HistoryExport.Run(this, s); }
 
-        void Fit()
+        /// <summary>Lays the screen out for its current size (L10). The boxes and buttons at the bottom get the room their
+        /// full texts need; the reading part gets the rest, the Terms text taking what the notices leave (at least
+        /// MinDocHeight); if even that does not fit, the reading part scrolls. Nothing is ever placed over anything else.</summary>
+        internal void Fit()
         {
-            // wrap the long check box texts to the width available
-            int w = Math.Max(Theme.S(200), ClientSize.Width - Padding.Horizontal - Theme.S(8));
-            foreach (var c in new[] { AgreeBox, SafetyBox })
+            if (fitting || Scroller == null) return;
+            fitting = true;
+            try
             {
-                if (c == null) continue;
-                var sz = TextRenderer.MeasureText(c.Text, c.Font, new Size(w - Theme.S(28), int.MaxValue), TextFormatFlags.WordBreak);
-                c.Size = new Size(w, sz.Height + Theme.S(10));
+                int cw = Math.Max(Theme.S(240), ClientSize.Width - Padding.Horizontal);
+                // the check boxes: their full texts, wrapped to the width available
+                int bw = Math.Max(Theme.S(200), cw - Theme.S(4));
+                foreach (var c in new[] { AgreeBox, SafetyBox })
+                {
+                    if (c == null) continue;
+                    c.Size = new Size(bw, CheckHeight(c, bw));
+                }
+                Bottom.PerformLayout();
+                int bottomH = Bottom.GetPreferredSize(new Size(cw, 0)).Height;
+                int avail = Math.Max(0, ClientSize.Height - Padding.Vertical - bottomH);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    // first without a scroll bar; if the reading part cannot fit, again with one (it takes some width)
+                    int w = Math.Max(Theme.S(200), cw - (pass == 1 ? SystemInformation.VerticalScrollBarWidth : 0));
+                    int lw = Math.Max(Theme.S(150), w - Theme.S(8));
+                    foreach (Control c in Reading.Controls.OfType<Label>()) c.MaximumSize = new Size(lw, 0);
+                    if (safetyText != null)
+                        foreach (Control c in safetyText.Controls.OfType<Label>())
+                            c.MaximumSize = new Size(Math.Max(Theme.S(150), lw - safetyPanel.Padding.Horizontal - Theme.S(4)), 0);
+                    int docMin = MinDocHeight + Doc.Margin.Vertical;
+                    Reading.RowStyles[docRow].Height = docMin;
+                    Reading.Width = w;
+                    int need = Reading.GetPreferredSize(new Size(w, 0)).Height;
+                    if (need <= avail)
+                    {
+                        Reading.RowStyles[docRow].Height = docMin + (avail - need);
+                        Scroller.AutoScrollMinSize = Size.Empty;
+                        Scroller.AutoScrollPosition = Point.Empty;
+                        Reading.Bounds = new Rectangle(0, 0, w, avail);
+                        break;
+                    }
+                    if (pass == 1)
+                    {
+                        Scroller.AutoScrollMinSize = new Size(0, need);
+                        Reading.Bounds = new Rectangle(Scroller.AutoScrollPosition.X, Scroller.AutoScrollPosition.Y, w, need);
+                    }
+                }
+                Reading.PerformLayout();
             }
-            foreach (Control c in Controls.OfType<TableLayoutPanel>().SelectMany(x => x.Controls.OfType<Label>()))
-                c.MaximumSize = new Size(w, 0);
-            // the safety notice sits inside a bordered panel: wrap it to the panel's inside width
-            if (safetyText != null)
-                foreach (Control c in safetyText.Controls.OfType<Label>())
-                    c.MaximumSize = new Size(Math.Max(Theme.S(150), w - safetyPanel.Padding.Horizontal - Theme.S(8)), 0);
+            finally { fitting = false; }
+        }
+
+        /// <summary>The smallest the window can be made: 560 x 520 (scaled), but never more than the screen's free area, so a
+        /// short screen never pushes the bottom of the window (the boxes, the buttons) off the screen (L10).</summary>
+        internal static Size MinSize(Rectangle wa)
+        {
+            return new Size(Math.Min(Theme.S(560), wa.Width), Math.Min(Theme.S(520), wa.Height));
+        }
+
+        /// <summary>The window's size when it opens: 820 x 860 (scaled) when there is room, otherwise the screen's free area
+        /// less a small margin (L10).</summary>
+        internal static Size StartSize(Rectangle wa)
+        {
+            var min = MinSize(wa);
+            return new Size(Math.Max(min.Width, Math.Min(Theme.S(820), wa.Width - 40)), Math.Max(min.Height, Math.Min(Theme.S(860), wa.Height - Theme.S(16))));
+        }
+
+        /// <summary>The height a check box needs to show all of its text at width w.</summary>
+        internal static int CheckHeight(CheckBox c, int w)
+        {
+            var sz = TextRenderer.MeasureText(c.Text, c.Font, new Size(Math.Max(Theme.S(60), w - Theme.S(28)), int.MaxValue), TextFormatFlags.WordBreak);
+            return sz.Height + Theme.S(10);
         }
 
         static Label Lbl(string text, Font f, Color fg)
