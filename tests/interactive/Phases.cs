@@ -29,6 +29,9 @@ namespace GlucoPC.Tests
         static readonly HashSet<IntPtr> seenDialogs = new HashSet<IntPtr>();
         /// <summary>The next dialog must contain this text; it is answered with this button.</summary>
         internal static void Expect(string fragment, string button) { lock (answers) answers.Enqueue(new[] { fragment, button }); }
+        /// <summary>Run once on the watcher thread when the next expected dialog is found, before it is answered (the dialog is
+        /// still open, so the window thread is inside it). Used to make something happen exactly while a question is shown.</summary>
+        internal static volatile Action BeforeAnswer;
         internal static void DialogWatcher()
         {
             uint me = (uint)Process.GetCurrentProcess().Id;
@@ -69,6 +72,7 @@ namespace GlucoPC.Tests
                     lock (dialogs) { dialogs.Add(rec); dialogBodies.Add(body); }
                     Note(rec);
                     if (want == null) { lock (log) fail++; }
+                    if (want != null) { var ba = BeforeAnswer; BeforeAnswer = null; if (ba != null) { try { ba(); } catch (Exception ex) { Note("step before answering failed: " + ex.GetType().Name + ": " + ex.Message); lock (log) fail++; } } }
                     if (target.Value != IntPtr.Zero) PostMessage(target.Value, 0x00F5, IntPtr.Zero, IntPtr.Zero); // BM_CLICK
                 }
             }

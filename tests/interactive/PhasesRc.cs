@@ -399,9 +399,10 @@ namespace GlucoPC.Tests
         static string State() { return Ui.UI(() => Ui.PageName(Ui.Current) + " \u00B7 " + ((bool)Ui.Get(Ui.S, "SideCollapsed") ? "folded" : "open")); }
 
         /// <summary>RC3, the RC2 release blocker through the window: the People page is open and a rename is typed for Lia (a
-        /// LibreLinkUp person, no patient bound yet); then her connection binds the account's only patient, the step a poll
-        /// takes (harness-invoked: networking is off and there is no pretend LibreLinkUp server, so the patient list is
-        /// supplied); then Save and connect is clicked with the real pointer. The binding must stay on disk after the bind,
+        /// LibreLinkUp person, first in the list, no patient bound yet) and Ben's server address is changed; Save and connect is
+        /// clicked with the real pointer; while GlucoWin asks what to do with Ben's history, Lia's connection binds the account's
+        /// only patient, the step a poll takes (harness-invoked: networking is off and there is no pretend LibreLinkUp server,
+        /// so the patient list is supplied). The binding must stay on disk after the bind,
         /// after the save, and after a restart (bindcheck). RC2 lost it at the save.</summary>
         static void BindRace()
         {
@@ -415,10 +416,16 @@ namespace GlucoPC.Tests
             if (box == null) return;
             Ui.Ok(Ui.ReplaceText(PeoplePage, box, "Lia renamed", false), "R: the new name typed with real keys");
             Ui.Ok(Ui.PeopleDirty, "R: the People page holds the unsaved rename");
-            Ui.Note("harness-invoked: Lia's connection binds the account's only patient 'pat-A' on a background thread, as a poll does after LibreLinkUp lists one patient (PollCopy, the provider's bind and Save on its copy, AdoptSession)");
-            Exception err = null; bool adopted = false;
-            var t = new Thread(() =>
+            // Ben, after Lia in the list, gets a new server: the save asks what to do with his history, and Lia's connection
+            // binds while that question is on screen (after the save has built Lia's saved copy, before it is written)
+            var nsNew = new FakeNs(17584, 90, Ui.Ms);
+            string benUrl = Ui.UI(() => { var b = People.Cast<object>().First(x => (string)Ui.Get(x, "Id") == "ben"); return (string)Ui.Get(b, "NsUrl"); });
+            var ub = Ui.NameBox(PeoplePage, benUrl);
+            Ui.Ok(ub != null && Ui.ReplaceText(PeoplePage, ub, nsNew.Url, false), "R: Ben's server address typed with real keys");
+            Exception err = null; bool adopted = false; string atAnswer = null;
+            Ui.BeforeAnswer = () =>
             {
+                Ui.Note("harness-invoked, while GlucoWin asks about Ben's history: Lia's connection binds the account's only patient 'pat-A', as a poll does after LibreLinkUp lists one patient (PollCopy, the provider's bind and Save on its copy, AdoptSession), on this background thread");
                 try
                 {
                     var ps = Ui.Get(Ui.Runner("lia"), "Ps");
@@ -429,12 +436,14 @@ namespace GlucoPC.Tests
                     adopted = (bool)m.Invoke(ps, new[] { c });
                 }
                 catch (Exception ex) { err = ex; }
-            }) { IsBackground = true };
-            t.Start(); t.Join(10000);
-            Ui.Ok(err == null && adopted, "R: Lia's connection took the binding" + (err == null ? "" : " (" + err.GetType().Name + ": " + err.Message + ")"));
-            Ui.Ok(DiskBound("lia") == "pat-A", "R: right after binding, pat-A is on disk for Lia (" + DiskBound("lia") + ")");
-            Ui.Ok(Ui.NameBox(PeoplePage, "Lia renamed") != null && Ui.PeopleDirty, "R: the typed rename is still unsaved on the page");
-            if (!Save("R save")) return;
+                atAnswer = DiskBound("lia");
+            };
+            Ui.Expect("can't check whether the new connection belongs to the same person", "Apply");
+            int d0 = Ui.Dialogs;
+            if (!Save("R save")) { Ui.BeforeAnswer = null; return; }
+            Ui.Ok(Ui.Dialogs == d0 + 1 && Ui.dialogs.Last().Contains("can't check whether"), "R: the save asked about Ben's history (and was answered Apply: a new history)");
+            Ui.Ok(err == null && adopted, "R: Lia's connection took the binding while the question was open" + (err == null ? "" : " (" + err.GetType().Name + ": " + err.Message + ")"));
+            Ui.Ok(atAnswer == "pat-A", "R: while the question was open, pat-A was on disk for Lia (" + atAnswer + ")");
             Thread.Sleep(1000);
             var disk = OnDisk("lia");
             Ui.Ok(disk != null && (string)Ui.Get(disk, "Name") == "Lia renamed", "R: the rename is on disk");

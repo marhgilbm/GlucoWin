@@ -509,7 +509,7 @@ namespace GlucoPC.Tests
                 Set(lp, "Id", "lia"); Set(lp, "Name", "Lia"); Set(lp, "Source", "libre"); Set(lp, "Enabled", true); Set(lp, "UseAlarms", false);
                 Set(lp, "LibreUserEnc", Call(T("Crypto"), "Protect", "lia.synthetic@example.invalid")); Set(lp, "LibrePassEnc", Call(T("Crypto"), "Protect", "pw-lia-synthetic"));
                 Set(lp, "LibrePatientId", ""); Set(lp, "LibreBoundEnc", "");
-                ppl.Add(lp);
+                ppl.Insert(0, lp); // first in the list: a People save builds her saved copy before asking about anyone after her
             }
             S.GetType().GetMethod("Save", All, null, Type.EmptyTypes, null).Invoke(S, null);
         }
