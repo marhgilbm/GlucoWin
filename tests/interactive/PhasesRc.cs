@@ -396,6 +396,7 @@ namespace GlucoPC.Tests
             return ppl == null ? null : ppl.Cast<object>().FirstOrDefault(p => (string)Ui.Get(p, "Id") == id);
         }
         static string DiskBound(string id) { var p = OnDisk(id); return p == null ? "<no person>" : Plain((string)Ui.Get(p, "LibreBoundEnc")); }
+        static string LastDialogBody() { lock (Ui.dialogs) return Ui.dialogBodies.Count == 0 ? "" : Ui.dialogBodies[Ui.dialogBodies.Count - 1]; }
         static string State() { return Ui.UI(() => Ui.PageName(Ui.Current) + " \u00B7 " + ((bool)Ui.Get(Ui.S, "SideCollapsed") ? "folded" : "open")); }
 
         /// <summary>RC3, the RC2 release blocker through the window: the People page is open and a rename is typed for Lia (a
@@ -441,7 +442,7 @@ namespace GlucoPC.Tests
             Ui.Expect("can't check whether the new connection belongs to the same person", "Apply");
             int d0 = Ui.Dialogs;
             if (!Save("R save")) { Ui.BeforeAnswer = null; return; }
-            Ui.Ok(Ui.Dialogs == d0 + 1 && Ui.dialogs.Last().Contains("can't check whether"), "R: the save asked about Ben's history (and was answered Apply: a new history)");
+            Ui.Ok(Ui.Dialogs == d0 + 1 && LastDialogBody().Contains("can't check whether"), "R: the save asked about Ben's history (and was answered Apply: a new history)");
             Ui.Ok(err == null && adopted, "R: Lia's connection took the binding while the question was open" + (err == null ? "" : " (" + err.GetType().Name + ": " + err.Message + ")"));
             Ui.Ok(atAnswer == "pat-A", "R: while the question was open, pat-A was on disk for Lia (" + atAnswer + ")");
             Thread.Sleep(1000);
