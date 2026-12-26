@@ -3,8 +3,10 @@
 # Each older build seeds its data with binding-seed.ps1 (its own code, its own encryption and migrations). Then the
 # committed HEAD (from a git archive, as the independent binding probe does) loads that data the way GlucoWin starts and
 # polls it with pretend LibreLinkUp and Medtrum accounts. No app window, no network, synthetic data under %TEMP% only.
-# Exit 0: every check passed. The "lost" case is reported, not judged (see its note).
-param([Parameter(Mandatory)][string]$Old, [Parameter(Mandatory)][string]$Rc2, [Parameter(Mandatory)][string]$Out)
+# Exit 0: every check passed. The "lost" case (RC4, L8) is enforced: a history whose binding was lost never takes in
+# another patient automatically; it stays as it is until the patient is chosen explicitly.
+#   -Rc3 <rc3 GlucoWin.exe> (optional) seeds with RC3 too.
+param([Parameter(Mandatory)][string]$Old, [Parameter(Mandatory)][string]$Rc2, [string]$Rc3 = "", [Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = (Resolve-Path (Join-Path $here "..\..")).Path
@@ -47,6 +49,10 @@ static class UpgCheck {
         foreach (var pr in r.R.List) { if (pr.P.Source != "libre" && pr.P.Source != "medtrum") continue; var src = new UpgSrc { Med = pr.P.Source == "medtrum" }; foreach (var a in avail) src.Patients[a] = a; r.Src[pr.P.Id] = src; pr.Engine.SourceFactory = () => src; }
         return r;
     }
+    static object Prop(object o, string n) { var t = o.GetType(); var p = t.GetProperty(n); if (p != null) return p.GetValue(o, null); var f = t.GetField(n); return f == null ? null : f.GetValue(o); }
+    /// <summary>RC4's "this history's patient is unknown" state; false on a build without it.</summary>
+    static bool Unknown(Engine e) { var v = Prop(e, "OwnerUnknown"); return v is bool && (bool)v; }
+    static void SetBound(AppSettings s, string id, string v) { if (id == "") { if (s.Source == "medtrum") s.MedBoundEnc = v; else s.LibreBoundEnc = v; return; } var p = s.People.First(x => x.Id == id); if (p.Source == "medtrum") p.MedBoundEnc = v; else p.LibreBoundEnc = v; }
     static Engine Eng(Run r, string id) { return id == "" ? r.Main : r.R.List.First(x => x.P.Id == id).Engine; }
     static int Rows(Run r, string id) { return Eng(r, id).Store.CountBefore(long.MaxValue); }
     static void Poll(Run r, string id) { now += 300000; Eng(r, id).Poll(); }
@@ -116,14 +122,56 @@ static class UpgCheck {
             Ok(r2.Src["nova"].LastPid == null && Rows(r2, "nova") == 2, "after restart with only B: nothing from B (" + Rows(r2, "nova") + " readings)");
             Stop(r2);
         } else if (scen == "lost") {
-            // data where an older build had already lost anna's binding (the RC2 defect): what RC3 can and cannot know
-            { var s0 = AppSettings.Load(); s0.People.First(p => p.Id == "anna").LibreBoundEnc = ""; s0.Save(); }
-            var r = Start(new[] { "B" }); var anna = r.S.People.First(p => p.Id == "anna");
-            Info("anna's binding before: '" + Plain(anna.LibreBoundEnc) + "', history " + Rows(r, "anna") + " readings (rows carry no patient)");
-            Poll(r, "anna"); Poll(r, "anna");
-            Info("with only B on the account, RC3 binds: '" + Plain(anna.LibreBoundEnc) + "', reads " + (r.Src["anna"].LastPid ?? "none") + ", history " + Rows(r, "anna") + " readings");
-            Info("not judged: with no binding saved, the account's only patient is the documented first-use rule; the history cannot say whose earlier rows were");
-            Stop(r);
+            // RC4, L8: data where an older build had lost the bindings of histories that already hold readings (main 50,
+            // anna 40 LibreLinkUp, mia 30 Medtrum). Nothing can say whose those readings are, so no patient is taken
+            // automatically, whatever the account lists, until the patient is chosen; a person with no history still binds.
+            { var s0 = AppSettings.Load(); foreach (var id in Bound3) SetBound(s0, id, ""); s0.Save(); }
+            var lost = Bound3;
+            for (int round = 0; round < 2; round++) {
+                var r = Start(new[] { "B" });
+                string when = round == 0 ? "after the upgrade" : "after a restart";
+                foreach (var id in lost) {
+                    string who = "'" + (id == "" ? "main" : id) + "' (" + (id == "mia" ? "Medtrum" : "LibreLinkUp") + ", " + Seeded[id] + " readings, binding lost) ";
+                    Ok(Rows(r, id) == Seeded[id] && Bound(r.S, id) == "", who + when + ": history intact, no binding");
+                    for (int i = 0; i < 4; i++) Poll(r, id);
+                    Ok(r.Src[id].LastPid == null, who + when + ": B is never read (" + (r.Src[id].LastPid ?? "none") + ")");
+                    Ok(Rows(r, id) == Seeded[id], who + when + ": the history stays at " + Seeded[id] + " readings (" + Rows(r, id) + ")");
+                    Ok(Bound(r.S, id) == "", who + when + ": B is not bound (" + Plain(Bound(r.S, id)) + ")");
+                    Ok(Unknown(Eng(r, id)), who + when + ": reported as a history whose patient is unknown");
+                    Ok(!string.IsNullOrEmpty(Eng(r, id).LastError), who + when + ": the person is told to choose the patient");
+                }
+                // a person with no history yet: the account's only patient is still taken (first use)
+                if (round == 0) {
+                    Poll(r, "nova");
+                    Ok(Plain(Bound(r.S, "nova")) == "B" && Rows(r, "nova") == 0, "'nova' (no history) " + when + ": the first poll binds the only patient B and saves it before any reading (" + Rows(r, "nova") + ")");
+                    Poll(r, "nova");
+                    Ok(r.Src["nova"].LastPid == "B" && Rows(r, "nova") == 1, "'nova' (no history): the next poll reads B (" + Rows(r, "nova") + ")");
+                }
+                Stop(r);
+            }
+            var disk = AppSettings.Load();
+            foreach (var id in lost) Ok(Bound(disk, id) == "", "'" + (id == "" ? "main" : id) + "' on disk: still no binding");
+            // anna is resolved explicitly: patient B chosen, with a new history; her old 40 readings stay where they are
+            var r2 = Start(new[] { "A", "B" });
+            var anna = r2.S.People.First(p => p.Id == "anna"); string oldFile = anna.HistoryFile;
+            var plan = r2.S.People.Select(SourceIdentity.Clone).ToList(); var pa = plan.First(p => p.Id == "anna");
+            pa.LibrePatientId = "B"; pa.Id = HistoryIds.NewUnused(r2.S, plan.Select(p => p.Id).ToArray());
+            bool ok = r2.R.Commit(r2.S, PeopleRoster.ChangedBy(plan, true), () => r2.S.CommitSource(Pages.PeopleChange(r2.S, plan)));
+            Ok(ok, "anna: the explicit choice (B, new history) is saved");
+            var na = r2.R.List.FirstOrDefault(x => x.P.Id == pa.Id);
+            Ok(na != null, "anna: her connection runs with the new history");
+            if (na != null) {
+                var src = new UpgSrc { Med = false }; src.Patients["A"] = "A"; src.Patients["B"] = "B"; r2.Src[pa.Id] = src; na.Engine.SourceFactory = () => src;
+                Poll(r2, pa.Id); Poll(r2, pa.Id);
+                Ok(src.LastPid == "B" && Rows(r2, pa.Id) == 2, "anna: B goes to the new history only (" + Rows(r2, pa.Id) + ")");
+            }
+            Stop(r2);
+            var r3 = Start(new string[0]);
+            var oldStore = new DataStore { FileName = oldFile, ReadOnly = true }; oldStore.Load();
+            int oldRows = oldStore.Range(0, long.MaxValue).Count();
+            Ok(oldRows == 40, "anna's old history file still has its 40 readings (" + oldRows + ")");
+            Ok(Rows(r3, "") == 50 && Rows(r3, "mia") == 30 && Rows(r3, "ben") == 20, "the other histories are unchanged");
+            Stop(r3);
         }
         foreach (var l in outl) Console.WriteLine(l);
         Console.WriteLine("result " + (fail == 0 ? "ok" : fail + " failed"));
@@ -135,9 +183,10 @@ static class UpgCheck {
 $ErrorActionPreference = "Continue"; $c = cmd /c "cd /d `"$root\repo`" && tests\upg.bat" 2>&1; $ErrorActionPreference = "Stop"; if ($LASTEXITCODE) { $c; throw "compile failed" }
 $exe = "$root\repo\tests\bin\UpgCheck.exe"
 $report = New-Object System.Collections.Generic.List[string]
-$report.Add("checked code: HEAD $head"); $report.Add("v2.10.8: $Old  sha256 $((Get-FileHash $Old).Hash)"); $report.Add("rc2: $Rc2  sha256 $((Get-FileHash $Rc2).Hash)")
+$report.Add("checked code: HEAD $head"); $report.Add("v2.10.8: $Old  sha256 $((Get-FileHash $Old).Hash)"); $report.Add("rc2: $Rc2  sha256 $((Get-FileHash $Rc2).Hash)"); if ($Rc3) { $report.Add("rc3: $Rc3  sha256 $((Get-FileHash $Rc3).Hash)") }
 $bad = 0
-foreach ($b in @(@("v2.10.8", $Old), @("rc2", $Rc2))) {
+$builds = @(@("v2.10.8", $Old), @("rc2", $Rc2)); if ($Rc3) { $builds += ,@("rc3", $Rc3) }
+foreach ($b in $builds) {
     foreach ($sc in "restart-b-only", "race", "persist-fail", "lost") {
         $d = Join-Path $root "$($b[0])-$sc"
         $ErrorActionPreference = "Continue"; $o = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here "binding-seed.ps1") -Exe $b[1] -Data $d 2>&1; $ErrorActionPreference = "Stop"; if ($LASTEXITCODE) { throw "seed failed: $o" }
