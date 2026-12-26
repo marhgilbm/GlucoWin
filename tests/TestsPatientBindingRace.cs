@@ -566,6 +566,87 @@ namespace GlucoPC.Tests
             finally { PhoneBox.SendHook = null; H6Reset(); }
         }
 
+        /// <summary>RC3-T4b. The narrowest window: a stopped connection's poll has already passed the engine's own checks and
+        /// waits for the settings lock to save the patient it bound; meanwhile the person is changed and changed back (A -> B
+        /// -> A), or turned off and on again, so the saved person follows the same account again. Would fail if that stopped
+        /// connection's late write reached the new connection (only the runner being retired under the lock prevents it).
+        /// Also the store operation itself: a committed binding is never replaced by a runner proposing another patient.</summary>
+        static void Test_Binding_RetiredWriteWaitingForLock()
+        {
+            try
+            {
+                pbNow = H6Now; Gl.Clock = () => pbNow;
+                const string id = "pb4b";
+                foreach (bool med in new[] { false, true })
+                    foreach (var kase in new[] { "a-b-a", "off-on" })
+                    {
+                        string w = "RC3-T4b " + PbProvider(med) + ", " + kase + ": ";
+                        var f = PbMake(med, PbPerson(med, id, "Anna", "anna@example.test"));
+                        try
+                        {
+                            var src = f.SrcOf(id); src.Only(PbA); src.Session = "old-session";
+                            var old = f.Of(id);
+                            src.Hold();
+                            var poll = PbBg(old);
+                            Ok(src.Entered.Wait(10000), w + "setup: the old poll reached the provider");
+                            bool waiting = false, c1 = false, c2 = false;
+                            f.S.UnderSaveLock(() =>
+                            {
+                                waiting = PbLetGoUntilBlocked(src, poll) && poll.T.IsAlive; // its write now waits for this lock
+                                string k = kase;
+                                c1 = PbCommit(f, PbPlan(f, l =>
+                                {
+                                    var x = l[0];
+                                    if (k == "off-on") x.Enabled = false;
+                                    else if (med) x.MedUserEnc = Crypto.Protect("other@example.test"); else x.LibreUserEnc = Crypto.Protect("other@example.test");
+                                }), null, null);
+                                c2 = PbCommit(f, PbPlan(f, l =>
+                                {
+                                    var x = l[0];
+                                    if (k == "off-on") x.Enabled = true;
+                                    else if (med) x.MedUserEnc = Crypto.Protect("anna@example.test"); else x.LibreUserEnc = Crypto.Protect("anna@example.test");
+                                }), null, null);
+                            });
+                            Ok(waiting && c1 && c2, w + "setup: the old poll's write waited while both saves were made");
+                            Ok(poll.Join() && poll.Error == null, w + "the old poll ended without error");
+                            var repl = f.Of(id);
+                            Ok(repl != null && !ReferenceEquals(repl, old) && !old.Engine.Running, w + "setup: a new connection replaced the old one");
+                            Ok(string.IsNullOrEmpty(PbDiskBound(med, id)), w + "the old poll's patient never reached the saved person");
+                            Ok(Crypto.Unprotect(PbDisk(id).LibreStateEnc) != "old-session", w + "nor its session");
+                            Ok(string.IsNullOrEmpty(PbBound(med, f.S.People[0])) && string.IsNullOrEmpty(PbBound(med, repl.Ps)), w + "nor the settings in memory or the new runner");
+                            // the new connection binds for itself
+                            src.Session = null;
+                            pbNow += 300000; repl.Engine.Poll(); repl.Engine.Poll();
+                            Ok(PbDiskBound(med, id) == PbA && PbRows(repl).SequenceEqual(new[] { PbMgA }), w + "the new connection binds and reads on its own " + PbList(PbRows(repl)));
+                        }
+                        finally { f.Done(); H6Gone(id); }
+                    }
+
+                // the store operation: a committed binding is never replaced, and the runner's copy takes the committed one
+                foreach (bool med in new[] { false, true })
+                {
+                    string w = "RC3-T4b " + PbProvider(med) + ", store: ";
+                    var f = PbMake(med, PbPerson(med, id, "Anna", "anna@example.test"));
+                    try
+                    {
+                        var p = f.S.People[0];
+                        if (med) p.MedBoundEnc = Crypto.Protect(PbA); else p.LibreBoundEnc = Crypto.Protect(PbA);
+                        f.S.Save();
+                        var ps = new AppSettings(); ps.EnsureDefaults(); p.ApplyTo(ps); ps.SaveHook = () => { };
+                        if (med) ps.MedBoundEnc = Crypto.Protect(PbB); else ps.LibreBoundEnc = Crypto.Protect(PbB);
+                        Ok(f.S.StorePersonSession(id, SourceIdentity.Key(p), () => true, ps), w + "setup: stored");
+                        Eq(PbA, PbDiskBound(med, id), w + "the committed patient stays on disk");
+                        Eq(PbA, PbBound(med, ps), w + "and the runner's copy is set to it");
+                        Ok(!f.S.StorePersonSession(id, SourceIdentity.Key(p), () => false, ps), w + "a runner no longer current stores nothing");
+                        Ok(!f.S.StorePersonSession("pb-unknown", SourceIdentity.Key(p), () => true, ps), w + "nor one whose person is not saved");
+                        Ok(!f.S.StorePersonSession(id, "libre|eu|someone-else|", () => true, ps), w + "nor one following another account");
+                    }
+                    finally { f.Done(); H6Gone(id); }
+                }
+            }
+            finally { H6Reset(); }
+        }
+
         /// <summary>RC3-T5. With A bound, after a restart with no patient, only B, A and B, or only A, A alone is read. Would also
         /// fail if a binding that cannot be read made the account's only patient bound, if an explicit patient fell back to
         /// another one, if a copied account waiting for its choice fetched, or if an ordinary first setup no longer bound the
