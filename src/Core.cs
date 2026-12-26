@@ -1277,7 +1277,7 @@ namespace GlucoPC
         {
             if (!loadDone || FilesUnread || deletionBlocked || deletionUnknown || DamagedAtLoad > 0 || MalformedAtLoad > 0) return false;
             lock (lck) if (vals.Count > 0 || heldAtLoad > 0 || appended > 0 || current != null) return false;
-            try { return HistoryIntegrity.Archives(Stem).Count == 0 && HistoryIntegrity.Open(Stem).Count == 0; }
+            try { return HistoryIntegrity.ProvenClean(Stem); } // RC5: strict; any doubt about integrity.json or the folder is "not empty"
             catch { return false; }
         }
 

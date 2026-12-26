@@ -68,6 +68,8 @@ namespace GlucoPC
 
         /// <summary>Tests: makes every write fail (as a full disk would).</summary>
         internal static volatile bool ForceWriteFailure;
+        /// <summary>Tests: makes the recovery-copy scan fail (as an unreadable data folder would).</summary>
+        internal static volatile bool ForceScanFailure;
 
         // ---------- reading (never writes) ----------
 
@@ -119,21 +121,70 @@ namespace GlucoPC
         /// <summary>The recovery copies of one history in the data folder: exact names only, files only, never links.</summary>
         public static List<string> Archives(string stem)
         {
+            try { return ScanArchives(stem); }
+            catch { return new List<string>(); }
+        }
+
+        /// <summary>Archives, but a folder that cannot be listed throws instead of looking like no recovery copies.</summary>
+        static List<string> ScanArchives(string stem)
+        {
             var l = new List<string>();
             if (stem == null || !StemRx.IsMatch(stem)) return l;
-            try
+            if (ForceScanFailure) throw new IOException("recovery-copy scan failure (test)");
+            foreach (var f in Directory.GetFiles(Paths.Dir, stem + ".*"))
             {
-                foreach (var f in Directory.GetFiles(Paths.Dir, stem + ".*"))
-                {
-                    string n = Path.GetFileName(f);
-                    var m = ArchiveRx.Match(n);
-                    if (!m.Success || m.Groups[1].Value != stem) continue;
-                    l.Add(n);
-                }
+                string n = Path.GetFileName(f);
+                var m = ArchiveRx.Match(n);
+                if (!m.Success || m.Groups[1].Value != stem) continue;
+                l.Add(n);
             }
-            catch { }
             l.Sort(StringComparer.Ordinal);
             return l;
+        }
+
+        /// <summary>RC5 (L8): this history is known to have nothing missing, strictly, for choosing a patient automatically:
+        /// integrity.json is either absent (opening it said so) or valid with no unacknowledged event for this history, and
+        /// the data folder was listed with no recovery copy of it. Anything it cannot establish (integrity.json held by
+        /// another program, unreadable, too large, malformed or a link; a folder that cannot be listed) is false. Read-only:
+        /// nothing is repaired, replaced or acknowledged. Checked again on every poll that would bind.</summary>
+        public static bool ProvenClean(string stem)
+        {
+            if (stem == null || !StemRx.IsMatch(stem)) return false;
+            try
+            {
+                lock (lk)
+                {
+                    Doc d;
+                    if (!ReadStrict(out d)) return false;
+                    var e = d == null ? null : d.Histories.FirstOrDefault(x => x.Stem == stem);
+                    if (e != null && e.Events.Any(x => !x.Acknowledged)) return false;
+                }
+                return ScanArchives(stem).Count == 0;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>true and d null: there is no integrity.json; true and d set: it is valid; false: it could not be read
+        /// or is not valid. Throws for a path or link that is refused. Caller holds lk.</summary>
+        static bool ReadStrict(out Doc d)
+        {
+            d = null;
+            string f = Paths.Checked(FilePath);
+            FileStream fs;
+            try { fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read); }
+            catch (FileNotFoundException) { return true; } // the folder exists and the file does not (not: no access, locked)
+            using (fs)
+            {
+                if (fs.Length > MaxFileBytes) return false;
+                var bytes = new byte[(int)fs.Length];
+                int got = 0, n;
+                while (got < bytes.Length && (n = fs.Read(bytes, got, bytes.Length - got)) > 0) got += n;
+                if (got != bytes.Length || fs.ReadByte() != -1) return false;
+                var doc = Json.De<Doc>(new UTF8Encoding(false, true).GetString(bytes));
+                if (!Valid(doc)) return false;
+                d = doc;
+                return true;
+            }
         }
 
         /// <summary>Every history with a recovery copy in the data folder (also people no longer in the settings).</summary>

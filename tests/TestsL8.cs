@@ -531,5 +531,80 @@ namespace GlucoPC.Tests
             }
             finally { PhoneBox.SendHook = null; H6Reset(); }
         }
+
+        /// <summary>RC5 (L8 integrity lock). Would fail if a patient were bound automatically, a patient's readings requested
+        /// or a row added while the history's integrity record could not be established: integrity.json held exclusively by
+        /// another program (two polls, then released in the same run with its 40-reading gap still recorded), a malformed
+        /// integrity.json, or a recovery-copy scan that failed. Also fails if a genuinely empty history with valid metadata
+        /// could not then bind on the next poll and take in a reading only on the poll after that.</summary>
+        static void Test_L8_IntegrityLockDeniesAutomaticPatient()
+        {
+            string ip = Paths.Get(HistoryIntegrity.FileName);
+            byte[] original = File.Exists(ip) ? File.ReadAllBytes(ip) : null;
+            try
+            {
+                pbNow = H6Now; Gl.Clock = () => pbNow;
+                foreach (bool med in new[] { false, true })
+                {
+                    string w = "L8-LOCK " + (med ? "medtrum" : "libre") + ": ";
+                    string id = med ? "l8lockmed" : "l8locklib";
+                    string stem = "history_" + id;
+                    H6Gone(id);
+                    var main = Mp5Main(med);
+                    var p = new PersonConfig { Id = id, Enabled = true, Name = "Anna" };
+                    p.CopyFrom(main); p.LibrePatientId = ""; p.MedPatientId = ""; p.LibreBoundEnc = ""; p.MedBoundEnc = "";
+                    main.People = new List<PersonConfig> { p };
+                    var savedBound = new List<string>();
+                    Func<string> bound = () => { var q = main.People[0]; return (med ? q.MedBoundEnc : q.LibreBoundEnc) ?? ""; };
+                    main.SaveHook = () => savedBound.Add(bound());
+                    var pr = new PersonRunner(main, p);
+                    var src = new Mp5Src { Med = med }; src.Patients.Add("A", "A");
+                    pr.Engine.SourceFactory = () => src;
+                    Action<string> blocked = what =>
+                    {
+                        Ok(bound() == "" && (pr.P.LibreBoundEnc ?? "") == "" && (pr.P.MedBoundEnc ?? "") == "", w + what + ": no binding in memory");
+                        Ok(savedBound.All(b => b == ""), w + what + ": no binding saved");
+                        Ok(src.LastPid == null, w + what + ": no patient's readings requested");
+                        Ok(pr.Engine.Store.CountBefore(long.MaxValue) == 0, w + what + ": no row added");
+                        Ok(L8Unknown(pr.Engine), w + what + ": the patient-choice message is shown");
+                    };
+                    try
+                    {
+                        // ---- same-run recovery: a recorded 40-reading gap, integrity.json held exclusively across two polls
+                        Ok(HistoryIntegrity.Record(stem, "damaged", 40, null) && HistoryIntegrity.Open(stem).Count == 1, w + "gap fixture");
+                        using (new FileStream(ip, FileMode.Open, FileAccess.Read, FileShare.None))
+                        {
+                            pr.Engine.Poll(); blocked("locked, poll 1");
+                            pr.Engine.Poll(); blocked("locked, poll 2");
+                        }
+                        pr.Engine.Poll(); blocked("released, gap still recorded");
+                        Ok(HistoryIntegrity.Open(stem).Count == 1, w + "the gap is neither repaired nor acknowledged");
+
+                        // ---- uncertain inputs, otherwise empty history (no gap, no recovery copy)
+                        H6Gone(id);
+                        File.WriteAllText(ip, "{\"Schema\":1,\"Histories\":[{\"Stem\":");
+                        pr.Engine.Poll(); blocked("malformed integrity.json");
+                        File.WriteAllText(ip, "{\"Schema\":1,\"Histories\":[]}");
+                        HistoryIntegrity.ForceScanFailure = true;
+                        try { pr.Engine.Poll(); blocked("recovery-copy scan failed"); }
+                        finally { HistoryIntegrity.ForceScanFailure = false; }
+
+                        // ---- recovery control: valid metadata, no gap, no recovery copy
+                        pr.Engine.Poll();
+                        Ok(bound() != "" && savedBound.Any(b => b != ""), w + "control: the next poll binds the only patient");
+                        Ok(src.LastPid == null && pr.Engine.Store.CountBefore(long.MaxValue) == 0, w + "control: the binding poll takes in nothing");
+                        pr.Engine.Poll();
+                        Ok(src.LastPid == "A" && pr.Engine.Store.CountBefore(long.MaxValue) == 1, w + "control: only the following poll takes in a reading (" + pr.Engine.Store.CountBefore(long.MaxValue) + ")");
+                    }
+                    finally { pr.Engine.Stop(); H6Gone(id); }
+                }
+            }
+            finally
+            {
+                HistoryIntegrity.ForceScanFailure = false;
+                if (original != null) File.WriteAllBytes(ip, original); else if (File.Exists(ip)) File.Delete(ip);
+                HistoryIntegrity.Invalidate();
+            }
+        }
     }
 }
