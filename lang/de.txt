@@ -852,3 +852,4 @@
 879|Wird beim Speichern vergeben
 880|Bis du das korrigierst, zeigen beide dieselben Werte. Ändere es unter Personen oder Datenquelle.
 881|Wähle den Patienten dieser Person unter Personen (Suchen): Ihr Konto wurde von der Hauptperson kopiert.
+882|Der Patient, dem dieses Konto folgt, konnte nicht auf dem Datenträger gespeichert werden, daher werden noch keine Werte übernommen. Beim nächsten Abruf wird es erneut versucht; prüfe, ob genug Speicherplatz frei ist.

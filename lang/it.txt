@@ -852,3 +852,4 @@
 879|Assegnata al salvataggio
 880|Finché non lo correggi, entrambi mostrano gli stessi valori. Modificalo in Persone o in Fonte dati.
 881|Scegli il paziente di questa persona in Persone (Cerca): il suo account è stato copiato dalla persona principale.
+882|Non è stato possibile salvare sul disco il paziente seguito da questo account, quindi non vengono ancora acquisite letture. Si riproverà alla prossima consultazione; verifica che ci sia spazio libero sul disco.

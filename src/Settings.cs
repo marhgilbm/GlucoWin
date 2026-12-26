@@ -676,9 +676,6 @@ namespace GlucoPC
         /// <summary>Tests: makes writing settings.json fail (a full disk or a locked file).</summary>
         internal static volatile bool ForceSaveFailure;
 
-        // changes every time the connection is committed: a poll's copy made before cannot bring its session back (GW-15)
-        int sourceVersion;
-        int copyOfVersion = -1;
         bool sessionChanged;
         // GW-18: changes only when the main person's connection or history is committed (not another person's). An engine
         // is bound to the version it was made for: a poll of an older version never fetches, stores or shows anything.
@@ -709,7 +706,7 @@ namespace GlucoPC
         internal AppSettings PollCopy()
         {
             AppSettings c;
-            lock (saveLock) { c = Json.De<AppSettings>(Json.Ser(this)); c.copyOfVersion = sourceVersion; c.copyOfMain = mainVersion; }
+            lock (saveLock) { c = Json.De<AppSettings>(Json.Ser(this)); c.copyOfMain = mainVersion; }
             c.People = new List<PersonConfig>(); // not needed to poll
             c.SaveHook = () => { c.sessionChanged = true; };
             return c;
@@ -717,20 +714,84 @@ namespace GlucoPC
 
         /// <summary>Takes back the session a poll's copy changed, only if the connection is still the one it was copied
         /// from. Returns true when something was taken.</summary>
-        internal bool AdoptSession(AppSettings c)
+        internal bool AdoptSession(AppSettings c) { bool unsaved; return AdoptSession(c, out unsaved); }
+
+        /// <summary>As AdoptSession(c). unsaved: a patient the provider bound was taken but is not on disk yet (the write
+        /// failed); BindingUnsaved then stays set until a later save succeeds (RC3).</summary>
+        internal bool AdoptSession(AppSettings c, out bool unsaved)
         {
+            unsaved = false;
             if (c == null || !c.sessionChanged) return false;
             lock (saveLock)
             {
-                if (c.copyOfVersion != sourceVersion) return false;
+                // GW-15: a poll's copy made before the main person's connection or history was committed cannot bring its session
+                // or binding back. RC3: only that connection counts (GW-18 version): a save of other people or settings does not
+                // drop the patient this poll bound (it would be bound again, possibly to another only patient, on the next poll)
+                if (c.copyOfMain != mainVersion) return false;
                 LibreStateEnc = c.LibreStateEnc;
                 LibreVersion = c.LibreVersion;
                 // GW-20: the patient a provider bound (only ever set when none was bound: see Source.ResolvePatient)
-                if (string.IsNullOrEmpty(LibreBoundEnc)) LibreBoundEnc = c.LibreBoundEnc ?? "";
-                if (string.IsNullOrEmpty(MedBoundEnc)) MedBoundEnc = c.MedBoundEnc ?? "";
+                if (string.IsNullOrEmpty(LibreBoundEnc) && !string.IsNullOrEmpty(c.LibreBoundEnc)) { LibreBoundEnc = c.LibreBoundEnc; bindingUnsaved = true; }
+                if (string.IsNullOrEmpty(MedBoundEnc) && !string.IsNullOrEmpty(c.MedBoundEnc)) { MedBoundEnc = c.MedBoundEnc; bindingUnsaved = true; }
             }
-            Save();
+            TrySave();
+            unsaved = bindingUnsaved;
             return true;
+        }
+
+        // RC3: a patient the provider bound is in these settings but not yet on disk. Nothing may be fetched with it (no
+        // reading stored, shown, alarmed or sent) until a save succeeds; cleared only by a successful write.
+        volatile bool bindingUnsaved;
+
+        /// <summary>RC3: a bound patient is waiting to be written to disk (see Engine.Poll).</summary>
+        internal bool BindingUnsaved { get { return bindingUnsaved; } }
+
+        /// <summary>RC3: for a followed person's settings copy: writes what its connection changed by itself (session, bound
+        /// patient) into the committed person and settings.json; true only if it is on disk. Set by PersonRunner.</summary>
+        internal Func<bool> SaveChecked;
+
+        /// <summary>Runs a under the settings lock (RC3: a runner is marked stopped there, so a write of its session or
+        /// binding either finished before or never happens).</summary>
+        internal void UnderSaveLock(Action a) { lock (saveLock) a(); }
+
+        /// <summary>RC3: stores what a followed person's connection changed by itself (its session and the patient its
+        /// provider bound) into that person's committed settings and writes settings.json, all under the settings lock. The
+        /// person is found by ID when it is written (never through an object a People save may have replaced), and only for a
+        /// runner still current (not stopped or replaced) whose person still follows the same account, server and patient
+        /// (key) and does not wait for a patient to be chosen. A patient already bound is never replaced: the runner's copy
+        /// takes the committed one. false = not written: not current, or the write failed (the committed person is then as
+        /// it was, so a People save or a restart can never keep a binding that was not confirmed on disk).</summary>
+        internal bool StorePersonSession(string id, string key, Func<bool> current, AppSettings ps)
+        {
+            lock (saveLock)
+            {
+                if (!current()) return false;
+                var p = People == null ? null : People.FirstOrDefault(x => x != null && string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+                if (p == null || !p.Enabled || p.CopyWaits || SourceIdentity.Key(p) != key) return false;
+                string st = p.LibreStateEnc, ver = p.LibreVersion, lb = p.LibreBoundEnc, mb = p.MedBoundEnc;
+                p.LibreStateEnc = ps.LibreStateEnc; p.LibreVersion = ps.LibreVersion;
+                if (string.IsNullOrEmpty(p.LibreBoundEnc)) p.LibreBoundEnc = ps.LibreBoundEnc ?? "";
+                if (string.IsNullOrEmpty(p.MedBoundEnc)) p.MedBoundEnc = ps.MedBoundEnc ?? "";
+                try
+                {
+                    var hook = SaveHook;
+                    if (hook != null) hook(); // a settings copy (tests, drafts): nothing to write
+                    else
+                    {
+                        if (Frozen) throw new IOException("settings are being replaced");
+                        if (ForceSaveFailure) throw new IOException("settings write failure (test)");
+                        Paths.WriteAtomic(FilePath, new System.Text.UTF8Encoding(false).GetBytes(Json.Ser(this)));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.E("Guardar la sesión de una persona: no se pudo (" + ex.GetType().Name + ")");
+                    p.LibreStateEnc = st; p.LibreVersion = ver; p.LibreBoundEnc = lb; p.MedBoundEnc = mb;
+                    return false;
+                }
+                ps.LibreBoundEnc = p.LibreBoundEnc; ps.MedBoundEnc = p.MedBoundEnc;
+                return true;
+            }
         }
 
         /// <summary>Changes the connection (and the history bound to it) and writes settings.json in one atomic step
@@ -748,11 +809,12 @@ namespace GlucoPC
                 try
                 {
                     change();
+                    CarryPeopleSessions(people);
                     if (Frozen) throw new IOException("settings are being replaced");
                     if (ForceSaveFailure) throw new IOException("settings write failure (test)");
                     Paths.WriteAtomic(FilePath, new System.Text.UTF8Encoding(false).GetBytes(Json.Ser(this)));
-                    sourceVersion++;
                     if (MainBinding() != mainBefore) mainVersion++;
+                    bindingUnsaved = false;
                     return true;
                 }
                 catch (Exception ex)
@@ -779,21 +841,46 @@ namespace GlucoPC
             }
         }
 
+        /// <summary>RC3: a People save is planned from copies of the committed people taken before it is written; what a
+        /// running connection stored meanwhile into a committed person (StorePersonSession: the patient its provider bound,
+        /// a renewed session) is carried into the saved person with the same ID, while that person still follows the same
+        /// account, server and patient. A binding never goes to a person whose patient may have changed or who waits for a
+        /// patient to be chosen, and a session only to the same sign-in details. Called under the settings lock.</summary>
+        void CarryPeopleSessions(List<PersonConfig> before)
+        {
+            if (before == null || People == null || ReferenceEquals(before, People)) return;
+            foreach (var n in People)
+            {
+                if (n == null) continue;
+                var o = before.FirstOrDefault(x => x != null && !ReferenceEquals(x, n) && string.Equals(x.Id, n.Id, StringComparison.OrdinalIgnoreCase));
+                if (o == null || n.CopyWaits) continue;
+                var ch = SourceIdentity.Compare(o, n);
+                if (ch == SourceChange.Identity) continue;
+                if (string.IsNullOrEmpty(n.LibreBoundEnc)) n.LibreBoundEnc = o.LibreBoundEnc ?? "";
+                if (string.IsNullOrEmpty(n.MedBoundEnc)) n.MedBoundEnc = o.MedBoundEnc ?? "";
+                if (ch != SourceChange.Credentials) n.LibreStateEnc = o.LibreStateEnc;
+            }
+        }
+
         readonly object saveLock = new object();
         public void Save() { TrySave(); }
 
         /// <summary>Save, telling whether settings.json was really written (false: it is as it was).</summary>
         internal bool TrySave()
         {
+            var chk = SaveChecked;
+            if (chk != null) { bool ok = chk(); if (ok) bindingUnsaved = false; return ok; }
             var hook = SaveHook;
-            if (hook != null) { hook(); return true; }
+            if (hook != null) { hook(); bindingUnsaved = false; return true; }
             if (Frozen) return false; // settings are being replaced by an import (GW-16)
             try
             {
                 lock (saveLock)
                 {
+                    if (ForceSaveFailure) throw new IOException("settings write failure (test)");
                     // all at once, never through a link: a crash leaves the old settings or the new ones (R-07)
                     Paths.WriteAtomic(FilePath, new System.Text.UTF8Encoding(false).GetBytes(Json.Ser(this)));
+                    bindingUnsaved = false;
                 }
                 return true;
             }

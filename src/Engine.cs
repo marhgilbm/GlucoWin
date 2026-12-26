@@ -197,6 +197,12 @@ namespace GlucoPC
             return I18n.T("La hora de este PC no coincide con la de la fuente de datos: la última lectura parece del futuro y no se muestra. Comprueba la fecha y la hora de Windows.");
         }
 
+        /// <summary>RC3: the patient this account follows could not be saved on this PC, so no reading is taken in yet.</summary>
+        internal static string UnsavedText()
+        {
+            return I18n.T("No se pudo guardar en el disco el paciente que sigue esta cuenta, así que todavía no se toman lecturas. Se volverá a intentar en la próxima consulta; comprueba que haya espacio en el disco.");
+        }
+
         /// <summary>After loading or a clock change: a stored current value ahead of the clock is a clock problem (GW-14).</summary>
         internal void CheckClock(long now)
         {
@@ -218,6 +224,21 @@ namespace GlucoPC
             Store.RetryPendingDeletion(); // GW-19: an unfinished deletion is retried even when no reading is stored
             int gen = Store.Generation;
             PromotePending(gen);
+            // RC3: a patient the provider bound is not on disk yet (the write failed): nothing is fetched with it, so no
+            // reading is stored, shown, alarmed or sent, until it is written; each poll tries again, and no other patient is
+            // bound meanwhile (the one bound stays in these settings)
+            if (S.BindingUnsaved)
+            {
+                if (!run || !Bound) return;
+                if (!S.TrySave())
+                {
+                    LastError = UnsavedText();
+                    Log.I(Pre + "Paciente vinculado sin guardar en el disco: consulta no hecha");
+                    FireUpdated();
+                    return;
+                }
+                Log.I(Pre + "Paciente vinculado guardado");
+            }
             // the provider gets a copy of the committed settings for this poll only (GW-15), made first: the provider is
             // chosen from this copy, and the copy must be of the connection this engine is bound to (GW-18). A copy of a
             // newer connection (committed while this engine was being stopped) is never fetched with this history.
@@ -257,7 +278,17 @@ namespace GlucoPC
                 Log.I(Pre + "Resultado descartado: la fuente o el historial cambiaron durante la consulta");
                 return;
             }
-            bool adopted = S.AdoptSession(snap); // only if the connection was not changed meanwhile
+            bool unsaved;
+            bool adopted = S.AdoptSession(snap, out unsaved); // only if the connection was not changed meanwhile
+            if (unsaved)
+            {
+                // RC3: the binding could not be written: it is not used until it is (see above)
+                so.BoundNow = false;
+                LastError = UnsavedText();
+                Log.I(Pre + "Fuente " + so.Name + ": paciente vinculado, sin guardar en el disco");
+                FireUpdated();
+                return;
+            }
             if (so.BoundNow)
             {
                 // GW-20: the account's only patient was bound and nothing was taken in; once the binding is saved, poll again
@@ -406,11 +437,25 @@ namespace GlucoPC
         public PersonRunner(AppSettings main, PersonConfig p)
         {
             P = p;
+            this.main = main;
             Sync(main, true);
-            Ps.SaveHook = () => { P.ReadBack(Ps); main.Save(); };
+            // RC3: what the connection changes by itself (session, the patient its provider bound) is written into the
+            // person committed now with this ID, under the settings lock, and counts as saved only once it is on disk
+            Ps.SaveChecked = () => { var cur = P; return main.StorePersonSession(cur.Id, SourceIdentity.Key(cur), () => !retired, Ps); };
+            Ps.SaveHook = () => { Ps.TrySave(); };
             Engine = new Engine(Ps, p.HistoryFile, p.Id); // log tag: the opaque ID, never the name
             Alarms = new AlarmManager(Ps);
         }
+
+        readonly AppSettings main;
+        volatile bool retired;
+
+        /// <summary>RC3: this runner was stopped or replaced: from now on it never writes a session or a bound patient into
+        /// the settings (marked under the settings lock, so a write in progress finishes first). Before Engine.Stop.</summary>
+        internal void Retire() { main.UnderSaveLock(() => retired = true); }
+
+        /// <summary>RC3: stopped or replaced (Retire).</summary>
+        internal bool Retired { get { return retired; } }
 
         /// <summary>MP-07: this person's label (PeopleNames), set on the window's thread when the runner is made or a name
         /// changes; read from the poll thread too.</summary>

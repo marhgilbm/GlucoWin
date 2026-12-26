@@ -467,8 +467,9 @@ namespace GlucoPC.Tests
             Ok(src.ResolvePatient("B", "", two, b => bound = b) == "B", "GW20-T05: an explicitly chosen patient is followed");
             Ok(src.ResolvePatient("C", "", two, b => bound = b) == null, "GW20-T05: a chosen patient that is gone: none");
             Ok(src.ResolvePatient("", Crypto.Protect("A"), two, b => bound = b) == "A", "GW20-T05: duplicate names do not matter, the bound ID does");
-            Ok(src.ResolvePatient("", "not-a-protected-value", new Dictionary<string, string> { { "A", "x" } }, b => bound = b) == null && src.BoundNow,
-                "GW20-T07: a binding this PC cannot read (another PC or account) is bound again, never trusted");
+            string rebound = "";
+            Ok(src.ResolvePatient("", "not-a-protected-value", new Dictionary<string, string> { { "A", "x" } }, b => rebound = b) == null && !src.BoundNow && rebound == "",
+                "GW20-T07 (RC3): a binding this PC cannot read is never trusted, and never replaced by the account's only patient: the patient is chosen again");
             // GW20-T06: a new password on the same account keeps the person and its binding
             var a = H6Person("libre", "a@example.test", "pw1");
             a.LibreBoundEnc = Crypto.Protect("A");

@@ -67,6 +67,7 @@ namespace GlucoPC
         {
             foreach (var pr in List.Where(which).ToList())
             {
+                try { pr.Retire(); } catch { } // RC3: no session or binding from it after this
                 try { pr.Engine.Stop(); } catch { }
                 List.Remove(pr);
                 retired.Add(pr);
@@ -99,6 +100,7 @@ namespace GlucoPC
             // first everything that goes is stopped, so no two engines ever hold the same history
             foreach (var pr in old)
             {
+                try { pr.Retire(); } catch { }
                 try { pr.Engine.Stop(); } catch { }
                 List.Remove(pr);
                 retired.Add(pr);

@@ -355,7 +355,7 @@ namespace GlucoPC.Tests
                 "saving People and the Data source page both check for a duplicate");
             Ok(pg.Contains("static string DuplicateOf("), "one rule for both pages");
             string src = File.ReadAllText(@"src\Sources.cs");
-            Ok(src.Contains("if (bound != \"\") return patients != null && patients.ContainsKey(bound) ? bound : null;"), "a bound patient is still never replaced by another");
+            Ok(src.Contains("return bound != \"\" && patients != null && patients.ContainsKey(bound) ? bound : null;"), "a bound patient is still never replaced by another (RC3: nor an unreadable one)");
         }
 
 
@@ -1133,6 +1133,9 @@ namespace GlucoPC.Tests
         static int Mp5Poll(AppSettings main, PersonConfig p, Mp5Src src, out PersonRunner pr, out int news)
         {
             H6Gone(p.Id);
+            // a runner always belongs to a person committed in the main settings (RC3: what its provider binds is saved there, by ID)
+            if (main.People == null) main.People = new List<PersonConfig>();
+            if (!main.People.Any(x => x.Id == p.Id)) main.People.Add(p);
             pr = new PersonRunner(main, p);
             pr.Engine.SourceFactory = () => src;
             int n = 0; pr.Engine.NewValue += r => n++;

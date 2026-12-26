@@ -852,3 +852,4 @@
 879|Wordt toegewezen bij opslaan
 880|Tot je dit oplost, tonen beide dezelfde waarden. Wijzig het bij Personen of Gegevensbron.
 881|Kies de patiënt van deze persoon bij Personen (Zoeken): het account is van de hoofdpersoon gekopieerd.
+882|De patiënt die dit account volgt kon niet op de schijf worden opgeslagen, dus er worden nog geen metingen overgenomen. Bij de volgende ophaling wordt het opnieuw geprobeerd; controleer of er schijfruimte vrij is.

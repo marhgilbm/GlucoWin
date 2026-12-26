@@ -71,8 +71,13 @@ namespace GlucoPC
         {
             if (copyWaits) return null; // MP-05 follow-up: a copied account waits for an explicit choice, never binds by itself
             if (!string.IsNullOrEmpty(chosen)) return PickPatient(chosen, patients);
-            string bound = string.IsNullOrEmpty(boundEnc) ? "" : (Crypto.Unprotect(boundEnc) ?? "");
-            if (bound != "") return patients != null && patients.ContainsKey(bound) ? bound : null;
+            if (!string.IsNullOrEmpty(boundEnc))
+            {
+                // RC3: a binding that cannot be read (damaged, or protected by another Windows account) is still a binding:
+                // the account's only patient never takes its place; the user chooses the patient
+                string bound = Crypto.Unprotect(boundEnc) ?? "";
+                return bound != "" && patients != null && patients.ContainsKey(bound) ? bound : null;
+            }
             string pid = PickPatient("", patients);
             if (pid == null) return null;
             setBound(Crypto.Protect(pid));
@@ -83,7 +88,7 @@ namespace GlucoPC
         /// <summary>Why ResolvePatient found no patient to fetch.</summary>
         protected static string NoPatient(string chosen, string boundEnc)
         {
-            if (string.IsNullOrEmpty(chosen) && !string.IsNullOrEmpty(boundEnc) && Crypto.Unprotect(boundEnc) != "")
+            if (string.IsNullOrEmpty(chosen) && !string.IsNullOrEmpty(boundEnc)) // RC3: readable or not
                 return I18n.T("El paciente elegido ya no aparece en esta cuenta: elígelo otra vez en Fuente de datos (Buscar).");
             return NoPatient(chosen);
         }

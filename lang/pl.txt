@@ -852,3 +852,4 @@
 879|Nadawany przy zapisie
 880|Dopóki tego nie poprawisz, obie osoby pokazują te same odczyty. Zmień to w Osoby lub Źródło danych.
 881|Wybierz pacjenta tej osoby w sekcji Osoby (Szukaj): jej konto skopiowano od osoby głównej.
+882|Nie udało się zapisać na dysku pacjenta obserwowanego przez to konto, więc odczyty nie są jeszcze pobierane. Kolejna próba nastąpi przy następnym pobraniu; sprawdź, czy na dysku jest wolne miejsce.
