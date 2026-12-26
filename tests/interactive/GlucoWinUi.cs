@@ -503,6 +503,14 @@ namespace GlucoPC.Tests
                 Set(pc, "Id", p[0]); Set(pc, "Name", p[1]); Set(pc, "Source", "nightscout"); Set(pc, "NsUrl", ((FakeNs)p[2]).Url); Set(pc, "Enabled", true); Set(pc, "UseAlarms", opts.ContainsKey("alarms"));
                 ppl.Add(pc);
             }
+            if (opts.ContainsKey("libre")) // --libre: a LibreLinkUp person with no patient chosen and none bound yet (networking is off: its own polls fail)
+            {
+                var lp = Activator.CreateInstance(T("PersonConfig"));
+                Set(lp, "Id", "lia"); Set(lp, "Name", "Lia"); Set(lp, "Source", "libre"); Set(lp, "Enabled", true); Set(lp, "UseAlarms", false);
+                Set(lp, "LibreUserEnc", Call(T("Crypto"), "Protect", "lia.synthetic@example.invalid")); Set(lp, "LibrePassEnc", Call(T("Crypto"), "Protect", "pw-lia-synthetic"));
+                Set(lp, "LibrePatientId", ""); Set(lp, "LibreBoundEnc", "");
+                ppl.Add(lp);
+            }
             S.GetType().GetMethod("Save", All, null, Type.EmptyTypes, null).Invoke(S, null);
         }
 

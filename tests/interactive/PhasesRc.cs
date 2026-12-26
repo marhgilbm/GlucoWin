@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -29,6 +31,8 @@ namespace GlucoPC.Tests
                 case "upgrade": Upgrade(); return true;
                 case "tray": Tray(); return true;
                 case "export": Export(); return true;
+                case "bindrace": BindRace(); return true;
+                case "bindcheck": BindCheck(); return true;
                 default: return false;
             }
         }
@@ -373,6 +377,103 @@ namespace GlucoPC.Tests
             Ui.Ok(!trayIcon.Visible, "T: the tray icon is removed on exit");
             Ui.Ok(File.GetLastWriteTimeUtc(settings) >= before && File.Exists(settings), "T: the settings file is still there after exit");
             Ui.Ok(!Application.OpenForms.Cast<Form>().Any(f => f.Visible), "T: no GlucoWin window is left open");
+        }
+
+        // ------------------------------------------------------------ RC3: a patient bound while a People save is being made
+        static string Plain(string enc)
+        {
+            if (string.IsNullOrEmpty(enc)) return "";
+            string p = (string)Ui.Call(Ui.T("Crypto"), "Unprotect", enc) ?? "";
+            return p == "" ? "<unreadable>" : p;
+        }
+        /// <summary>A person as settings.json holds it on disk now, read with GlucoWin's own reader (not the running settings).</summary>
+        static object OnDisk(string id)
+        {
+            string file = (string)Ui.Call(Ui.T("Paths"), "Get", "settings.json");
+            var de = Ui.T("Json").GetMethod("De", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).MakeGenericMethod(Ui.T("AppSettings"));
+            var s = de.Invoke(null, new object[] { File.ReadAllText(file, Encoding.UTF8) });
+            var ppl = (IList)Ui.Get(s, "People");
+            return ppl == null ? null : ppl.Cast<object>().FirstOrDefault(p => (string)Ui.Get(p, "Id") == id);
+        }
+        static string DiskBound(string id) { var p = OnDisk(id); return p == null ? "<no person>" : Plain((string)Ui.Get(p, "LibreBoundEnc")); }
+        static string State() { return Ui.UI(() => Ui.PageName(Ui.Current) + " \u00B7 " + ((bool)Ui.Get(Ui.S, "SideCollapsed") ? "folded" : "open")); }
+
+        /// <summary>RC3, the RC2 release blocker through the window: the People page is open and a rename is typed for Lia (a
+        /// LibreLinkUp person, no patient bound yet); then her connection binds the account's only patient, the step a poll
+        /// takes (harness-invoked: networking is off and there is no pretend LibreLinkUp server, so the patient list is
+        /// supplied); then Save and connect is clicked with the real pointer. The binding must stay on disk after the bind,
+        /// after the save, and after a restart (bindcheck). RC2 lost it at the save.</summary>
+        static void BindRace()
+        {
+            Ui.Front();
+            GoPeople();
+            Thread.Sleep(800); Ui.UI(() => { });
+            Ui.Ok(Ui.Runner("lia") != null, "R: Lia's connection runs");
+            Ui.Ok(DiskBound("lia") == "", "R: no patient bound for Lia before the test (" + DiskBound("lia") + ")");
+            var box = Ui.NameBox(PeoplePage, "Lia");
+            Ui.Ok(box != null, "R: Lia's name box found on the People page");
+            if (box == null) return;
+            Ui.Ok(Ui.ReplaceText(PeoplePage, box, "Lia renamed", false), "R: the new name typed with real keys");
+            Ui.Ok(Ui.PeopleDirty, "R: the People page holds the unsaved rename");
+            Ui.Note("harness-invoked: Lia's connection binds the account's only patient 'pat-A' on a background thread, as a poll does after LibreLinkUp lists one patient (PollCopy, the provider's bind and Save on its copy, AdoptSession)");
+            Exception err = null; bool adopted = false;
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    var ps = Ui.Get(Ui.Runner("lia"), "Ps");
+                    var c = Ui.Call(ps, "PollCopy");
+                    Ui.Set(c, "LibreBoundEnc", Ui.Call(Ui.T("Crypto"), "Protect", "pat-A"));
+                    ((Action)Ui.Get(c, "SaveHook"))();
+                    var m = ps.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).First(x => x.Name == "AdoptSession" && x.GetParameters().Length == 1);
+                    adopted = (bool)m.Invoke(ps, new[] { c });
+                }
+                catch (Exception ex) { err = ex; }
+            }) { IsBackground = true };
+            t.Start(); t.Join(10000);
+            Ui.Ok(err == null && adopted, "R: Lia's connection took the binding" + (err == null ? "" : " (" + err.GetType().Name + ": " + err.Message + ")"));
+            Ui.Ok(DiskBound("lia") == "pat-A", "R: right after binding, pat-A is on disk for Lia (" + DiskBound("lia") + ")");
+            Ui.Ok(Ui.NameBox(PeoplePage, "Lia renamed") != null && Ui.PeopleDirty, "R: the typed rename is still unsaved on the page");
+            if (!Save("R save")) return;
+            Thread.Sleep(1000);
+            var disk = OnDisk("lia");
+            Ui.Ok(disk != null && (string)Ui.Get(disk, "Name") == "Lia renamed", "R: the rename is on disk");
+            Ui.Ok(DiskBound("lia") == "pat-A", "R: after the real Save and connect, Lia is still bound to pat-A on disk (" + DiskBound("lia") + ")");
+            var cur = Person("Lia renamed");
+            Ui.Ok(cur != null && Plain(Ui.UI(() => (string)Ui.Get(cur, "LibreBoundEnc"))) == "pat-A", "R: and in the running settings");
+            Ui.Ok(Ui.CurMg("lia") < 0, "R: no reading for Lia (none was fetched)");
+            Ui.Checkpoint("R/bindrace", "Lia renamed and bound", "People \u00B7 open", State, 7, true, false);
+        }
+
+        /// <summary>RC3: after a restart on bindrace's data: Lia keeps her name and pat-A. Then what LibreLinkUp's patient choice
+        /// (the production Source.ResolvePatient, harness-invoked) does with her restarted settings when the account lists only
+        /// another patient, and when it lists both.</summary>
+        static void BindCheck()
+        {
+            Ui.Front();
+            var p = Person("Lia renamed");
+            Ui.Ok(p != null, "R restart: Lia is loaded with her new name");
+            string enc = p == null ? "" : Ui.UI(() => (string)Ui.Get(p, "LibreBoundEnc"));
+            Ui.Ok(Plain(enc) == "pat-A", "R restart: still bound to pat-A (" + Plain(enc) + ")");
+            Ui.Ok(DiskBound("lia") == "pat-A", "R restart: pat-A on disk");
+            var src = Ui.Call(Ui.T("Source"), "Create", "libre");
+            var m = src.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).First(x => x.Name == "ResolvePatient");
+            Ui.Note("harness-invoked: LibreLinkUp's patient choice (Source.ResolvePatient) with Lia's restarted settings");
+            foreach (var ids in new[] { new[] { "pat-B" }, new[] { "pat-A", "pat-B" } })
+            {
+                var list = new Dictionary<string, string>(); foreach (var i in ids) list[i] = i;
+                bool setCalled = false; Action<string> set = b => { setCalled = true; };
+                var args = new object[m.GetParameters().Length]; args[0] = ""; args[1] = enc; args[2] = list; args[3] = set; for (int i = 4; i < args.Length; i++) args[i] = false;
+                Ui.Set(src, "BoundNow", false);
+                var pick = (string)m.Invoke(src, args);
+                string what = "R restart, the account lists " + string.Join(" + ", ids);
+                if (ids.Length == 1) Ui.Ok(pick == null && !setCalled && !(bool)Ui.Get(src, "BoundNow"), what + ": nothing is read and pat-B is never bound (" + (pick ?? "none") + ")");
+                else Ui.Ok(pick == "pat-A" && !setCalled, what + ": pat-A is read (" + (pick ?? "none") + ")");
+            }
+            Ui.Ok(Ui.CurMg("lia") < 0, "R restart: no reading for Lia");
+            GoPeople();
+            Ui.Ok(Ui.NameBox(PeoplePage, "Lia renamed") != null, "R restart: the People page shows Lia's new name");
+            Ui.Checkpoint("R/bindcheck", "restart after the binding race", "People \u00B7 open", State, 7, true, false);
         }
     }
 }
