@@ -23,7 +23,10 @@ namespace GlucoPC.Tests
             Environment.SetEnvironmentVariable("GLUCOWIN_DATA", dir);
             Console.WriteLine("Data folder: " + dir);
             int methods = 0;
-            foreach (var m in typeof(Runner).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Where(x => x.Name.StartsWith("Test_")).OrderBy(x => x.Name))
+            // GLUCOWIN_TEST_ONLY=<prefix>: runs only the tests whose names start with it (for quick iteration); such a run is
+            // never reported as "ALL PASSED" and never exits 0, so it cannot pass for a full run
+            string only = Environment.GetEnvironmentVariable("GLUCOWIN_TEST_ONLY") ?? "";
+            foreach (var m in typeof(Runner).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Where(x => x.Name.StartsWith("Test_") && x.Name.StartsWith(only)).OrderBy(x => x.Name))
             {
                 methods++;
                 try { m.Invoke(null, null); }
@@ -32,10 +35,15 @@ namespace GlucoPC.Tests
             // Lets the CI gate itself be tested: a run with this set must fail and stop the workflow.
             if (Environment.GetEnvironmentVariable("GLUCOWIN_TEST_FORCE_FAIL") == "1") Fail("deliberate failure (GLUCOWIN_TEST_FORCE_FAIL=1)");
             // a run that found or checked far fewer tests than exist is a broken run, not a pass (G04). Raise these when tests are added.
-            if (methods < MinMethods) Fail("only " + methods + " test methods ran (at least " + MinMethods + " expected)");
-            if (pass < MinChecks) Fail("only " + pass + " checks passed (at least " + MinChecks + " expected)");
+            if (only == "" && methods < MinMethods) Fail("only " + methods + " test methods ran (at least " + MinMethods + " expected)");
+            if (only == "" && pass < MinChecks) Fail("only " + pass + " checks passed (at least " + MinChecks + " expected)");
             try { Directory.Delete(dir, true); } catch { }
             Console.WriteLine();
+            if (only != "")
+            {
+                Console.WriteLine("FILTERED RUN (" + only + "*, " + methods + " methods, not a full run): " + pass + " passed, " + fail + " failed");
+                return fail == 0 ? 3 : 1;
+            }
             Console.WriteLine((fail == 0 ? "ALL PASSED: " : "FAILED: ") + pass + " passed, " + fail + " failed");
             return fail == 0 ? 0 : 1;
         }
