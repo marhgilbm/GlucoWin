@@ -510,6 +510,16 @@ namespace GlucoPC.Tests
                 Set(lp, "LibreUserEnc", Call(T("Crypto"), "Protect", "lia.synthetic@example.invalid")); Set(lp, "LibrePassEnc", Call(T("Crypto"), "Protect", "pw-lia-synthetic"));
                 Set(lp, "LibrePatientId", ""); Set(lp, "LibreBoundEnc", "");
                 ppl.Insert(0, lp); // first in the list: a People save builds her saved copy before asking about anyone after her
+                if (opts.ContainsKey("lost"))
+                {
+                    // --lost (RC4, L8): Lia already has 40 readings but no saved patient, as after an older build lost it
+                    var ds = Activator.CreateInstance(T("DataStore"));
+                    Set(ds, "FileName", (string)Get(lp, "HistoryFile"));
+                    long now = (long)Call(T("Gl"), "Now");
+                    var gv = T("GlucoseValue"); var arr = Array.CreateInstance(gv, 40);
+                    for (int i = 0; i < 40; i++) arr.SetValue(Activator.CreateInstance(gv, now - 3600000L - (39 - i) * 300000L, 111), i);
+                    Call(ds, "Add", arr); Call(ds, "Save");
+                }
             }
             S.GetType().GetMethod("Save", All, null, Type.EmptyTypes, null).Invoke(S, null);
         }

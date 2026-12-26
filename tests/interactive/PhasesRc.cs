@@ -33,6 +33,7 @@ namespace GlucoPC.Tests
                 case "export": Export(); return true;
                 case "bindrace": BindRace(); return true;
                 case "bindcheck": BindCheck(); return true;
+                case "lostbind": LostBind(); return true;
                 default: return false;
             }
         }
@@ -453,6 +454,66 @@ namespace GlucoPC.Tests
             Ui.Ok(cur != null && Plain(Ui.UI(() => (string)Ui.Get(cur, "LibreBoundEnc"))) == "pat-A", "R: and in the running settings");
             Ui.Ok(Ui.CurMg("lia") < 0, "R: no reading for Lia (none was fetched)");
             Ui.Checkpoint("R/bindrace", "Lia renamed and bound", "People \u00B7 open", State, 7, true, false);
+        }
+
+        /// <summary>RC4, L8, with --libre --lost: Lia (LibreLinkUp, no patient chosen) has 40 readings and no saved binding, as
+        /// after an older build lost it. The step a poll takes (the production Source.ResolvePatient with Lia's live history as
+        /// the engine gives it; harness-invoked, networking is off) must take no patient although the account lists only one;
+        /// the same step with an empty history still takes it. Then the explicit recovery through the window: Lia's patient is
+        /// chosen on the People page (set in the page's draft, as choosing it after Search does), the real Save and connect
+        /// click, GlucoWin asks what to do with her 40 readings and the default answer (a new history) is applied; the old
+        /// history stays on disk unchanged.</summary>
+        static void LostBind()
+        {
+            Ui.Front();
+            var run = Ui.Runner("lia");
+            Ui.Ok(run != null, "L8: Lia's connection runs");
+            if (run == null) return;
+            var store = Ui.Store("lia");
+            string oldFile = Ui.UI(() => (string)Ui.Get(Person("Lia"), "HistoryFile"));
+            int n0 = Ui.UI(() => (int)Ui.Call(store, "CountBefore", long.MaxValue));
+            Ui.Ok(n0 == 40, "L8: Lia's history holds the 40 seeded readings (" + n0 + ")");
+            Ui.Ok(DiskBound("lia") == "", "L8: no patient saved for Lia (" + DiskBound("lia") + ")");
+            Ui.Ok(!Ui.UI(() => (bool)Ui.Call(store, "ProvablyEmpty")), "L8: her live history is not empty for GlucoWin");
+            var src = Ui.Call(Ui.T("Source"), "Create", "libre");
+            var m = src.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).First(x => x.Name == "ResolvePatient");
+            Ui.Note("harness-invoked: LibreLinkUp's patient choice (Source.ResolvePatient) as Lia's poll makes it, with her live history's emptiness check (DataStore.ProvablyEmpty), the account listing only pat-B");
+            foreach (bool liveHistory in new[] { true, false })
+            {
+                var list = new Dictionary<string, string> { { "pat-B", "pat-B" } };
+                bool setCalled = false; Action<string> set = b => { setCalled = true; };
+                Func<bool> empty = liveHistory ? (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), store, "ProvablyEmpty") : () => true;
+                Ui.Set(src, "HistoryEmpty", empty);
+                Ui.Set(src, "BoundNow", false);
+                var args = new object[m.GetParameters().Length]; args[0] = ""; args[1] = ""; args[2] = list; args[3] = set; for (int i = 4; i < args.Length; i++) args[i] = false;
+                string pick = Ui.UI(() => (string)m.Invoke(src, args));
+                if (liveHistory)
+                    Ui.Ok(pick == null && !setCalled && (bool)Ui.Get(src, "OwnerUnknown"), "L8: with her 40 readings, the only patient pat-B is not taken (" + (pick ?? "none") + "), reported as unknown");
+                else
+                    Ui.Ok(pick == "pat-B" && setCalled, "L8 control: with an empty history the only patient is still taken (" + (pick ?? "none") + ")");
+            }
+            Ui.Poll("lia"); Thread.Sleep(1500);
+            Ui.Ok(Ui.UI(() => (int)Ui.Call(store, "CountBefore", long.MaxValue)) == 40 && DiskBound("lia") == "", "L8: after a real poll (offline), still 40 readings and no patient saved");
+            // the explicit choice
+            GoPeople();
+            Thread.Sleep(800); Ui.UI(() => { });
+            Ui.UI(() => { var pg = Ui.Get(Ui.form, "pg"); var pd = (IList)Ui.Get(pg, "PD"); var d = pd.Cast<object>().First(x => (string)Ui.Get(x, "Id") == "lia"); Ui.Set(d, "LibrePatientId", "pat-B"); Ui.Set(pg, "peopleDirty", true); });
+            Ui.Note("harness-set: Lia's patient pat-B chosen in the People page's draft (what choosing it after Search does; Search needs the network)");
+            Ui.Expect("can't check whether the new connection belongs to the same person", "Apply");
+            int d0 = Ui.Dialogs;
+            if (!Save("L8 save")) return;
+            Ui.Ok(Ui.Dialogs == d0 + 1 && LastDialogBody().Contains("40"), "L8: the save asked what to do with Lia's 40 readings (answered with the default: a new history)");
+            var lia = Person("Lia");
+            string newId = lia == null ? null : Ui.UI(() => (string)Ui.Get(lia, "Id"));
+            Ui.Ok(newId != null && newId != "lia", "L8: Lia now uses a new history (" + newId + ")");
+            var disk = newId == null ? null : OnDisk(newId);
+            Ui.Ok(disk != null && (string)Ui.Get(disk, "LibrePatientId") == "pat-B", "L8: pat-B is saved as her chosen patient on disk");
+            var old = Activator.CreateInstance(Ui.T("DataStore"));
+            Ui.Set(old, "FileName", oldFile); Ui.Set(old, "ReadOnly", true); Ui.Call(old, "Load");
+            int oldRows = (int)Ui.Call(old, "CountBefore", long.MaxValue);
+            Ui.Ok(oldRows == 40, "L8: her old history is still on disk with its 40 readings (" + oldRows + ")");
+            Ui.Ok(newId != null && Ui.UI(() => (int)Ui.Call(Ui.Store(newId), "CountBefore", long.MaxValue)) == 0, "L8: the new history starts empty");
+            Ui.Checkpoint("R/lostbind", "Lia's patient chosen, new history", "People \u00B7 open", State, 7, true, false);
         }
 
         /// <summary>RC3: after a restart on bindrace's data: Lia keeps her name and pat-A. Then what LibreLinkUp's patient choice
