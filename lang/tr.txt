@@ -853,3 +853,4 @@
 880|Siz düzeltene kadar ikisi de aynı değerleri gösterir. Bunu Kişiler veya Veri kaynağı bölümünde değiştirin.
 881|Bu kişinin hastasını Kişiler (Ara) bölümünde seçin: hesabı ana kişiden kopyalandı.
 882|Bu hesabın takip ettiği hasta diske kaydedilemedi, bu yüzden henüz değer alınmıyor. Bir sonraki sorguda yeniden denenecek; diskte boş alan olduğundan emin olun.
+883|Bu bağlantının zaten bir geçmişi var, ancak GlucoWin bunun hangi hastaya ait olduğunu bilemiyor. Hastayı Veri kaynağı veya Kişiler bölümünde seçin (Ara) ve geçmişle ne yapılacağına karar verin. O zamana kadar değer alınmıyor.

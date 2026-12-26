@@ -853,3 +853,4 @@
 880|Até corrigir, os dois mostram as mesmas leituras. Altere em Pessoas ou em Fonte de dados.
 881|Escolha o paciente desta pessoa em Pessoas (Buscar): a conta foi copiada da pessoa principal.
 882|Não foi possível salvar no disco o paciente que esta conta segue, por isso ainda não são recebidas leituras. Será tentado novamente na próxima consulta; verifique se há espaço livre no disco.
+883|Esta conexão já tem histórico, mas o GlucoWin não consegue saber de que paciente ele é. Escolha o paciente (Buscar) em Fonte de dados ou em Pessoas e decida o que fazer com o histórico. Até lá, nenhuma leitura é recebida.

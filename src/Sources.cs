@@ -63,12 +63,23 @@ namespace GlucoPC
         /// is saved first, and the engine polls again at once with it.</summary>
         public volatile bool BoundNow;
 
+        /// <summary>RC4 (L8): set by the engine before each fetch: true only when the history these readings would go to is
+        /// known to be empty (DataStore.ProvablyEmpty). Not set (a call without an engine): treated as not empty.</summary>
+        internal Func<bool> HistoryEmpty;
+
+        /// <summary>RC4 (L8): set by ResolvePatient when the account's only patient was not bound because this connection's
+        /// history is not known to be empty: which patient it belongs to cannot be told, so the user chooses.</summary>
+        public volatile bool OwnerUnknown;
+
         /// <summary>The patient to fetch (GW-20). A chosen patient: only that one. None chosen: the patient bound earlier
         /// (protected in boundEnc), and never another one in its place, even if it is now the account's only patient; if none
         /// is bound yet, the account's only patient is bound (setBound) and null is returned for this poll, so no reading is
-        /// taken in before the binding is saved. Returns null when there is no patient to fetch.</summary>
+        /// taken in before the binding is saved. RC4 (L8): only into a history known to be empty; a history that holds readings, or
+        /// cannot be shown to be empty, is never given a patient automatically (its readings cannot say whose they are): the
+        /// user chooses the patient, and the save asks what to do with the history. Returns null when there is no patient to fetch.</summary>
         internal string ResolvePatient(string chosen, string boundEnc, Dictionary<string, string> patients, Action<string> setBound, bool copyWaits = false)
         {
+            OwnerUnknown = false;
             if (copyWaits) return null; // MP-05 follow-up: a copied account waits for an explicit choice, never binds by itself
             if (!string.IsNullOrEmpty(chosen)) return PickPatient(chosen, patients);
             if (!string.IsNullOrEmpty(boundEnc))
@@ -80,9 +91,19 @@ namespace GlucoPC
             }
             string pid = PickPatient("", patients);
             if (pid == null) return null;
+            Func<bool> empty = HistoryEmpty;
+            bool isEmpty;
+            try { isEmpty = empty != null && empty(); } catch { isEmpty = false; }
+            if (!isEmpty) { OwnerUnknown = true; return null; }
             setBound(Crypto.Protect(pid));
             BoundNow = true;
             return null;
+        }
+
+        /// <summary>RC4 (L8): why nothing is fetched while the history's patient is unknown.</summary>
+        internal static string OwnerUnknownText()
+        {
+            return I18n.T("Esta conexión ya tiene historial, pero GlucoWin no puede saber de qué paciente es. Elige el paciente (Buscar) en Fuente de datos o en Personas y decide qué hacer con el historial. Hasta entonces no se toman lecturas.");
         }
 
         /// <summary>Why ResolvePatient found no patient to fetch.</summary>
@@ -380,7 +401,7 @@ namespace GlucoPC
                     }
                     string pid = ResolvePatient(s.LibrePatientId, s.LibreBoundEnc, patients, b => { s.LibreBoundEnc = b; s.Save(); }, s.CopyWaits);
                     if (BoundNow) return null; // the binding is saved before any reading is taken in (GW-20)
-                    if (pid == null) { LastError = NoPatient(s.LibrePatientId, s.LibreBoundEnc); return null; }
+                    if (pid == null) { LastError = OwnerUnknown ? OwnerUnknownText() : NoPatient(s.LibrePatientId, s.LibreBoundEnc); return null; }
                     if (!PatientIdOk(pid)) { LastError = I18n.T("LibreLinkUp: respuesta sin datos."); return null; }
 
                     var root = Check(s, Call(s, "GET", "/llu/connections/" + pid + "/graph", null), "");
@@ -797,7 +818,7 @@ namespace GlucoPC
                     }
                     string pid = ResolvePatient(s.MedPatientId, s.MedBoundEnc, patients, b => { s.MedBoundEnc = b; s.Save(); }, s.CopyWaits);
                     if (BoundNow) return null; // the binding is saved before any reading is taken in (GW-20)
-                    if (pid == null) { LastError = NoPatient(s.MedPatientId, s.MedBoundEnc); return null; }
+                    if (pid == null) { LastError = OwnerUnknown ? OwnerUnknownText() : NoPatient(s.MedPatientId, s.MedBoundEnc); return null; }
 
                     long from = HistoryFrom(st, 24);
                     var o = Check(Http.Request("GET", Base(s) + "/mobile/ajax/monitor?flag=monitor_list", Hdr(), null, jar, false));

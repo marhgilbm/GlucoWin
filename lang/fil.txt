@@ -855,3 +855,4 @@
 880|Hangga't hindi mo ito naaayos, pareho ang ipinapakitang reading ng dalawa. Palitan ito sa Mga tao o sa Pinagkukunan ng data.
 881|Piliin ang pasyente ng taong ito sa Mga tao (Hanapin): kinopya ang account niya mula sa pangunahing tao.
 882|Hindi ma-save sa disk ang pasyenteng sinusundan ng account na ito, kaya wala pang kinukuhang reading. Susubukan ulit sa susunod na pagkuha; tiyaking may libreng espasyo sa disk.
+883|May history na ang koneksyong ito, pero hindi matukoy ng GlucoWin kung kaninong pasyente ito. Piliin ang pasyente (Hanapin) sa Pinagkukunan ng data o sa Mga tao, at magpasya kung ano ang gagawin sa history. Hanggang doon, walang kinukuhang reading.

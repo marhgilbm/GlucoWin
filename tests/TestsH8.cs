@@ -430,16 +430,15 @@ namespace GlucoPC.Tests
                 var src = new H8PatSrc { Med = med, Now = now };
                 src.Patients["A"] = "Patient A";
                 e = H6Engine(id, null); e.SourceFactory = () => src;
-                // the existing history of this connection (written before 2.10.4, with no binding: GW20-T08)
-                e.Store.Add(new[] { new GlucoseValue(now - 3600000, 99) }); e.Store.Save();
+                // a new connection: its history is empty (RC4, L8: only then is the only patient bound automatically; an older
+                // history without a binding is GW20-T08 below)
                 e.Poll();
-                Eq(1, Vals(e.Store).Count, tag + ": the first poll binds the only patient and takes nothing in yet");
+                Eq(0, Vals(e.Store).Count, tag + ": the first poll binds the only patient and takes nothing in yet");
                 Ok(!string.IsNullOrEmpty(med ? e.S.MedBoundEnc : e.S.LibreBoundEnc), tag + ": the binding is kept in the settings");
                 Ok(Crypto.Unprotect(med ? e.S.MedBoundEnc : e.S.LibreBoundEnc) == "A", tag + ": protected, and it is patient A");
                 Ok(!(med ? e.S.MedBoundEnc : e.S.LibreBoundEnc).Contains("A\""), tag + ": not stored as plain text");
                 e.Poll();
-                Ok(Vals(e.Store).Count == 4 && e.Store.Current != null && e.Store.Current.Mgdl == 111, tag + ": then A's readings are taken in (" + Vals(e.Store).Count + ")");
-                Ok(Vals(e.Store).Any(x => x.Mgdl == 99), "GW20-T08: the readings stored before the binding are kept");
+                Ok(Vals(e.Store).Count == 3 && e.Store.Current != null && e.Store.Current.Mgdl == 111, tag + ": then A's readings are taken in (" + Vals(e.Store).Count + ")");
                 // the account's only patient is now B
                 src.Patients.Clear(); src.Patients["B"] = "Patient B";
                 now += 600000; src.Now = now;
@@ -453,6 +452,23 @@ namespace GlucoPC.Tests
                 Ok(Vals(e.Store).All(x => x.Mgdl != 222), "GW20-T05: with several patients only the bound one is followed");
             }
             finally { if (e != null) e.Stop(); H8Reset(); H6Gone(id); }
+            // GW20-T08, superseded by RC4 (L8): a history written before 2.10.4 (readings, no binding) cannot say whose it is,
+            // so the account's only patient is no longer bound into it automatically: nothing is taken in until the user
+            // chooses the patient; the stored readings are kept
+            string old = id + "o";
+            now = H6Now; Gl.Clock = () => now;
+            try
+            {
+                var src = new H8PatSrc { Med = med, Now = now };
+                src.Patients["A"] = "Patient A";
+                e = H6Engine(old, null); e.SourceFactory = () => src;
+                e.Store.Add(new[] { new GlucoseValue(now - 3600000, 99) }); e.Store.Save();
+                e.Poll(); e.Poll();
+                Ok(string.IsNullOrEmpty(med ? e.S.MedBoundEnc : e.S.LibreBoundEnc), "GW20-T08 (RC4, L8) " + tag + ": an older history without a binding: the only patient is not bound");
+                Ok(Vals(e.Store).Count == 1 && Vals(e.Store)[0].Mgdl == 99, "GW20-T08 (RC4, L8) " + tag + ": nothing is taken in; the stored reading is kept (" + Vals(e.Store).Count + ")");
+                Ok(e.LastError != "", "GW20-T08 (RC4, L8) " + tag + ": the user is told to choose the patient");
+            }
+            finally { if (e != null) e.Stop(); H8Reset(); H6Gone(old); }
         }
 
         static void Test_H8_GW20_T03_LibreSolePatientChange() { H8PatientScenario(false, "h8c3"); }

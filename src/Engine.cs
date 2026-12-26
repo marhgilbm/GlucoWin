@@ -63,6 +63,10 @@ namespace GlucoPC
         /// <summary>The committed connection is still the one this engine was made for (GW-18).</summary>
         public bool Bound { get { return S.MainVersion == boundMain; } }
 
+        /// <summary>RC4 (L8): the last poll found an existing history with no known patient and took nothing in: the user must
+        /// choose the patient (see Source.ResolvePatient).</summary>
+        public volatile bool OwnerUnknown;
+
         public Engine(AppSettings s, string historyFile, string tag)
         {
             S = s;
@@ -267,10 +271,17 @@ namespace GlucoPC
             so.UnitMismatch = false;
             so.UnitUnconfirmed = false;
             so.BoundNow = false;
+            // RC4 (L8): the account's only patient is bound automatically only into this engine's own history, and only when
+            // that history is known to be empty
+            so.OwnerUnknown = false;
+            so.HistoryEmpty = Store.ProvablyEmpty;
             Reading r;
             DataStore.BeginPoll(Store, gen, () => run && Bound); // readings the source adds while fetching are checked too
             try { r = so.Fetch(snap, Store); }
             finally { DataStore.EndPoll(); }
+            bool wasUnknown = OwnerUnknown;
+            OwnerUnknown = so.OwnerUnknown;
+            if (OwnerUnknown && !wasUnknown) Log.I(Pre + "Fuente " + so.Name + ": historial sin paciente conocido; no se elige ninguno automáticamente");
             // stopped (person removed, GlucoWin closing), or the source, connection or history changed meanwhile: what was
             // fetched belongs to the old settings and is never stored, shown or alarmed (C09, D01, GW-18)
             if (!run || !Bound || Store.Closed || Store.Generation != gen)

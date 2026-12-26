@@ -1131,6 +1131,27 @@ namespace GlucoPC
         /// <summary>Copies changed display/alarm settings to the other people.</summary>
         void SyncPeople() { foreach (var pr in people) pr.Sync(S); }
 
+        /// <summary>The settings change of a main connection save (CommitMainSource), for S.CommitSource; static so it can be
+        /// tested without a window (RC4). newId: the history the connection uses from now on.</summary>
+        internal static Action MainChange(AppSettings S, PersonConfig draft, SourceChange change, string newId)
+        {
+            bool resetSession = change == SourceChange.Identity || change == SourceChange.Credentials;
+            return () =>
+            {
+                string state = S.LibreStateEnc, version = S.LibreVersion;
+                string libreBound = S.LibreBoundEnc, medBound = S.MedBoundEnc;
+                draft.ApplyTo(S);
+                S.LibreStateEnc = resetSession ? "" : state; // the session of another account is never kept
+                S.LibreVersion = version;
+                // GW-20: the patient the provider bound is the committed one's; another person (or one not proven the same)
+                // starts unbound, and the provider binds it again before any reading is taken in (RC4, L8: only into an
+                // empty history; a patient chosen in Search is followed as chosen)
+                S.LibreBoundEnc = change == SourceChange.Identity ? "" : libreBound;
+                S.MedBoundEnc = change == SourceChange.Identity ? "" : medBound;
+                S.MainHistoryId = newId;
+            };
+        }
+
         /// <summary>Applies the main person's new connection (GW-15). change says how it differs from the committed one;
         /// choice what happens to the current history when the person followed may have changed (Identity).
         /// 1. GW-18: the old engine is stopped first (a poll still running is fenced off): no poll can pair the new connection
@@ -1150,21 +1171,8 @@ namespace GlucoPC
                 try { newId = HistoryIds.NewUnused(S, null); }
                 catch (Exception ex) { Log.E("Nuevo historial: " + ex.GetType().Name); return false; }
             }
-            bool resetSession = change == SourceChange.Identity || change == SourceChange.Credentials;
             StopMainEngine();
-            bool ok = S.CommitSource(() =>
-            {
-                string state = S.LibreStateEnc, version = S.LibreVersion;
-                string libreBound = S.LibreBoundEnc, medBound = S.MedBoundEnc;
-                draft.ApplyTo(S);
-                S.LibreStateEnc = resetSession ? "" : state; // the session of another account is never kept
-                S.LibreVersion = version;
-                // GW-20: the patient the provider bound is the committed one's; another person (or one not proven the same)
-                // starts unbound, and the provider binds it again before any reading is taken in
-                S.LibreBoundEnc = change == SourceChange.Identity ? "" : libreBound;
-                S.MedBoundEnc = change == SourceChange.Identity ? "" : medBound;
-                S.MainHistoryId = newId;
-            });
+            bool ok = S.CommitSource(MainChange(S, draft, change, newId));
             if (!ok)
             {
                 StartMainEngine(); // the old committed connection and history, never the draft

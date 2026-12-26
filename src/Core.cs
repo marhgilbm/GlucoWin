@@ -934,6 +934,7 @@ namespace GlucoPC
                     DamagedAtLoad = MalformedAtLoad = 0;
                     // GW-19: blocked while the deletion is not certainly finished, also when only marking it finished failed
                     deletionBlocked = r.Pending || r.FinalizeFailed; deletionUnknown = false;
+                    if (!deletionBlocked) lock (lck) heldAtLoad = 0; // RC4 (L8): a finished deletion leaves this history empty
                     lastDeleteTry = Environment.TickCount;
                     loadedEpoch = EpochOf(Stem); // this copy started the deletion: it may write again once it is finished
                 }
@@ -1263,6 +1264,23 @@ namespace GlucoPC
             return bad;
         }
 
+        // RC4 (L8): what the last load found, for ProvablyEmpty
+        volatile bool loadDone;
+        int heldAtLoad;
+
+        /// <summary>RC4 (L8): this history is known to hold nothing: it was loaded completely, every file was read, nothing was
+        /// read from disk or taken in since (pruned readings count: they were there), no reading is current, no file was
+        /// damaged or set aside, no recovery copy or known gap exists, and no deletion is in doubt. Anything it cannot tell is
+        /// "not empty". A finished deletion (Clear) makes it empty again; its recovery copies, if kept, do not.
+        /// Checks a few file names only (the history is not read), and only when a patient would be chosen automatically.</summary>
+        public bool ProvablyEmpty()
+        {
+            if (!loadDone || FilesUnread || deletionBlocked || deletionUnknown || DamagedAtLoad > 0 || MalformedAtLoad > 0) return false;
+            lock (lck) if (vals.Count > 0 || heldAtLoad > 0 || appended > 0 || current != null) return false;
+            try { return HistoryIntegrity.Archives(Stem).Count == 0 && HistoryIntegrity.Open(Stem).Count == 0; }
+            catch { return false; }
+        }
+
         /// <summary>Damaged encrypted lines skipped when the history was loaded (a copy of the file as it was is kept).</summary>
         public int DamagedAtLoad { get; private set; }
         /// <summary>A history file of this person exists but could not be read, or was set aside unread (another key): what is in memory is not all of it.</summary>
@@ -1397,6 +1415,7 @@ namespace GlucoPC
         {
             try
             {
+                loadDone = false;
                 loadedEpoch = EpochOf(Stem); // GW-19, GW-21: a deletion that starts after this makes this copy stale
                 var list = new List<GlucoseValue>();
                 bool hasCsv, hasDat;
@@ -1438,7 +1457,9 @@ namespace GlucoPC
                     if (carried.TryGetValue(Stem, out l)) { extra = new List<GlucoseValue>(l); if (!ReadOnly) carried.Remove(Stem); }
                 }
                 int onDisk = list.Count;
+                lock (lck) heldAtLoad = list.Count; // RC4 (L8): read from disk, before pruning
                 if (extra != null) list.AddRange(extra.Where(v => v != null && v.Time > clearedBefore));
+                if (list.Count > onDisk) lock (lck) heldAtLoad = list.Count;
                 bool fromMemory = list.Count > onDisk;
                 long oldestFromMemory = fromMemory ? list.Skip(onDisk).Min(v => v.Time) : 0;
                 lock (lck)
@@ -1466,6 +1487,7 @@ namespace GlucoPC
                     }
                 }
                 DamagedAtLoad = damaged;
+                loadDone = true;
                 if (Current != null)
                 {
                     Current.Delta = Delta(Current.Time, Current.Mgdl, true);

@@ -853,3 +853,4 @@
 880|Tant que ce n'est pas corrigé, les deux affichent les mêmes valeurs. Modifiez-le dans Personnes ou Source de données.
 881|Choisissez le patient de cette personne dans Personnes (Rechercher) : son compte a été copié de la personne principale.
 882|Le patient suivi par ce compte n'a pas pu être enregistré sur le disque, donc aucune mesure n'est encore prise en compte. Nouvel essai à la prochaine consultation ; vérifiez qu'il reste de l'espace disque.
+883|Cette connexion a déjà un historique, mais GlucoWin ne peut pas savoir à quel patient il appartient. Choisissez le patient (Rechercher) dans Source de données ou Personnes, et décidez quoi faire de l'historique. D'ici là, aucune mesure n'est prise en compte.

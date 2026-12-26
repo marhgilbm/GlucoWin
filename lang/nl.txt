@@ -853,3 +853,4 @@
 880|Tot je dit oplost, tonen beide dezelfde waarden. Wijzig het bij Personen of Gegevensbron.
 881|Kies de patiënt van deze persoon bij Personen (Zoeken): het account is van de hoofdpersoon gekopieerd.
 882|De patiënt die dit account volgt kon niet op de schijf worden opgeslagen, dus er worden nog geen metingen overgenomen. Bij de volgende ophaling wordt het opnieuw geprobeerd; controleer of er schijfruimte vrij is.
+883|Deze verbinding heeft al een geschiedenis, maar GlucoWin kan niet zien van welke patiënt die is. Kies de patiënt (Zoeken) in Gegevensbron of Personen en beslis wat er met de geschiedenis moet gebeuren. Tot dan worden er geen metingen overgenomen.
