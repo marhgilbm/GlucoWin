@@ -31,7 +31,7 @@ if ($Plan -eq "") {
             "save|save-1024|--name=1024 --rebuild;restart|restart-1024|--expect=save-1024;save-negative|save-negative|;" +
             "rollback|rollback|--fresh --alarms;live|live-hidden|--fresh --alarms --ov=off;live|live-main|--fresh --alarms --ov=main;live|live-all|--fresh --alarms --ov=all;live|live-silent|--fresh --alarms --ov=all --silent;" +
             "own|own|--fresh;soak|soak|--fresh;" +
-            "privacy|privacy|--fresh --prodcapture --ov=all;addperson|addperson|--fresh --phonebox;export|export|--fresh --dash=Anna;tray|tray|--fresh;bindrace|bindrace|--fresh --libre;bindcheck|bindcheck|;" +
+            "privacy|privacy|--fresh --prodcapture --ov=all;addperson|addperson|--fresh --phonebox;export|export|--fresh --dash=Anna;tray|tray|--fresh;bindrace|bindrace|--fresh --libre;bindcheck|bindcheck|;lostbind|lostbind|--fresh --libre --lost;" +
             $(if ($OldExe) { "upgrade|upgrade|--upgrade;upgrade|upgrade-restart|--upgrade-expect=`$o\upgrade-expect-upgrade.txt;" } else { "" }) +
             "selftest-fail|selftest|--fresh"
 }
