@@ -317,8 +317,13 @@ namespace GlucoPC
     {
         public static Stats Compute(ExportData d, ExportPeriod p)
         {
-            long end = p.Days ? p.To : p.To; // [From, To): a reading exactly at the end of a day period belongs to the next day
-            return ReportCalc.Statistics(d.Range(p.From - Calc.ContextMs, Math.Min(d.To, end)), p.From, end, d.TargetMin, d.TargetMax, ReportCalc.CoverageCadenceMs);
+            long end = p.To; // [From, To): a reading exactly at the end of a day period belongs to the next day
+            var ctx = d.Range(p.From - Calc.ContextMs, Math.Min(d.To, end));
+            var st = ReportCalc.Statistics(ctx, p.From, end, d.TargetMin, d.TargetMax, ReportCalc.CoverageCadenceMs);
+            // EP-06: whole local days are counted as dates, not as 24-hour blocks back from the end (a 25-hour date is one day,
+            // a short partial today is its own day); a span back from now keeps its blocks
+            if (p.Days) { st.DaysWithData = ReportCalc.DatesWithData(ctx, p.From, end, d.Zone); st.DaysTotal = p.DayCount; }
+            return st;
         }
 
         public const string Dash = "\u2014";

@@ -132,8 +132,13 @@ namespace GlucoPC
             flow.WrapContents = false;
             flow.AutoSize = true;
             flow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            flow.Location = new Point(Theme.S(18), Theme.S(6));
+            // EP-08: the options column is docked to the panel's visible width (after a vertical scroll bar), so it is never
+            // wider than what shows and the panel never scrolls sideways; its contents are fitted to that width whenever it
+            // changes (FitOptions). Before, the first layout ran before the notes were wrapped and left a stale sideways range.
+            flow.Dock = DockStyle.Top;
+            flow.Padding = new Padding(Theme.S(18), Theme.S(6), Theme.S(18), Theme.S(6));
             flow.BackColor = Theme.Bg;
+            flow.SizeChanged += delegate { FitOptions(); };
             side.Controls.Add(flow);
 
             if (target.Multi)
@@ -332,15 +337,47 @@ namespace GlucoPC
                 side.SetBounds(0, 0, w, sh);
                 preview.SetBounds(0, sh, w, avail - sh);
             }
-            int inner = side.ClientSize.Width - Theme.S(36) - SystemInformation.VerticalScrollBarWidth;
-            if (nameBox != null) nameBox.Width = Math.Max(Theme.S(160), Math.Min(Theme.S(260), inner));
-            if (period != null) period.Width = Math.Max(Theme.S(160), Math.Min(Theme.S(260), inner));
-            if (paper != null) paper.Width = Math.Max(Theme.S(160), Math.Min(Theme.S(260), inner));
-            foreach (Control c in flow.Controls)
-                if (c is Label) c.MaximumSize = new Size(Math.Max(Theme.S(160), inner), 0);
-            foreach (var c in new[] { cStats, cCompare, cHistory, cAgp, cRaw, cGloss, hideName })
-                if (c != null) c.MaximumSize = new Size(Math.Max(Theme.S(160), inner), 0);
+            FitOptions();
             preview.Invalidate();
+        }
+
+        int fittedTo = -1;
+        bool fitting;
+
+        /// <summary>EP-08: fits the options to the column's usable width (the visible width less its padding): the fields are at
+        /// most S(260) wide and never wider than the column, and every label and check box wraps within it, nested ones
+        /// included. Runs when the column's width changes (window size, a vertical scroll bar coming or going) and after text
+        /// changes; a pass that changes nothing does not lay out again.</summary>
+        internal void FitOptions()
+        {
+            if (fitting) return;
+            int inner = Math.Max(Theme.S(40), flow.ClientSize.Width - flow.Padding.Horizontal);
+            fitting = true;
+            try
+            {
+                if (inner != fittedTo)
+                {
+                    fittedTo = inner;
+                    int field = Math.Min(inner, Theme.S(260));
+                    foreach (var c in new Control[] { nameBox, period, paper })
+                        if (c != null) c.Width = Math.Max(Theme.S(40), field - c.Margin.Horizontal);
+                }
+                FitText(flow, inner);
+            }
+            finally { fitting = false; }
+        }
+
+        static void FitText(Control parent, int inner)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                if (c is Label || c is CheckBox)
+                {
+                    var max = new Size(Math.Max(Theme.S(20), inner - c.Margin.Horizontal), 0);
+                    if (c.MaximumSize != max) c.MaximumSize = max;
+                }
+                else if (c.HasChildren) FitText(c, inner - c.Margin.Horizontal - c.Padding.Horizontal);
+            }
         }
 
         protected override void OnKeyDown(KeyEventArgs e)

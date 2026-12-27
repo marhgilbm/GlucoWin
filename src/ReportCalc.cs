@@ -76,6 +76,18 @@ namespace GlucoPC
             return hit.Count;
         }
 
+        /// <summary>EP-06: a period of whole local days counts its days as calendar dates: how many local dates (in the given
+        /// zone) hold at least one reading of [from, end). A 25-hour date (clocks back) is one date, and a short last date (today,
+        /// partial) still counts; context readings before from and a reading exactly at end (the next date) are not credited.</summary>
+        public static int DatesWithData(IEnumerable<GlucoseValue> readings, long from, long end, TimeZoneInfo zone)
+        {
+            var dates = new HashSet<DateTime>();
+            foreach (var x in Calc.Clean(readings))
+                if (x.Time >= from && x.Time < end)
+                    dates.Add(TimeZoneInfo.ConvertTimeFromUtc(DateTimeOffset.FromUnixTimeMilliseconds(x.Time).UtcDateTime, zone ?? TimeZoneInfo.Local).Date);
+            return dates.Count;
+        }
+
         /// <summary>"80 of 90 days": days with readings first, then days in the period, in the given (translated) format.</summary>
         public static string DaysText(int withData, int total, string format)
         {

@@ -705,8 +705,53 @@ namespace GlucoPC
                 var it = item as UiItem;
                 f = ItemFont(it != null ? it.Key : text);
             }
+            if (MiddleEllipsis)
+            {
+                // EP-09: measured middle shortening inside the area the arrow leaves free, so a distinguishing end (a queue
+                // number) stays visible; & is shown as it is; the item itself, its tooltip and accessible text are unchanged
+                var area = TextArea(e.Bounds, (e.State & DrawItemState.ComboBoxEdit) != 0);
+                TextRenderer.DrawText(e.Graphics, FitMiddle(text, f, area.Width), f, area, sel ? Theme.OnAccent : Theme.Fg, MiddleFlags);
+                return;
+            }
             TextRenderer.DrawText(e.Graphics, text, f, new Rectangle(e.Bounds.X + Theme.S(6), e.Bounds.Y, e.Bounds.Width - Theme.S(6), e.Bounds.Height),
-                sel ? Theme.OnAccent : Theme.Fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | (MiddleEllipsis ? TextFormatFlags.PathEllipsis : TextFormatFlags.EndEllipsis));
+                sel ? Theme.OnAccent : Theme.Fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        }
+
+        internal const TextFormatFlags MiddleFlags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+
+        /// <summary>The width the drop-down arrow takes at the right of the closed box (the box WndProc paints over it).</summary>
+        internal static int ArrowWidth { get { return SystemInformation.VerticalScrollBarWidth + 3; } }
+
+        /// <summary>Where an item's text goes: after the left inset and, in the closed box, before the arrow and a gap (the
+        /// smaller of the item's own right edge and the arrow's left edge, so the arrow is never taken off twice).</summary>
+        internal Rectangle TextArea(Rectangle item, bool closedBox)
+        {
+            int left = item.X + Theme.S(6);
+            int right = item.Right - Theme.S(2);
+            if (closedBox) right = Math.Min(right, ClientSize.Width - ArrowWidth - Theme.S(4));
+            return new Rectangle(left, item.Y, Math.Max(0, right - left), item.Height);
+        }
+
+        /// <summary>The text as it fits the width: whole when it fits, otherwise its start and its end with "…" between them
+        /// (measured, not counted in characters; the end gets as much as the start).</summary>
+        internal static string FitMiddle(string text, Font f, int width)
+        {
+            if (string.IsNullOrEmpty(text) || Measure(text, f) <= width) return text;
+            const string dots = "\u2026";
+            int lo = 0, hi = text.Length - 1;
+            string best = dots;
+            while (lo <= hi)
+            {
+                int k = (lo + hi) / 2;
+                string s = text.Substring(0, k - k / 2).TrimEnd() + dots + text.Substring(text.Length - k / 2).TrimStart();
+                if (Measure(s, f) <= width) { best = s; lo = k + 1; } else hi = k - 1;
+            }
+            return best;
+        }
+
+        internal static int Measure(string s, Font f)
+        {
+            return TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), MiddleFlags).Width;
         }
     }
 
@@ -917,10 +962,12 @@ namespace GlucoPC
         readonly HashSet<DateTime> marked;
         DateTime month;
         int hoverCell = -1, hoverNav;
-        // the keyboard's day (arrows move it, Enter or Space picks it); ringed once a key was used
+        // the keyboard's day (arrows move it, Enter or Space picks it); ringed once the user moved it or the month (EP-07: a
+        // month arrow or the wheel shows the ring straight away, so what is ringed is what Enter would pick)
         DateTime cursor;
-        bool keyed;
-        // the day of the month last chosen (kept when a shorter month is shown on the way: 31 Mar, Feb, Mar gives 31 Mar)
+        bool ring;
+        // the day last chosen by day navigation (kept when a shorter month is shown on the way: 31 Mar, Feb, Mar gives 31 Mar;
+        // the month arrows, the wheel and Page Up/Down keep it)
         int wantDay;
         readonly int pad = Theme.S(12), head = Theme.S(44), dow = Theme.S(26), cellH = Theme.S(34);
 
@@ -1018,7 +1065,7 @@ namespace GlucoPC
                     if (sel) using (var b = new SolidBrush(Theme.Accent)) g.FillEllipse(b, circle);
                     else if (on && i == hoverCell) using (var b = new SolidBrush(Theme.Mix(Theme.Input, Theme.Fg, 0.15f))) g.FillEllipse(b, circle);
                     if (d == DateTime.Today && !sel) using (var pen = new Pen(Theme.Accent, Theme.S(1.5f))) g.DrawEllipse(pen, circle);
-                    if (keyed && d == cursor) using (var pen = new Pen(Theme.Fg, Theme.S(2f))) g.DrawEllipse(pen, circle.X - Theme.S(1), circle.Y - Theme.S(1), circle.Width + Theme.S(2), circle.Height + Theme.S(2));
+                    if (ring && d == cursor) using (var pen = new Pen(Theme.Fg, Theme.S(2f))) g.DrawEllipse(pen, circle.X - Theme.S(1), circle.Y - Theme.S(1), circle.Width + Theme.S(2), circle.Height + Theme.S(2));
                     Color c = sel ? Theme.OnAccent : !on ? Theme.Mix(Theme.Dim, BackColor, 0.65f) : has ? Theme.Fg : Theme.Dim;
                     if (!inMonth && !sel) c = Theme.Mix(c, BackColor, 0.45f);
                     TextRenderer.DrawText(g, d.Day.ToString(), has || sel ? bold : Theme.Small, Rectangle.Round(rc), c, cc);
@@ -1059,9 +1106,9 @@ namespace GlucoPC
             if (e.Delta != 0) ShowMonth(e.Delta > 0 ? -1 : 1);
         }
 
-        /// <summary>EP-02: the month arrows and the wheel show another month and the keyboard's day goes with it (the day the
-        /// user last chose with the keys where that month has it, otherwise its last day; always an allowed day), so Enter
-        /// never picks a day from a month no longer shown. Nothing is picked here.</summary>
+        /// <summary>EP-02/EP-07: the month arrows, the wheel and Page Up/Down show another month and the keyboard's day goes
+        /// with it (the day last chosen by day navigation where that month has it, otherwise its last day; always an allowed
+        /// day), ringed at once, so Enter never picks a day from a month no longer shown. Nothing is picked here.</summary>
         void ShowMonth(int delta)
         {
             if (delta < 0 ? !CanPrev : !CanNext) return;
@@ -1070,12 +1117,14 @@ namespace GlucoPC
             MoveCursor(new DateTime(m.Year, m.Month, day), false);
         }
 
-        /// <summary>Moves the keyboard's day (within the allowed days), shows its month and tells assistive technology.</summary>
-        void MoveCursor(DateTime d, bool byKey)
+        /// <summary>Moves the keyboard's day (within the allowed days), shows its month and its ring, and tells assistive
+        /// technology; a deliberate day move (prefer) makes its day the one later month moves keep.</summary>
+        void MoveCursor(DateTime d, bool prefer)
         {
             cursor = Clamp(d);
             month = new DateTime(cursor.Year, cursor.Month, 1);
-            if (byKey) { keyed = true; wantDay = cursor.Day; }
+            ring = true;
+            if (prefer) wantDay = cursor.Day;
             AccessibleDescription = cursor.ToString("D");
             if (IsHandleCreated) AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
             Invalidate();
@@ -1084,6 +1133,8 @@ namespace GlucoPC
         /// <summary>The keyboard's day (what Enter or Space would pick) and the month shown, for tests and assistive checks.</summary>
         internal DateTime CursorDay { get { return cursor; } }
         internal DateTime MonthShown { get { return month; } }
+        /// <summary>Whether the keyboard's day is ringed now (what painting uses).</summary>
+        internal bool RingShown { get { return ring; } }
 
         protected override bool IsInputKey(Keys k)
         {
@@ -1107,8 +1158,13 @@ namespace GlucoPC
                 case Keys.Right: d = d.AddDays(1); break;
                 case Keys.Up: d = d.AddDays(-7); break;
                 case Keys.Down: d = d.AddDays(7); break;
-                case Keys.PageUp: d = d.AddMonths(-1); break;
-                case Keys.PageDown: d = d.AddMonths(1); break;
+                case Keys.PageUp: case Keys.PageDown:
+                    // EP-07: like the month arrows, keeping the preferred day (31 Mar, Page Up, Page Down gives 31 Mar)
+                    // (no month left that way: the earliest or latest allowed day)
+                    e.Handled = true;
+                    int dir = e.KeyCode == Keys.PageUp ? -1 : 1;
+                    if (dir < 0 ? CanPrev : CanNext) ShowMonth(dir); else MoveCursor(dir < 0 ? min : max, false);
+                    return;
                 case Keys.Home: d = new DateTime(d.Year, d.Month, 1); break;
                 case Keys.End: d = new DateTime(d.Year, d.Month, 1).AddMonths(1).AddDays(-1); break;
                 case Keys.Enter: case Keys.Space:
