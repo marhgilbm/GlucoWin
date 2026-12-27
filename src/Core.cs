@@ -1285,6 +1285,9 @@ namespace GlucoPC
         public int DamagedAtLoad { get; private set; }
         /// <summary>A history file of this person exists but could not be read, or was set aside unread (another key): what is in memory is not all of it.</summary>
         public bool FilesUnread { get { return datBroken || csvBroken || setAsideAtLoad; } }
+        /// <summary>A history file, encrypted or plain, failed to load and is still unread now, whatever the status reason (key,
+        /// unavailable or unreadable). A copy set aside at load is not counted: it is recorded as a gap and judged by its record.</summary>
+        public bool ReadFailed { get { return datBroken || csvBroken; } }
         bool setAsideAtLoad;
         /// <summary>Rows of the plain history file that were not readings when it was loaded (a header does not count).</summary>
         public int MalformedAtLoad { get; private set; }

@@ -22,7 +22,7 @@ namespace GlucoPC.Tests
         /// <summary>A store with one reading every 5 minutes from start to end (local dates in the zone), value from f.</summary>
         static DataStore V21010Store(DateTime startLocal, DateTime endLocal, Func<int, int> f)
         {
-            var st = new DataStore { NoRetention = true };
+            var st = new DataStore { NoRetention = true, FileName = "history_v21010" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".csv" };
             var vals = new List<GlucoseValue>();
             long a = Gl.FromDate(startLocal), b = Gl.FromDate(endLocal);
             int i = 0;
@@ -52,30 +52,16 @@ namespace GlucoPC.Tests
             finally { Gl.Zone = keepZone; Gl.Clock = keepClock; }
         }
 
-        static ExportDoc V21010Visit(DataStore st, AppSettings s, ExportOptions o, long now, DateTime today, string name, bool multi = false, string person = "")
+        /// <summary>VR-06: a thin fixture over the production builder (ExportBuild.Visit, what MainForm.BuildExport runs): the
+        /// period, the AGP to the period's real end, the raw rows and the page plan all come from production. Only the seeded
+        /// store, the target, the name rules, the fixed clock, zone and culture are the test's. The warning is the selected
+        /// store's own, as production passes it, unless a test gives one.</summary>
+        static ExportDoc V21010Visit(DataStore st, AppSettings s, ExportOptions o, long now, DateTime today, string name, bool multi = false, string person = "", ExportWarning warn = null)
         {
             var t = ExportTarget.For(ExportKind.Visit, st);
             t.Multi = multi; t.PersonName = person;
-            var doc = new ExportDoc { Kind = ExportKind.Visit, Options = o.Clone() };
-            string err;
-            doc.Period = ExportPeriods.Visit(o, today, now, out err);
-            var ci = CultureInfo.GetCultureInfo("en-CA");
             string shown = multi ? (o.HideName ? "" : person) : (o.Name ?? "").Trim();
-            if (doc.Period == null)
-            {
-                doc.Data = ExportData.Capture(t, s, now, now, now, Gl.Local(now), ci, Gl.Zone ?? TimeZoneInfo.Local, shown);
-                doc.Error = err; doc.Plan(); return doc;
-            }
-            doc.PrevPeriod = doc.Period.Previous();
-            long endDay = Gl.FromDate(doc.Period.EndDate.AddDays(1));
-            doc.Data = ExportData.Capture(t, s, doc.PrevPeriod.From - Calc.ContextMs, Math.Max(doc.Period.To, endDay) + Calc.ContextMs, now, Gl.Local(now), ci, Gl.Zone ?? TimeZoneInfo.Local, shown);
-            doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
-            doc.Prev = ExportFigures.Compute(doc.Data, doc.PrevPeriod);
-            doc.Comparison = ExportFigures.Compare(doc.Prev, doc.Cur, doc.Data.Mmol, ci);
-            doc.Agp = Calc.Agp(doc.Data.Range(doc.Period.From, endDay - 1), doc.Period.From, endDay);
-            doc.RawRows = doc.Data.Range(doc.Period.From, Math.Min(doc.Period.Last, doc.Data.To));
-            doc.Plan();
-            return doc;
+            return ExportBuild.Visit(t, s, o, today, now, Gl.Local(now), CultureInfo.GetCultureInfo("en-CA"), Gl.Zone ?? TimeZoneInfo.Local, shown, warn ?? ExportWarning.For(st));
         }
 
         static string V21010Src(string file) { return File.ReadAllText(Path.Combine("src", file)); }
@@ -365,7 +351,9 @@ namespace GlucoPC.Tests
             });
             string dlg = V21010Src("ExportDialog.cs");
             Ok(Regex.Matches(dlg, @"Revalidate\(\)").Count >= 5, "snapshot: identity checked before and after the native dialogs");
-            Ok(dlg.Contains("if (Revalidate() || d != doc) return;"), "snapshot: output only from the revision shown");
+            // VR-06: "output only from the revision shown" is covered by behaviour, not source text: Test_VRfix_02_PendingRevision
+            // (a pending or changed revision reaches no dialog or job) and Test_VRFinal_06_RevisionAndFixture (a revision changed or
+            // made stale while Windows' Save or Print dialog is open writes no file and submits no page).
             Ok(V21010Src("ExportEntry.cs").Contains("doc.Error = ExportDialog.StaleText;"), "snapshot: a stale target is refused, never redirected");
         }
 
@@ -489,9 +477,12 @@ namespace GlucoPC.Tests
             string dlg = V21010Src("ExportDialog.cs");
             Ok(dlg.Contains("SafeExport.Write(file, pdf);"), "save: through SafeExport (temporary file, then replace: no partial file)");
             Ok(dlg.Contains("if (token.IsCancellationRequested || closing) { pdf = null; }"), "save: cancelled = nothing written");
-            Ok(dlg.Contains("PrinterSettings.InstalledPrinters.Count == 0"), "print: no printer = a message, nothing sent");
-            Ok(dlg.Contains("if (dlg.ShowDialog(this) != DialogResult.OK) return;"), "print/save: cancelling Windows' dialog does nothing");
-            Ok(dlg.Contains("pd.BeginPrint += (s, e) => { at = first; if (stale) e.Cancel = true; };"), "print: a changed export is not printed");
+            // VR-06: three source-text checks replaced by behaviour through the dialog's printer and save adapters:
+            // - no printer = the Save PDF message, nothing sent: Test_VRfix_05_PrinterFailures, stage "none";
+            // - cancelling Windows' dialog does nothing: Print in Test_VRfix_05_PrinterFailures, stage "cancel"; Save in
+            //   Test_VRFinal_06_RevisionAndFixture (no file, no message);
+            // - a changed export is not printed: Test_VRFinal_06_RevisionAndFixture (stale after the dialog: nothing submitted;
+            //   stale before the first page: the job's cancel callback says so and no page is rendered).
             Ok(!dlg.Contains("Log.I(\"" + "Vista previa exportada a PDF: \" + d.Kind + \", \" + file"), "log: no file path or name in the log");
             Ok(!Regex.IsMatch(dlg + V21010Src("ExportEntry.cs"), @"Log\.[IE]\([^;]*(PersonName|Data\.Name|ViewName|FileName|\bfile\b)"), "log: no names or paths logged");
         }

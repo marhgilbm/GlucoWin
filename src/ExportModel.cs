@@ -419,8 +419,8 @@ namespace GlucoPC
         public static ExportWarning For(DataStore store)
         {
             if (store == null) return Of(ExportWarningKind.Unverified);
-            var st = store.Status;
-            if (st != null && st.Problem && st.Reason == "unreadable") return Of(ExportWarningKind.Incomplete);
+            // VR-03A: an actual failed read of this store's own files, whatever the status says (a key problem can hide it)
+            if (store.ReadFailed) return Of(ExportWarningKind.Incomplete);
             switch (HistoryIntegrity.Check(store.StatusName))
             {
                 case HistoryIntegrity.Verdict.Incomplete: return Of(ExportWarningKind.Incomplete);
