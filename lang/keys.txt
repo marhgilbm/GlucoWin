@@ -965,3 +965,13 @@
 978|No se pudo usar la impresora y no se imprimió nada. Puedes usar Guardar PDF para guardar el informe e imprimirlo después.
 979|La impresión falló mientras se enviaba a la impresora. Puede que algunas páginas ya se hayan impreso: revisa la impresora antes de volver a intentarlo. También puedes usar Guardar PDF.
 980|Empieza con lo elegido en la tarjeta del panel. Cambiarlo aquí no cambia la tarjeta.
+981|Imprimir
+982|Impresora
+983|Páginas
+984|Todas las páginas ({0})
+985|Página actual ({0})
+986|Copias
+987|Horizontal
+988|Los informes se imprimen siempre en horizontal.
+989|Elige páginas entre 1 y {0}, con la primera antes de la última.
+990|Elige una impresora.

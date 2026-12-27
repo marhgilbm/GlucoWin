@@ -951,3 +951,13 @@
 978|L'imprimante n'a pas pu être utilisée et rien n'a été imprimé. Vous pouvez utiliser Enregistrer le PDF pour enregistrer le rapport et l'imprimer plus tard.
 979|L'impression a échoué pendant l'envoi à l'imprimante. Certaines pages ont peut-être déjà été imprimées : vérifiez l'imprimante avant de réessayer. Vous pouvez aussi utiliser Enregistrer le PDF.
 980|Commence avec le choix de la carte du tableau de bord. Le modifier ici ne change pas la carte.
+981|Imprimer
+982|Imprimante
+983|Pages
+984|Toutes les pages ({0})
+985|Page actuelle ({0})
+986|Copies
+987|Paysage
+988|Les rapports s'impriment toujours en paysage.
+989|Choisissez des pages entre 1 et {0}, la première avant la dernière.
+990|Choisissez une imprimante.

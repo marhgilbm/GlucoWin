@@ -951,3 +951,13 @@
 978|Não foi possível usar a impressora e nada foi impresso. Podes usar Guardar PDF para guardar o relatório e imprimi-lo mais tarde.
 979|A impressão falhou durante o envio para a impressora. Algumas páginas podem já ter sido impressas: verifica a impressora antes de tentar novamente. Também podes usar Guardar PDF.
 980|Começa com o que está escolhido no cartão do painel. Alterá-lo aqui não altera o cartão.
+981|Imprimir
+982|Impressora
+983|Páginas
+984|Todas as páginas ({0})
+985|Página atual ({0})
+986|Cópias
+987|Paisagem
+988|Os relatórios são sempre impressos em paisagem.
+989|Escolha páginas entre 1 e {0}, com a primeira antes da última.
+990|Escolha uma impressora.

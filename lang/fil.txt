@@ -953,3 +953,13 @@
 978|Hindi magamit ang printer at walang na-print. Puwede mong gamitin ang I-save ang PDF para i-save ang report at i-print ito mamaya.
 979|Pumalya ang pag-print habang ipinapadala ang report sa printer. Maaaring may mga pahinang na-print na: tingnan muna ang printer bago subukan ulit. Puwede mo ring gamitin ang I-save ang PDF.
 980|Nagsisimula sa napili sa card ng Dashboard. Ang pagbabago rito ay hindi nagbabago sa card.
+981|I-print
+982|Printer
+983|Mga pahina
+984|Lahat ng pahina ({0})
+985|Kasalukuyang pahina ({0})
+986|Mga kopya
+987|Landscape
+988|Laging naka-landscape ang pag-print ng mga ulat.
+989|Pumili ng mga pahina mula 1 hanggang {0}, na nauuna ang una sa huli.
+990|Pumili ng printer.

@@ -951,3 +951,13 @@
 978|De printer kon niet worden gebruikt en er is niets afgedrukt. Met PDF opslaan kun je het rapport opslaan en later afdrukken.
 979|Het afdrukken is mislukt tijdens het verzenden naar de printer. Mogelijk zijn er al pagina's afgedrukt: controleer de printer voordat je het opnieuw probeert. Je kunt ook PDF opslaan gebruiken.
 980|Begint met de keuze op de dashboardkaart. Hier wijzigen verandert de kaart niet.
+981|Afdrukken
+982|Printer
+983|Pagina's
+984|Alle pagina's ({0})
+985|Huidige pagina ({0})
+986|Exemplaren
+987|Liggend
+988|Rapporten worden altijd liggend afgedrukt.
+989|Kies pagina's tussen 1 en {0}, de eerste vóór de laatste.
+990|Kies een printer.

@@ -951,3 +951,13 @@
 978|Nie można było użyć drukarki i nic nie zostało wydrukowane. Możesz użyć opcji Zapisz PDF, aby zapisać raport i wydrukować go później.
 979|Drukowanie nie powiodło się podczas wysyłania do drukarki. Niektóre strony mogły już zostać wydrukowane: sprawdź drukarkę przed ponowną próbą. Możesz też użyć opcji Zapisz PDF.
 980|Zaczyna od wyboru na karcie pulpitu. Zmiana tutaj nie zmienia karty.
+981|Drukuj
+982|Drukarka
+983|Strony
+984|Wszystkie strony ({0})
+985|Bieżąca strona ({0})
+986|Kopie
+987|Pozioma
+988|Raporty są zawsze drukowane w orientacji poziomej.
+989|Wybierz strony od 1 do {0}, pierwszą przed ostatnią.
+990|Wybierz drukarkę.

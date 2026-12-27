@@ -951,3 +951,13 @@
 978|Der Drucker konnte nicht verwendet werden, es wurde nichts gedruckt. Mit „PDF speichern“ kannst du den Bericht speichern und später drucken.
 979|Beim Senden an den Drucker ist der Druck fehlgeschlagen. Möglicherweise wurden schon einige Seiten gedruckt: Prüfe den Drucker, bevor du es erneut versuchst. Du kannst auch „PDF speichern“ verwenden.
 980|Beginnt mit der Auswahl der Dashboard-Karte. Eine Änderung hier ändert die Karte nicht.
+981|Drucken
+982|Drucker
+983|Seiten
+984|Alle Seiten ({0})
+985|Aktuelle Seite ({0})
+986|Kopien
+987|Querformat
+988|Berichte werden immer im Querformat gedruckt.
+989|Wähle Seiten zwischen 1 und {0}, die erste vor der letzten.
+990|Wähle einen Drucker.

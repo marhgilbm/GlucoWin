@@ -951,3 +951,13 @@
 978|Yazıcı kullanılamadı ve hiçbir şey yazdırılmadı. Raporu kaydetmek ve daha sonra yazdırmak için PDF'yi kaydet seçeneğini kullanabilirsiniz.
 979|Yazıcıya gönderilirken yazdırma başarısız oldu. Bazı sayfalar zaten yazdırılmış olabilir: tekrar denemeden önce yazıcıyı kontrol edin. PDF'yi kaydet seçeneğini de kullanabilirsiniz.
 980|Panodaki kartta seçili olanla başlar. Burada değiştirmek kartı değiştirmez.
+981|Yazdır
+982|Yazıcı
+983|Sayfalar
+984|Tüm sayfalar ({0})
+985|Geçerli sayfa ({0})
+986|Kopya
+987|Yatay
+988|Raporlar her zaman yatay yazdırılır.
+989|1 ile {0} arasında sayfalar seçin, ilki sonuncudan önce olsun.
+990|Bir yazıcı seçin.

@@ -660,7 +660,7 @@ namespace GlucoPC
     sealed class WinPrintJob : IPrintJob
     {
         readonly PrintDocument pd = new PrintDocument();
-        PrintDialog dlg;
+        PrintSetup dlg;
         readonly bool letter;
 
         public WinPrintJob(bool letter, string jobName)
@@ -678,16 +678,20 @@ namespace GlucoPC
                 if (ps.Kind == (letter ? PaperKind.Letter : PaperKind.A4)) { pd.DefaultPageSettings.PaperSize = ps; break; }
         }
 
+        /// <summary>GlucoWin's own Print window (printer, pages, copies), not Windows' print dialog: that one offers an
+        /// orientation the report ignores. Always landscape on the report's paper; the printer's other settings are its own.</summary>
         public bool Ask(IWin32Window owner, int count, int current, out int first, out int last)
         {
             first = 0; last = count - 1;
-            dlg = new PrintDialog { Document = pd, UseEXDialog = true, AllowSomePages = true, AllowSelection = false, AllowCurrentPage = true };
-            pd.PrinterSettings.MinimumPage = 1; pd.PrinterSettings.MaximumPage = count;
-            pd.PrinterSettings.FromPage = 1; pd.PrinterSettings.ToPage = count;
+            var names = PrinterSettings.InstalledPrinters.Cast<string>().ToArray();
+            dlg = new PrintSetup(names, pd.PrinterSettings.PrinterName, count, current, letter);
             if (dlg.ShowDialog(owner) != DialogResult.OK) return false;
+            pd.PrinterSettings.PrinterName = dlg.Printer;
+            if (!pd.PrinterSettings.IsValid) return false;
+            pd.PrinterSettings.Copies = (short)dlg.CopyCount;
+            pd.PrinterSettings.Collate = true;
             Paper();
-            if (pd.PrinterSettings.PrintRange == PrintRange.SomePages) { first = pd.PrinterSettings.FromPage - 1; last = pd.PrinterSettings.ToPage - 1; }
-            else if (pd.PrinterSettings.PrintRange == PrintRange.CurrentPage) first = last = current;
+            first = dlg.First; last = dlg.Last;
             return true;
         }
 
@@ -695,6 +699,8 @@ namespace GlucoPC
         {
             int at = first;
             pd.BeginPrint += (s, e) => { at = first; if (cancelled()) e.Cancel = true; };
+            // every page in landscape, whatever the printer's saved preferences say
+            pd.QueryPageSettings += (s, e) => { e.PageSettings.Landscape = true; };
             pd.PrintPage += (s, e) =>
             {
                 if (cancelled()) { e.Cancel = true; return; }

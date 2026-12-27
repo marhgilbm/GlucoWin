@@ -951,3 +951,13 @@
 978|Non è stato possibile usare la stampante e non è stato stampato nulla. Puoi usare Salva PDF per salvare il report e stamparlo più tardi.
 979|La stampa non è riuscita durante l'invio alla stampante. Alcune pagine potrebbero essere già state stampate: controlla la stampante prima di riprovare. Puoi anche usare Salva PDF.
 980|Parte da quanto scelto nella scheda della dashboard. Cambiarlo qui non cambia la scheda.
+981|Stampa
+982|Stampante
+983|Pagine
+984|Tutte le pagine ({0})
+985|Pagina corrente ({0})
+986|Copie
+987|Orizzontale
+988|I report si stampano sempre in orizzontale.
+989|Scegli pagine tra 1 e {0}, con la prima prima dell'ultima.
+990|Scegli una stampante.
