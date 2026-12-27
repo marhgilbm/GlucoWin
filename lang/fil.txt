@@ -952,3 +952,4 @@
 977|Masyadong mahaba ang pangalan ng tao para magkasya sa mga pahina ng report. I-tick ang "Itago ang pangalan ng tao" para makapag-print o makapag-save ng PDF.
 978|Hindi magamit ang printer at walang na-print. Puwede mong gamitin ang I-save ang PDF para i-save ang report at i-print ito mamaya.
 979|Pumalya ang pag-print habang ipinapadala ang report sa printer. Maaaring may mga pahinang na-print na: tingnan muna ang printer bago subukan ulit. Puwede mo ring gamitin ang I-save ang PDF.
+980|Nagsisimula sa napili sa card ng Dashboard. Ang pagbabago rito ay hindi nagbabago sa card.

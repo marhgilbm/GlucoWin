@@ -147,12 +147,40 @@ namespace GlucoPC
             flow.Controls.Add(warnLabel);
 
             flow.Controls.Add(Head(I18n.T("Periodo del informe")));
-            if (target.Kind == ExportKind.Visit)
+            // the cards' previews start with the card's own selection; a period chosen here changes only this export
+            DateTime today = target.Today == DateTime.MinValue ? DateTime.Today : target.Today.Date;
+            if (target.Kind == ExportKind.History || target.Kind == ExportKind.Statistics)
             {
+                opt.SpanHours = target.Kind == ExportKind.History ? target.HistoryHours : target.StatsHours;
+                var ranges = target.Ranges ?? new int[0];
+                if (ranges.Length > 0 && target.RangeNames != null && target.RangeNames.Length == ranges.Length)
+                {
+                    period = Combo(I18n.T("Periodo del informe"));
+                    foreach (var n in target.RangeNames) period.Items.Add(n);
+                    period.SelectedIndex = Array.IndexOf(ranges, opt.SpanHours);
+                    period.SelectedIndexChanged += delegate
+                    {
+                        if (period.SelectedIndex < 0) return;
+                        opt.SpanHours = ranges[period.SelectedIndex];
+                        Changed();
+                    };
+                    flow.Controls.Add(period);
+                }
+            }
+            else if (target.Kind == ExportKind.Report && target.ReportView == 0)
+            {
+                // Readings by day: one day
+                ExportPeriods.ReportDefaults(opt, target, today);
+                startPick = Picker(I18n.T("Fecha"), opt.CustomEnd, v => { opt.CustomStart = v; opt.CustomEnd = v; });
+                flow.Controls.Add(startPick);
+            }
+            else
+            {
+                if (target.Kind == ExportKind.Report) ExportPeriods.ReportDefaults(opt, target, today);
                 period = Combo(I18n.T("Periodo del informe"));
                 foreach (int d in ExportOptions.Presets) period.Items.Add(I18n.T("{0} días", d));
                 period.Items.Add(I18n.T("Fechas personalizadas"));
-                period.SelectedIndex = Array.IndexOf(ExportOptions.Presets, 14);
+                period.SelectedIndex = opt.PeriodDays > 0 ? Array.IndexOf(ExportOptions.Presets, opt.PeriodDays) : period.Items.Count - 1;
                 period.SelectedIndexChanged += delegate
                 {
                     opt.PeriodDays = period.SelectedIndex < ExportOptions.Presets.Length ? ExportOptions.Presets[period.SelectedIndex] : 0;
@@ -160,7 +188,7 @@ namespace GlucoPC
                     Changed();
                 };
                 flow.Controls.Add(period);
-                customRow = new Panel { AutoSize = true, Visible = false, Margin = new Padding(0, Theme.S(6), 0, 0), BackColor = Theme.Bg };
+                customRow = new Panel { AutoSize = true, Visible = opt.PeriodDays == 0, Margin = new Padding(0, Theme.S(6), 0, 0), BackColor = Theme.Bg };
                 var cf = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Bg };
                 startPick = Picker(I18n.T("Fecha de inicio"), opt.CustomStart, v => opt.CustomStart = v);
                 endPick = Picker(I18n.T("Fecha de fin"), opt.CustomEnd, v => opt.CustomEnd = v);
@@ -171,7 +199,7 @@ namespace GlucoPC
             }
             periodDates = new Label { AutoSize = true, ForeColor = Theme.Fg, Margin = new Padding(0, Theme.S(6), 0, 0) };
             flow.Controls.Add(periodDates);
-            if (target.Kind != ExportKind.Visit) flow.Controls.Add(Note(I18n.T("El rango elegido en la tarjeta del panel.")));
+            if (target.Kind != ExportKind.Visit) flow.Controls.Add(Note(I18n.T("Empieza con lo elegido en la tarjeta del panel. Cambiarlo aquí no cambia la tarjeta.")));
             periodError = new Label { AutoSize = true, ForeColor = Color.FromArgb(229, 57, 53), Visible = false, Margin = new Padding(0, Theme.S(4), 0, 0) };
             flow.Controls.Add(periodError);
 

@@ -950,3 +950,4 @@
 977|De naam van de persoon is te lang voor de pagina's van het rapport. Vink 'Naam van de persoon verbergen' aan om af te drukken of de pdf op te slaan.
 978|De printer kon niet worden gebruikt en er is niets afgedrukt. Met PDF opslaan kun je het rapport opslaan en later afdrukken.
 979|Het afdrukken is mislukt tijdens het verzenden naar de printer. Mogelijk zijn er al pagina's afgedrukt: controleer de printer voordat je het opnieuw probeert. Je kunt ook PDF opslaan gebruiken.
+980|Begint met de keuze op de dashboardkaart. Hier wijzigen verandert de kaart niet.

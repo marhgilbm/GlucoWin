@@ -950,3 +950,4 @@
 977|Il nome della persona è troppo lungo per stare nelle pagine del report. Seleziona «Nascondi il nome della persona» per stampare o salvare il PDF.
 978|Non è stato possibile usare la stampante e non è stato stampato nulla. Puoi usare Salva PDF per salvare il report e stamparlo più tardi.
 979|La stampa non è riuscita durante l'invio alla stampante. Alcune pagine potrebbero essere già state stampate: controlla la stampante prima di riprovare. Puoi anche usare Salva PDF.
+980|Parte da quanto scelto nella scheda della dashboard. Cambiarlo qui non cambia la scheda.

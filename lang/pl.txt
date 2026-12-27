@@ -950,3 +950,4 @@
 977|Imię osoby jest za długie, aby zmieścić się na stronach raportu. Zaznacz „Ukryj imię osoby”, aby wydrukować lub zapisać PDF.
 978|Nie można było użyć drukarki i nic nie zostało wydrukowane. Możesz użyć opcji Zapisz PDF, aby zapisać raport i wydrukować go później.
 979|Drukowanie nie powiodło się podczas wysyłania do drukarki. Niektóre strony mogły już zostać wydrukowane: sprawdź drukarkę przed ponowną próbą. Możesz też użyć opcji Zapisz PDF.
+980|Zaczyna od wyboru na karcie pulpitu. Zmiana tutaj nie zmienia karty.

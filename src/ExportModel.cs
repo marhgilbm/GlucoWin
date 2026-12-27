@@ -17,6 +17,8 @@ namespace GlucoPC
         public static readonly int[] Presets = { 7, 14, 30, 90 };
         /// <summary>Doctor Visit Report period: 7, 14 (default), 30 or 90 days ending today; 0 = the custom dates.</summary>
         public int PeriodDays = 14;
+        /// <summary>History and Statistics previews: the range in hours (-1 = everything stored); starts as the card's own range.</summary>
+        public int SpanHours;
         public DateTime CustomStart, CustomEnd;
         /// <summary>One person: an optional name for this report only (blank or spaces: no name and no separator).</summary>
         public string Name = "";
@@ -53,6 +55,12 @@ namespace GlucoPC
         public int Generation;
         /// <summary>History card: its range in hours (-1 = everything stored). Statistics card: its own range.</summary>
         public int HistoryHours, StatsHours;
+        /// <summary>The History and Statistics cards' ranges (hours, -1 = everything stored) and their names, offered in the
+        /// preview; choosing one there changes only that export.</summary>
+        public int[] Ranges = new int[0];
+        public string[] RangeNames = new string[0];
+        /// <summary>Today when the preview opened (tests use a fixed day).</summary>
+        public DateTime Today;
         /// <summary>Reports card: the report on show and its dates.</summary>
         public int ReportView;
         public DateTime ReportStart, ReportEnd;
@@ -227,6 +235,42 @@ namespace GlucoPC
                 if (start.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
             }
             return Dates(start, end, now);
+        }
+
+        /// <summary>The Reports preview starts with the card's selection: Readings by day its one day; the other views the
+        /// matching preset when the card shows exactly that many days ending today, otherwise the card's own dates. The custom
+        /// dates always start as the card's.</summary>
+        public static void ReportDefaults(ExportOptions o, ExportTarget t, DateTime today)
+        {
+            DateTime start = t.ReportStart.Date, end = t.ReportEnd.Date;
+            if (end == DateTime.MinValue.Date || end > today.Date) end = today.Date;
+            if (start == DateTime.MinValue.Date || start > end) start = end;
+            if (t.ReportView == 0) start = end;
+            o.CustomStart = start; o.CustomEnd = end;
+            int days = (int)(end - start).TotalDays + 1;
+            o.PeriodDays = t.ReportView != 0 && end == today.Date && Array.IndexOf(ExportOptions.Presets, days) >= 0 ? days : 0;
+        }
+
+        /// <summary>The Reports preview's period: one day for Readings by day (view 0, the chosen day), otherwise as the Doctor
+        /// Visit Report (a preset ending today or the custom dates); null with a translated reason.</summary>
+        public static ExportPeriod Report(ExportOptions o, int view, DateTime today, long now, out string error)
+        {
+            if (view != 0) return Visit(o, today, now, out error);
+            error = null;
+            DateTime day = o.CustomEnd.Date;
+            if (o.CustomEnd == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
+            if (day > today.Date) { error = I18n.T("La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior."); return null; }
+            if (day.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
+            return Dates(day, day, now);
+        }
+
+        /// <summary>Start of a History or Statistics span, the cards' own rule: History, the range back from now or, for
+        /// everything stored, the oldest reading (at least 3 hours; 7 days when there are none); Statistics as its card.</summary>
+        public static long SpanFrom(ExportKind kind, int hours, long now, long first)
+        {
+            if (kind == ExportKind.Statistics) return Calc.StatsWindowStart(hours, now, first);
+            if (hours > 0) return now - hours * 3600000L;
+            return first > 0 ? Math.Min(first, now - 3 * 3600000L) : now - 168 * 3600000L;
         }
 
         /// <summary>Whole local days start..end (both included); a period reaching past now ends now.</summary>

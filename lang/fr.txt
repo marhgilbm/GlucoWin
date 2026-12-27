@@ -950,3 +950,4 @@
 977|Le nom de la personne est trop long pour tenir sur les pages du rapport. Cochez « Masquer le nom de la personne » pour imprimer ou enregistrer le PDF.
 978|L'imprimante n'a pas pu être utilisée et rien n'a été imprimé. Vous pouvez utiliser Enregistrer le PDF pour enregistrer le rapport et l'imprimer plus tard.
 979|L'impression a échoué pendant l'envoi à l'imprimante. Certaines pages ont peut-être déjà été imprimées : vérifiez l'imprimante avant de réessayer. Vous pouvez aussi utiliser Enregistrer le PDF.
+980|Commence avec le choix de la carte du tableau de bord. Le modifier ici ne change pas la carte.

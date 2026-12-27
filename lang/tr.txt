@@ -950,3 +950,4 @@
 977|Kişinin adı rapor sayfalarına sığmayacak kadar uzun. Yazdırmak veya PDF'yi kaydetmek için "Kişinin adını gizle" seçeneğini işaretleyin.
 978|Yazıcı kullanılamadı ve hiçbir şey yazdırılmadı. Raporu kaydetmek ve daha sonra yazdırmak için PDF'yi kaydet seçeneğini kullanabilirsiniz.
 979|Yazıcıya gönderilirken yazdırma başarısız oldu. Bazı sayfalar zaten yazdırılmış olabilir: tekrar denemeden önce yazıcıyı kontrol edin. PDF'yi kaydet seçeneğini de kullanabilirsiniz.
+980|Panodaki kartta seçili olanla başlar. Burada değiştirmek kartı değiştirmez.

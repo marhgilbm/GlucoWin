@@ -952,3 +952,4 @@
 977|The person's name is too long to fit on the report pages. Tick "Hide person’s name" to print or save the PDF.
 978|The printer could not be used and nothing was printed. You can use Save PDF to save the report and print it later.
 979|Printing failed while the report was being sent to the printer. Some pages may already have printed: check the printer before trying again. You can also use Save PDF.
+980|Starts with what the Dashboard card shows. Changing it here doesn't change the card.

@@ -95,9 +95,7 @@ namespace GlucoPC
         /// <summary>Start of the History chart: the selected range back from now, or the oldest reading for "All".</summary>
         long ChartFrom(long now)
         {
-            if (S.ChartHours > 0) return now - S.ChartHours * 3600000L;
-            long first = ViewStore.FirstTime;
-            return first > 0 ? Math.Min(first, now - 3 * 3600000L) : now - 168 * 3600000L;
+            return ExportPeriods.SpanFrom(ExportKind.History, S.ChartHours, now, ViewStore.FirstTime);
         }
 
         public MainForm(AppSettings s, bool startHidden)

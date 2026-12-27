@@ -950,3 +950,4 @@
 977|O nome da pessoa é demasiado longo para caber nas páginas do relatório. Marca «Ocultar o nome da pessoa» para imprimir ou guardar o PDF.
 978|Não foi possível usar a impressora e nada foi impresso. Podes usar Guardar PDF para guardar o relatório e imprimi-lo mais tarde.
 979|A impressão falhou durante o envio para a impressora. Algumas páginas podem já ter sido impressas: verifica a impressora antes de tentar novamente. Também podes usar Guardar PDF.
+980|Começa com o que está escolhido no cartão do painel. Alterá-lo aqui não altera o cartão.

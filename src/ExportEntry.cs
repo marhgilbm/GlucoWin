@@ -24,6 +24,9 @@ namespace GlucoPC
             t.StatsHours = S.StatsHours;
             t.ReportView = DayView;
             t.ReportStart = dayStart; t.ReportEnd = dayEnd; t.ReportFollowsToday = dayFollowsToday;
+            t.Ranges = RangeHours.Concat(LongRanges()).ToArray();
+            t.RangeNames = t.Ranges.Select(RangeName).ToArray();
+            t.Today = DateTime.Today;
             return t;
         }
 
@@ -54,14 +57,27 @@ namespace GlucoPC
                 case ExportKind.Visit:
                     return ExportBuild.Visit(t, S, o, today, now, localNow, ci, zone, name, warn);
                 case ExportKind.History:
-                    return ExportBuild.Span(ExportKind.History, t, S, o, ChartFrom(now), now, localNow, ci, zone, name, warn);
+                    return ExportBuild.Span(ExportKind.History, t, S, o, ExportPeriods.SpanFrom(ExportKind.History, Span(o, t), now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
                 case ExportKind.Statistics:
-                    return ExportBuild.Span(ExportKind.Statistics, t, S, o, Calc.StatsWindowStart(S.StatsHours, now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
+                    return ExportBuild.Span(ExportKind.Statistics, t, S, o, ExportPeriods.SpanFrom(ExportKind.Statistics, Span(o, t), now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
                 case ExportKind.Report:
                 {
-                    var rs = ReportSnapshot.Capture(ViewStore, S, dayStart, dayEnd, now, localNow, ci, zone);
+                    // the period chosen in the preview (it starts as the card's); the card keeps its own dates
+                    string perr;
+                    var p = ExportPeriods.Report(o, t.ReportView, today, now, out perr);
+                    if (p == null)
+                    {
+                        doc.Data = ExportData.Capture(t, S, now, now, now, localNow, ci, zone, name, warn);
+                        return ExportBuild.Finish(doc, perr);
+                    }
+                    // the report drawing reads the card's dates: point it at the chosen ones for this picture only (on the UI
+                    // thread, nothing paints in between) and put the card's back afterwards
+                    DateTime keepStart = dayStart, keepEnd = dayEnd; bool keepFollows = dayFollowsToday;
+                    dayStart = p.StartDate; dayEnd = p.EndDate; dayFollowsToday = p.EndDate == today;
+                    ReportSnapshot rs = null;
                     try
                     {
+                        rs = ReportSnapshot.Capture(ViewStore, S, dayStart, dayEnd, now, localNow, ci, zone);
                         List<string[]> table;
                         doc.ReportBody = ReportBodyImage(rs, out table);
                         doc.ReportTable = table;
@@ -69,14 +85,21 @@ namespace GlucoPC
                         doc.ReportName = DayViewName(DayView);
                         doc.ReportTag = DayViewTags[DayView];
                         doc.Data = ExportData.FromReport(t, rs, name, warn);
-                        doc.Period = ExportPeriods.Dates(dayStart, dayEnd, now);
+                        doc.Period = p;
                         if (doc.ReportBody == null) err = I18n.T("No hay lecturas para exportar.");
                     }
-                    finally { rs.Clear(); }
+                    finally { if (rs != null) rs.Clear(); dayStart = keepStart; dayEnd = keepEnd; dayFollowsToday = keepFollows; }
                     break;
                 }
             }
             return ExportBuild.Finish(doc, err);
+        }
+
+        /// <summary>The History or Statistics range for this revision: chosen in the preview, or the card's own.</summary>
+        static int Span(ExportOptions o, ExportTarget t)
+        {
+            if (o.SpanHours != 0) return o.SpanHours;
+            return t.Kind == ExportKind.History ? t.HistoryHours : t.StatsHours;
         }
 
         /// <summary>Opens the print preview for a card or the Doctor Visit Report, for the person shown now.</summary>
