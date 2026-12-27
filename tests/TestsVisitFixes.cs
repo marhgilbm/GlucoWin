@@ -328,18 +328,18 @@ namespace GlucoPC.Tests
                     period.SelectedIndex = period.Items.Count - 1;
                     Ok(dlg.Pending, "VR-02: changing the period is pending");
                     // the dialog fills custom dates from the real clock; this test runs on a fixed one (26 December): use its dates
-                    VrField<DateTimePicker>(dlg, "endPick").Value = today;
-                    VrField<DateTimePicker>(dlg, "startPick").Value = today.AddDays(-13);
+                    VrField<DateField>(dlg, "endPick").Value = today;
+                    VrField<DateField>(dlg, "startPick").Value = today.AddDays(-13);
                     dlg.FlushPending();
                     Ok(dlg.CanOutput(), "VR-02: a valid custom period can be output");
-                    VrField<DateTimePicker>(dlg, "endPick").Value = today.AddDays(-5);
-                    VrField<DateTimePicker>(dlg, "startPick").Value = today.AddDays(-1);
+                    VrField<DateField>(dlg, "endPick").Value = today.AddDays(-5);
+                    VrField<DateField>(dlg, "startPick").Value = today.AddDays(-1);
                     dlg.FlushPending();
                     Ok(VrDoc(dlg).Error != null && !dlg.CanOutput(), "VR-02: invalid dates block output");
                     int saves = rec.Saves.Count, jobs = pr.Jobs.Count;
                     VrAllOutputs(dlg);
                     Ok(rec.Saves.Count == saves && pr.Jobs.Count == jobs, "VR-02: invalid dates: no dialog, no job");
-                    VrField<DateTimePicker>(dlg, "startPick").Value = today.AddDays(-9);
+                    VrField<DateField>(dlg, "startPick").Value = today.AddDays(-9);
                     dlg.FlushPending();
                     Ok(dlg.CanOutput(), "VR-02: fixing the dates allows output again");
 

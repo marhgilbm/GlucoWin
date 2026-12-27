@@ -915,6 +915,9 @@ namespace GlucoPC
         readonly HashSet<DateTime> marked;
         DateTime month;
         int hoverCell = -1, hoverNav;
+        // the keyboard's day (arrows move it, Enter or Space picks it); ringed once a key was used
+        DateTime cursor;
+        bool keyed;
         readonly int pad = Theme.S(12), head = Theme.S(44), dow = Theme.S(26), cellH = Theme.S(34);
 
         public DayCalendar(DateTime min, DateTime max, DateTime selected, IEnumerable<DateTime> marked)
@@ -923,7 +926,10 @@ namespace GlucoPC
             this.min = min.Date; this.max = max.Date; this.selected = selected.Date;
             this.marked = new HashSet<DateTime>();
             foreach (var d in marked) this.marked.Add(d.Date);
-            month = new DateTime(this.selected.Year, this.selected.Month, 1);
+            cursor = Clamp(this.selected);
+            month = new DateTime(cursor.Year, cursor.Month, 1);
+            SetStyle(ControlStyles.Selectable, true);
+            TabStop = true;
             BackColor = Color.FromArgb(255, Theme.Card);
             Font = Theme.Base;
             Size = new Size(Theme.S(296), pad + head + dow + 6 * cellH + pad);
@@ -953,6 +959,7 @@ namespace GlucoPC
         }
 
         bool Allowed(DateTime d) { return d >= min && d <= max; }
+        DateTime Clamp(DateTime d) { d = d.Date; return d < min ? min : d > max ? max : d; }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -1006,6 +1013,7 @@ namespace GlucoPC
                     if (sel) using (var b = new SolidBrush(Theme.Accent)) g.FillEllipse(b, circle);
                     else if (on && i == hoverCell) using (var b = new SolidBrush(Theme.Mix(Theme.Input, Theme.Fg, 0.15f))) g.FillEllipse(b, circle);
                     if (d == DateTime.Today && !sel) using (var pen = new Pen(Theme.Accent, Theme.S(1.5f))) g.DrawEllipse(pen, circle);
+                    if (keyed && d == cursor) using (var pen = new Pen(Theme.Fg, Theme.S(2f))) g.DrawEllipse(pen, circle.X - Theme.S(1), circle.Y - Theme.S(1), circle.Width + Theme.S(2), circle.Height + Theme.S(2));
                     Color c = sel ? Theme.OnAccent : !on ? Theme.Mix(Theme.Dim, BackColor, 0.65f) : has ? Theme.Fg : Theme.Dim;
                     if (!inMonth && !sel) c = Theme.Mix(c, BackColor, 0.45f);
                     TextRenderer.DrawText(g, d.Day.ToString(), has || sel ? bold : Theme.Small, Rectangle.Round(rc), c, cc);
@@ -1046,6 +1054,133 @@ namespace GlucoPC
             if (e.Delta > 0 && CanPrev) month = month.AddMonths(-1);
             else if (e.Delta < 0 && CanNext) month = month.AddMonths(1);
             Invalidate();
+        }
+
+        protected override bool IsInputKey(Keys k)
+        {
+            switch (k & Keys.KeyCode)
+            {
+                case Keys.Left: case Keys.Right: case Keys.Up: case Keys.Down:
+                case Keys.PageUp: case Keys.PageDown: case Keys.Home: case Keys.End: case Keys.Enter: case Keys.Space:
+                    return true;
+            }
+            return base.IsInputKey(k);
+        }
+
+        /// <summary>Arrows move a day or a week, Page Up/Down a month, Home/End to the month's first or last day (always within
+        /// the allowed days); Enter or Space picks the day.</summary>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            DateTime d = cursor;
+            switch (e.KeyCode)
+            {
+                case Keys.Left: d = d.AddDays(-1); break;
+                case Keys.Right: d = d.AddDays(1); break;
+                case Keys.Up: d = d.AddDays(-7); break;
+                case Keys.Down: d = d.AddDays(7); break;
+                case Keys.PageUp: d = d.AddMonths(-1); break;
+                case Keys.PageDown: d = d.AddMonths(1); break;
+                case Keys.Home: d = new DateTime(d.Year, d.Month, 1); break;
+                case Keys.End: d = new DateTime(d.Year, d.Month, 1).AddMonths(1).AddDays(-1); break;
+                case Keys.Enter: case Keys.Space:
+                    e.Handled = true;
+                    if (Picked != null) Picked(cursor);
+                    return;
+                default: base.OnKeyDown(e); return;
+            }
+            e.Handled = true;
+            cursor = Clamp(d);
+            month = new DateTime(cursor.Year, cursor.Month, 1);
+            keyed = true;
+            AccessibleDescription = cursor.ToString("D");
+            AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
+            Invalidate();
+        }
+
+        /// <summary>Opens the calendar in a drop-down under the control (the Reports card's dates and the print preview's), with
+        /// the keyboard in it; picked is called with the chosen day after the drop-down closes.</summary>
+        public static ToolStripDropDown ShowUnder(Control anchor, DayCalendar cal, Action<DateTime> picked)
+        {
+            var host = new ToolStripControlHost(cal) { Margin = Padding.Empty, Padding = Padding.Empty, AutoSize = false, Size = cal.Size };
+            var drop = new ToolStripDropDown { Padding = Padding.Empty, BackColor = cal.BackColor, Renderer = new PlainDropRenderer() };
+            ScreenCapture.Track(drop);
+            drop.Items.Add(host);
+            cal.Picked += d => { drop.Close(); picked(d); };
+            drop.Closed += delegate { if (anchor.IsHandleCreated && !anchor.IsDisposed) anchor.BeginInvoke((Action)drop.Dispose); else drop.Dispose(); };
+            int x = Math.Min(0, anchor.Width - cal.Width);
+            var scr = anchor.PointToScreen(new Point(x, anchor.Height + Theme.S(4)));
+            if (scr.X < 0) x -= scr.X;
+            drop.Show(anchor, new Point(x, anchor.Height + Theme.S(4)));
+            cal.Focus();
+            return drop;
+        }
+    }
+
+    /// <summary>A date chosen with the themed calendar (DayCalendar), like the Reports card's date buttons: the button shows
+    /// the date and opens the calendar under it (click, Enter, Space, Alt+Down or F4). Windows' own date picker ignores the
+    /// theme, so the app uses this one for dates. The value always stays within MinDate..MaxDate.</summary>
+    class DateField : FlatBtn
+    {
+        DateTime val;
+        DateTime minDate = new DateTime(2000, 1, 1), maxDate = DateTime.Today;
+        readonly string label;
+        /// <summary>The days with readings (bright with a dot in the calendar), asked for when the calendar opens.</summary>
+        public Func<IEnumerable<DateTime>> Marked;
+        /// <summary>Optional date range to shade in the calendar (start and end), asked for when it opens.</summary>
+        public Func<Tuple<DateTime, DateTime>> Range;
+        public event EventHandler ValueChanged;
+
+        public DateField(string label, DateTime value) : base("", false, null)
+        {
+            this.label = label;
+            Margin = new Padding(0, Theme.S(2), 0, 0);
+            MakeAccessible(label);
+            Click += delegate { Open(); };
+            val = Clamp(value);
+            ShowValue();
+        }
+
+        public DateTime MinDate { get { return minDate; } set { minDate = value.Date; Value = val; } }
+        public DateTime MaxDate { get { return maxDate; } set { maxDate = value.Date; Value = val; } }
+
+        public DateTime Value
+        {
+            get { return val; }
+            set
+            {
+                var v = Clamp(value);
+                if (v == val) return;
+                val = v;
+                ShowValue();
+                if (ValueChanged != null) ValueChanged(this, EventArgs.Empty);
+            }
+        }
+
+        DateTime Clamp(DateTime d) { d = d.Date; return d < minDate ? minDate : d > maxDate ? maxDate : d; }
+
+        void ShowValue()
+        {
+            Text = val.ToString(val.Year == DateTime.Today.Year ? "d MMM" : "d MMM yyyy");
+            AccessibleName = label + ": " + val.ToString("D");
+            Width = TextRenderer.MeasureText(Text, Font).Width + Theme.S(32);
+            Invalidate();
+        }
+
+        /// <summary>Opens the themed calendar under the field.</summary>
+        internal ToolStripDropDown Open()
+        {
+            var cal = new DayCalendar(minDate, maxDate, val, Marked != null ? Marked() : new DateTime[0]) { AccessibleName = label };
+            var r = Range != null ? Range() : null;
+            if (r != null) { cal.RangeStart = r.Item1.Date; cal.RangeEnd = r.Item2.Date; }
+            return DayCalendar.ShowUnder(this, cal, d => Value = d);
+        }
+
+        protected override bool IsInputKey(Keys k) { return (k & Keys.KeyCode) == Keys.Down && (k & Keys.Alt) != 0 || (k & Keys.KeyCode) == Keys.F4 || base.IsInputKey(k); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if ((e.KeyCode == Keys.Down && e.Alt) || e.KeyCode == Keys.F4) { e.Handled = true; Open(); return; }
+            base.OnKeyDown(e);
         }
     }
 

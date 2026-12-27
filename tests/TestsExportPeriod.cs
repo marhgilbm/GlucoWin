@@ -116,7 +116,7 @@ namespace GlucoPC.Tests
                         Ok(built.Last().PeriodDays == 30, "EP: Reports: rebuilt for 30 days");
                         period.SelectedIndex = period.Items.Count - 1;
                         dlg.FlushPending();
-                        var sp = VrField<DateTimePicker>(dlg, "startPick"); var ep = VrField<DateTimePicker>(dlg, "endPick");
+                        var sp = VrField<DateField>(dlg, "startPick"); var ep = VrField<DateField>(dlg, "endPick");
                         Ok(sp != null && ep != null && sp.Value.Date == today.AddDays(-6) && ep.Value.Date == today, "EP: Reports: custom dates start as the card's");
                         Ok(built.Last().PeriodDays == 0 && built.Last().CustomStart == today.AddDays(-6), "EP: Reports: custom dates are used");
                     }
@@ -131,9 +131,9 @@ namespace GlucoPC.Tests
                 {
                     dlg.FlushPending();
                     Ok(VrField<ComboBox>(dlg, "period") == null, "EP: Readings by day: no range list");
-                    var sp = VrField<DateTimePicker>(dlg, "startPick");
+                    var sp = VrField<DateField>(dlg, "startPick");
                     Ok(sp != null && sp.Value.Date == today.AddDays(-2), "EP: Readings by day: starts on the card's day");
-                    Ok(VrField<DateTimePicker>(dlg, "endPick") == null, "EP: Readings by day: one date only");
+                    Ok(VrField<DateField>(dlg, "endPick") == null, "EP: Readings by day: one date only");
                     if (sp != null)
                     {
                         sp.Value = today.AddDays(-4);

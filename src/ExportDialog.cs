@@ -45,7 +45,7 @@ namespace GlucoPC
         readonly FlowLayoutPanel flow = new FlowLayoutPanel();
         readonly PreviewBox preview = new PreviewBox();
         ComboBox period, paper;
-        DateTimePicker startPick, endPick;
+        DateField startPick, endPick;
         Label periodDates, periodError, pagesLabel, status, pageLabel, personLabel, warnLabel;
         TextBox nameBox;
         CheckBox hideName, cStats, cCompare, cHistory, cAgp, cRaw, cGloss;
@@ -246,10 +246,14 @@ namespace GlucoPC
             flow.Controls.Add(pagesLabel);
         }
 
-        DateTimePicker Picker(string name, DateTime value, Action<DateTime> set)
+        /// <summary>A date in the theme's colours, like the Reports card's (Windows' own date picker ignores the theme); the
+        /// calendar marks the days with readings and shades the custom dates.</summary>
+        DateField Picker(string name, DateTime value, Action<DateTime> set)
         {
-            var p = new DateTimePicker { Format = DateTimePickerFormat.Short, Value = value, MaxDate = DateTime.Today, MinDate = new DateTime(2000, 1, 1), AccessibleName = name, Font = Theme.Base, CalendarForeColor = Theme.Fg };
-            p.ValueChanged += delegate { set(p.Value.Date); Changed(); };
+            var p = new DateField(name, value) { MaxDate = DateTime.Today, MinDate = new DateTime(2000, 1, 1) };
+            p.Marked = () => target.Store != null ? target.Store.Range(0, long.MaxValue).Select(v => Gl.Local(v.Time).Date).Distinct().ToList() : new List<DateTime>();
+            p.Range = () => endPick != null && opt.PeriodDays == 0 ? Tuple.Create(opt.CustomStart, opt.CustomEnd) : null;
+            p.ValueChanged += delegate { set(p.Value); Changed(); };
             return p;
         }
 

@@ -2725,22 +2725,13 @@ namespace GlucoPC
             var cal = new DayCalendar(FirstDay(), DateTime.Today, start && range ? dayStart : dayEnd,
                 ViewStore.Range(0, long.MaxValue).Select(v => Gl.Local(v.Time).Date).Distinct());
             if (range) { cal.RangeStart = dayStart; cal.RangeEnd = dayEnd; }
-            var host = new ToolStripControlHost(cal) { Margin = Padding.Empty, Padding = Padding.Empty, AutoSize = false, Size = cal.Size };
-            var drop = new ToolStripDropDown { Padding = Padding.Empty, BackColor = cal.BackColor, Renderer = new PlainDropRenderer() };
-            ScreenCapture.Track(drop);
-            drop.Items.Add(host);
-            cal.Picked += d =>
+            cal.AccessibleName = range ? (start ? I18n.T("Fecha de inicio") : I18n.T("Fecha de fin")) : I18n.T("Fecha");
+            DayCalendar.ShowUnder(btn, cal, d =>
             {
-                drop.Close();
                 if (!range) SetDays(d, d);
                 else if (start) SetDays(d, d > dayEnd ? d : dayEnd);
                 else SetDays(d < dayStart ? d : dayStart, d);
-            };
-            drop.Closed += delegate { BeginInvoke((Action)drop.Dispose); };
-            int x = Math.Min(0, btn.Width - cal.Width);
-            var scr = btn.PointToScreen(new Point(x, btn.Height + Theme.S(4)));
-            if (scr.X < 0) x -= scr.X;
-            drop.Show(btn, new Point(x, btn.Height + Theme.S(4)));
+            });
         }
 
         // "Reports"; in the enlarged window, with several people set up, "Reports - Anna"
