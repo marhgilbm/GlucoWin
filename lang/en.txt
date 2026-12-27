@@ -856,3 +856,93 @@
 881|Choose this person's patient in People (Search): their account was copied from the main person.
 882|The patient this account follows could not be saved on this PC's disk, so no readings are taken in yet. GlucoWin will try again at the next check; make sure there is free disk space.
 883|This connection already has a history, but GlucoWin can't tell which patient it belongs to. Choose the patient (Search) in Data source or People, and decide what to do with the history. Until then, no readings are taken in.
+884|(cont.)
+885|(continued)
+886|Current
+887|At least 15 minutes in a row below or above the target range.
+888|Shaded band: your target range. A gap in the line: no readings. Over long periods each point is an average, and the light line shows the lowest and highest reading.
+889|Every stored glucose value, with its local time, without averaging.
+890|Change
+891|Cancelled. Nothing was saved.
+892|Letter
+893|Coverage
+894|Data coverage
+895|Coefficient of variation: the standard deviation divided by the average, as a percentage.
+896|Previous period comparison
+897|Compare previous period
+898|How far readings spread from the average, in the glucose unit.
+899|Data on {0} of {1} days
+900|Data in {0} of {1} h
+901|Standard deviation
+902|Standard deviation (SD)
+903|GMI is an estimate, distinct from laboratory HbA1c.
+904|The period can be at most {0} days. Choose a shorter range.
+905|The period ends now: today is not over yet.
+906|The percentage of the time with data when glucose was within the target range.
+907|The range chosen on the Dashboard card.
+908|The time with glucose above the upper limit or below the lower limit, including very high and very low values.
+909|Choose at least one section: statistics summary, history graph or daily patterns (AGP).
+910|Choose the start and end dates.
+911|Choose a period of 7, 14, 30 or 90 days, or custom dates.
+912|Choose a start date in the year 2000 or later.
+913|Low or high episode
+914|Custom dates
+915|Glossary
+916|Glossary of terms
+917|Average glucose
+918|History graph
+919|Save PDF…
+920|Local time
+921|Print…
+922|Glucose management indicator (GMI)
+923|Doctor Visit Report
+924|The difference between two percentages. Going from 68% to 76% is an increase of 8 percentage points.
+925|The end date is before the start date. Choose an end date on or after the start date.
+926|The end date is after today. Choose today or an earlier date.
+927|The line is the median; the bands hold the middle 50% and 90% of each half hour's readings. Half hours without enough data are left empty.
+928|The average of the glucose readings in the chosen period.
+929|The part of the period with glucose readings. It is estimated from the spacing between the stored readings.
+930|Raw readings
+931|Readings {0}–{1} of {2}
+932|The lower and upper glucose limits shown in the report.
+933|CGM
+934|Metric
+935|Milligrams per decilitre, the glucose unit used in this report.
+936|Millimoles per litre, the glucose unit used in this report.
+937|Continuous glucose monitoring. A sensor records glucose readings throughout the day.
+938|Very low and very high
+939|No readings in the previous period ({0}): no comparison is possible.
+940|No readings in this period.
+941|No printer is installed. Use Save PDF to save the report.
+942|Could not print:
+943|The preview could not be prepared.
+944|Name on report (optional)
+945|Target {0}
+946|Hide person’s name
+947|Daily patterns (AGP)
+948|Report period
+949|Below 54 mg/dL (3.0 mmol/L) and above 250 mg/dL (13.9 mmol/L).
+950|Below range
+951|Above range
+952|Above and below range
+953|Preparing page {0} of {1}…
+954|Privacy
+955|Percentage points (pp)
+956|Previous page
+957|Next page
+958|Optional pages
+959|Statistics summary
+960|Report sections
+961|Only for this report. Leave blank to omit.
+962|Time in glucose ranges
+963|Time in range
+964|Time in range (TIR)
+965|All readings of the period laid over a single 24-hour day: the line is the median and the bands hold the middle 50% and 90% of the readings.
+966|A report of a period to take to an appointment: statistics, comparison, history and AGP.
+967|An estimate from the sensor's average glucose. It can differ from a laboratory HbA1c result.
+968|Print preview
+969|pp
+970|pp = percentage points.
+971|{0} days
+972|{0} preview pages · Print or PDF
+973|The person, the history or the Dashboard selection changed. Close this window and open it again to export the current data.

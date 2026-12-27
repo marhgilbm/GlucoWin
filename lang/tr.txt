@@ -854,3 +854,93 @@
 881|Bu kişinin hastasını Kişiler (Ara) bölümünde seçin: hesabı ana kişiden kopyalandı.
 882|Bu hesabın takip ettiği hasta diske kaydedilemedi, bu yüzden henüz değer alınmıyor. Bir sonraki sorguda yeniden denenecek; diskte boş alan olduğundan emin olun.
 883|Bu bağlantının zaten bir geçmişi var, ancak GlucoWin bunun hangi hastaya ait olduğunu bilemiyor. Hastayı Veri kaynağı veya Kişiler bölümünde seçin (Ara) ve geçmişle ne yapılacağına karar verin. O zamana kadar değer alınmıyor.
+884|(devam)
+885|(devamı)
+886|Şimdiki
+887|Hedef aralığın altında veya üstünde art arda en az 15 dakika.
+888|Gölgeli bant: hedef aralığınız. Çizgideki boşluk: okuma yok. Uzun dönemlerde her nokta bir ortalamadır ve açık renkli çizgi en düşük ve en yüksek okumayı gösterir.
+889|Kaydedilen her glukoz değeri, yerel saatiyle, ortalama alınmadan.
+890|Değişim
+891|İptal edildi. Hiçbir şey kaydedilmedi.
+892|Letter
+893|Kapsam
+894|Veri kapsamı
+895|Varyasyon katsayısı: standart sapmanın ortalamaya bölümü, yüzde olarak.
+896|Önceki dönemle karşılaştırma
+897|Önceki dönemle karşılaştır
+898|Okumaların ortalamadan ne kadar saptığı, glukoz biriminde.
+899|{1} günün {0} gününde veri
+900|{1} saatin {0} saatinde veri
+901|Standart sapma
+902|Standart sapma (SS)
+903|GMI bir tahmindir; laboratuvar HbA1c değerinden farklıdır.
+904|Dönem en fazla {0} gün olabilir. Daha kısa bir aralık seçin.
+905|Dönem şimdi bitiyor: bugün henüz bitmedi.
+906|Verinin olduğu sürede glukozun hedef aralıkta olduğu zamanın yüzdesi.
+907|Panel kartında seçilen aralık.
+908|Glukozun üst sınırın üstünde veya alt sınırın altında olduğu süre; çok yüksek ve çok düşük değerler dahil.
+909|En az bir bölüm seçin: istatistik özeti, geçmiş grafiği veya günlük örüntüler (AGP).
+910|Başlangıç ve bitiş tarihlerini seçin.
+911|7, 14, 30 veya 90 günlük bir dönem ya da özel tarihler seçin.
+912|2000 yılı veya sonrasından bir başlangıç tarihi seçin.
+913|Düşük veya yüksek atak
+914|Özel tarihler
+915|Sözlük
+916|Terimler sözlüğü
+917|Ortalama glukoz
+918|Geçmiş grafiği
+919|PDF'yi kaydet…
+920|Yerel saat
+921|Yazdır…
+922|Glukoz yönetim göstergesi (GMI)
+923|Doktor ziyareti raporu
+924|İki yüzde arasındaki fark. %68'den %76'ya çıkış 8 puanlık bir artıştır.
+925|Bitiş tarihi başlangıç tarihinden önce. Başlangıçla aynı veya daha sonraki bir bitiş tarihi seçin.
+926|Bitiş tarihi bugünden sonra. Bugünü veya daha önceki bir tarihi seçin.
+927|Çizgi medyandır; bantlar her yarım saatin okumalarının ortadaki %50'sini ve %90'ını içerir. Yeterli verisi olmayan yarım saatler boş kalır.
+928|Seçilen dönemdeki glukoz okumalarının ortalaması.
+929|Dönemin glukoz okuması olan kısmı. Kaydedilen okumalar arasındaki aralıktan tahmin edilir.
+930|Kaydedilen okumalar
+931|Okumalar {0}–{1} / {2}
+932|Raporda gösterilen alt ve üst glukoz sınırları.
+933|CGM
+934|Ölçüt
+935|Desilitre başına miligram; bu raporda kullanılan glukoz birimi.
+936|Litre başına milimol; bu raporda kullanılan glukoz birimi.
+937|Sürekli glukoz izleme. Bir sensör gün boyunca glukoz okumalarını kaydeder.
+938|Çok düşük ve çok yüksek
+939|Önceki dönemde ({0}) okuma yok: karşılaştırma yapılamaz.
+940|Bu dönemde okuma yok.
+941|Yüklü yazıcı yok. Raporu kaydetmek için PDF'yi kaydet'i kullanın.
+942|Yazdırılamadı:
+943|Önizleme hazırlanamadı.
+944|Rapordaki ad (isteğe bağlı)
+945|Hedef {0}
+946|Kişinin adını gizle
+947|Günlük örüntüler (AGP)
+948|Rapor dönemi
+949|54 mg/dL (3,0 mmol/L) altı ve 250 mg/dL (13,9 mmol/L) üstü.
+950|Aralığın altında
+951|Aralığın üstünde
+952|Aralığın üstünde ve altında
+953|Sayfa {0} / {1} hazırlanıyor…
+954|Gizlilik
+955|Yüzde puan (puan)
+956|Önceki sayfa
+957|Sonraki sayfa
+958|İsteğe bağlı sayfalar
+959|İstatistik özeti
+960|Rapor bölümleri
+961|Yalnızca bu rapor için. Eklememek için boş bırakın.
+962|Glukoz aralıklarında geçen süre
+963|Aralıkta geçen süre
+964|Aralıkta geçen süre (TIR)
+965|Dönemin tüm okumaları tek bir 24 saatlik güne yerleştirilir: çizgi medyandır, bantlar okumaların ortadaki %50'sini ve %90'ını içerir.
+966|Randevuya götürmek için bir dönemin raporu: istatistikler, karşılaştırma, geçmiş ve AGP.
+967|Sensörün ortalama glukozundan yapılan bir tahmin. Laboratuvar HbA1c sonucundan farklı olabilir.
+968|Baskı önizlemesi
+969|puan
+970|puan = yüzde puan.
+971|{0} gün
+972|{0} önizleme sayfası · Yazdır veya PDF
+973|Kişi, geçmiş veya paneldeki seçim değişti. Güncel verileri dışa aktarmak için bu pencereyi kapatıp yeniden açın.

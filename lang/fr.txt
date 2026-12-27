@@ -854,3 +854,93 @@
 881|Choisissez le patient de cette personne dans Personnes (Rechercher) : son compte a été copié de la personne principale.
 882|Le patient suivi par ce compte n'a pas pu être enregistré sur le disque, donc aucune mesure n'est encore prise en compte. Nouvel essai à la prochaine consultation ; vérifiez qu'il reste de l'espace disque.
 883|Cette connexion a déjà un historique, mais GlucoWin ne peut pas savoir à quel patient il appartient. Choisissez le patient (Rechercher) dans Source de données ou Personnes, et décidez quoi faire de l'historique. D'ici là, aucune mesure n'est prise en compte.
+884|(suite)
+885|(suite)
+886|Actuelle
+887|Au moins 15 minutes d'affilée sous ou au-dessus de la plage cible.
+888|Bande ombrée : ta plage cible. Un trou dans la courbe : aucune mesure. Sur de longues périodes, chaque point est une moyenne et la ligne claire montre la mesure la plus basse et la plus haute.
+889|Chaque valeur de glucose enregistrée, avec son heure locale, sans moyenne.
+890|Variation
+891|Annulé. Rien n'a été enregistré.
+892|Lettre US (Letter)
+893|Couverture
+894|Couverture des données
+895|Coefficient de variation : l'écart type divisé par la moyenne, en pourcentage.
+896|Comparaison avec la période précédente
+897|Comparer avec la période précédente
+898|À quel point les mesures s'écartent de la moyenne, dans l'unité de glucose.
+899|Données sur {0} jours sur {1}
+900|Données sur {0} h sur {1}
+901|Écart type
+902|Écart type (ET)
+903|Le GMI est une estimation, distincte de l'HbA1c de laboratoire.
+904|La période peut durer au plus {0} jours. Choisis un intervalle plus court.
+905|La période se termine maintenant : la journée n'est pas encore finie.
+906|Le pourcentage du temps avec des données où le glucose était dans la plage cible.
+907|La plage choisie sur la carte du tableau de bord.
+908|Le temps où le glucose était au-dessus de la limite haute ou sous la limite basse, valeurs très hautes et très basses comprises.
+909|Choisis au moins une section : résumé des statistiques, graphique de l'historique ou profils quotidiens (AGP).
+910|Choisis la date de début et la date de fin.
+911|Choisis une période de 7, 14, 30 ou 90 jours, ou des dates personnalisées.
+912|Choisis une date de début à partir de l'an 2000.
+913|Épisode bas ou haut
+914|Dates personnalisées
+915|Glossaire
+916|Glossaire des termes
+917|Glucose moyen
+918|Graphique de l'historique
+919|Enregistrer le PDF…
+920|Heure locale
+921|Imprimer…
+922|Indicateur de gestion du glucose (GMI)
+923|Rapport pour la consultation
+924|La différence entre deux pourcentages. Passer de 68 % à 76 % est une hausse de 8 points de pourcentage.
+925|La date de fin est antérieure à la date de début. Choisis une date de fin identique ou postérieure.
+926|La date de fin est après aujourd'hui. Choisis aujourd'hui ou une date antérieure.
+927|La ligne est la médiane ; les bandes contiennent les 50 % et 90 % centraux des mesures de chaque demi-heure. Les demi-heures sans assez de données restent vides.
+928|La moyenne des mesures de glucose de la période choisie.
+929|La partie de la période avec des mesures de glucose. Elle est estimée à partir de l'espacement entre les mesures enregistrées.
+930|Mesures enregistrées
+931|Mesures {0}–{1} sur {2}
+932|Les limites basse et haute de glucose indiquées dans le rapport.
+933|MCG
+934|Mesure
+935|Milligrammes par décilitre, l'unité de glucose utilisée dans ce rapport.
+936|Millimoles par litre, l'unité de glucose utilisée dans ce rapport.
+937|Mesure continue du glucose. Un capteur enregistre des mesures de glucose tout au long de la journée.
+938|Très bas et très haut
+939|Aucune mesure sur la période précédente ({0}) : comparaison impossible.
+940|Aucune mesure sur cette période.
+941|Aucune imprimante n'est installée. Utilise Enregistrer le PDF pour enregistrer le rapport.
+942|Impossible d'imprimer :
+943|L'aperçu n'a pas pu être préparé.
+944|Nom sur le rapport (facultatif)
+945|Cible {0}
+946|Masquer le nom de la personne
+947|Profils quotidiens (AGP)
+948|Période du rapport
+949|En dessous de 54 mg/dL (3,0 mmol/L) et au-dessus de 250 mg/dL (13,9 mmol/L).
+950|Sous la plage
+951|Au-dessus de la plage
+952|Au-dessus et en dessous de la plage
+953|Préparation de la page {0} sur {1}…
+954|Confidentialité
+955|Points de pourcentage (pts)
+956|Page précédente
+957|Page suivante
+958|Pages facultatives
+959|Résumé des statistiques
+960|Sections du rapport
+961|Uniquement pour ce rapport. Laisse vide pour ne pas l'inclure.
+962|Temps dans les plages de glucose
+963|Temps dans la plage
+964|Temps dans la plage (TIR)
+965|Toutes les mesures de la période superposées sur une seule journée de 24 heures : la ligne est la médiane et les bandes contiennent les 50 % et 90 % centraux des mesures.
+966|Un rapport sur une période à apporter en consultation : statistiques, comparaison, historique et AGP.
+967|Une estimation à partir du glucose moyen du capteur. Elle peut différer d'un résultat d'HbA1c de laboratoire.
+968|Aperçu avant impression
+969|pts
+970|pts = points de pourcentage.
+971|{0} jours
+972|{0} pages d'aperçu · Imprimer ou PDF
+973|La personne, l'historique ou la sélection du tableau de bord a changé. Ferme cette fenêtre et rouvre-la pour exporter les données actuelles.

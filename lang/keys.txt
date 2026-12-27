@@ -868,3 +868,93 @@
 881|Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.
 882|No se pudo guardar en el disco el paciente que sigue esta cuenta, así que todavía no se toman lecturas. Se volverá a intentar en la próxima consulta; comprueba que haya espacio en el disco.
 883|Esta conexión ya tiene historial, pero GlucoWin no puede saber de qué paciente es. Elige el paciente (Buscar) en Fuente de datos o en Personas y decide qué hacer con el historial. Hasta entonces no se toman lecturas.
+884|(cont.)
+885|(continuación)
+886|Actual
+887|Al menos 15 minutos seguidos por debajo o por encima del rango objetivo.
+888|Banda sombreada: tu rango objetivo. Un hueco en la línea: no hay lecturas. En periodos largos cada punto es una media y la línea clara muestra la lectura más baja y la más alta.
+889|Cada valor de glucosa guardado, con su hora local, sin promedios.
+890|Cambio
+891|Cancelado. No se guardó nada.
+892|Carta (Letter)
+893|Cobertura
+894|Cobertura de datos
+895|Coeficiente de variación: la desviación estándar dividida por la media, en porcentaje.
+896|Comparación con el periodo anterior
+897|Comparar con el periodo anterior
+898|Cuánto se alejan las lecturas de la media, en la unidad de glucosa.
+899|Datos en {0} de {1} días
+900|Datos en {0} de {1} h
+901|Desviación estándar
+902|Desviación estándar (DE)
+903|El GMI es una estimación, distinta de la HbA1c de laboratorio.
+904|El periodo puede tener como máximo {0} días. Acorta el intervalo.
+905|El periodo termina ahora: hoy aún no ha terminado.
+906|El porcentaje del tiempo con datos en que la glucosa estuvo dentro del rango objetivo.
+907|El rango elegido en la tarjeta del panel.
+908|El tiempo con la glucosa por encima del límite superior o por debajo del inferior, incluidos los valores muy altos o muy bajos.
+909|Elige al menos una sección: resumen de estadísticas, gráfico del historial o patrones diarios (AGP).
+910|Elige la fecha de inicio y la de fin.
+911|Elige un periodo de 7, 14, 30 o 90 días, o fechas personalizadas.
+912|Elige una fecha de inicio a partir del año 2000.
+913|Episodio bajo o alto
+914|Fechas personalizadas
+915|Glosario
+916|Glosario de términos
+917|Glucosa media
+918|Gráfico del historial
+919|Guardar PDF…
+920|Hora local
+921|Imprimir…
+922|Indicador de gestión de la glucosa (GMI)
+923|Informe para la consulta médica
+924|La diferencia entre dos porcentajes. Pasar del 68 % al 76 % es un aumento de 8 puntos porcentuales.
+925|La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior.
+926|La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior.
+927|La línea es la mediana; las bandas contienen el 50 % y el 90 % centrales de las lecturas de cada media hora. Las medias horas sin datos suficientes quedan vacías.
+928|La media de las lecturas de glucosa del periodo elegido.
+929|La parte del periodo con lecturas de glucosa. Se estima a partir del espaciado entre las lecturas guardadas.
+930|Lecturas registradas
+931|Lecturas {0}–{1} de {2}
+932|Los límites inferior y superior de glucosa que se muestran en el informe.
+933|MCG
+934|Medida
+935|Miligramos por decilitro, la unidad de glucosa usada en este informe.
+936|Milimoles por litro, la unidad de glucosa usada en este informe.
+937|Monitorización continua de glucosa. Un sensor registra lecturas de glucosa a lo largo del día.
+938|Muy bajo y muy alto
+939|No hay lecturas en el periodo anterior ({0}): no se puede comparar.
+940|No hay lecturas en este periodo.
+941|No hay ninguna impresora instalada. Usa Guardar PDF para guardar el informe.
+942|No se pudo imprimir:
+943|No se pudo preparar la vista previa.
+944|Nombre en el informe (opcional)
+945|Objetivo {0}
+946|Ocultar el nombre de la persona
+947|Patrones diarios (AGP)
+948|Periodo del informe
+949|Por debajo de 54 mg/dL (3,0 mmol/L) y por encima de 250 mg/dL (13,9 mmol/L).
+950|Por debajo del rango
+951|Por encima del rango
+952|Por encima y por debajo del rango
+953|Preparando la página {0} de {1}…
+954|Privacidad
+955|Puntos porcentuales (pp)
+956|Página anterior
+957|Página siguiente
+958|Páginas opcionales
+959|Resumen de estadísticas
+960|Secciones del informe
+961|Solo para este informe. Déjalo vacío para no incluirlo.
+962|Tiempo en los rangos de glucosa
+963|Tiempo en rango
+964|Tiempo en rango (TIR)
+965|Todas las lecturas del periodo sobre un solo día de 24 horas: la línea es la mediana y las bandas contienen el 50 % y el 90 % centrales de las lecturas.
+966|Un informe de un periodo para llevar a la consulta: estadísticas, comparación, historial y AGP.
+967|Una estimación a partir de la glucosa media del sensor. Puede ser distinta de un resultado de HbA1c de laboratorio.
+968|Vista previa de impresión
+969|pp
+970|pp = puntos porcentuales.
+971|{0} días
+972|{0} páginas de vista previa · Imprimir o PDF
+973|La persona, el historial o la selección del panel cambiaron. Cierra esta ventana y vuelve a abrirla para exportar los datos actuales.

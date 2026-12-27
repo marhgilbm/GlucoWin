@@ -1537,7 +1537,19 @@ namespace GlucoPC
             if (dayPop != null) dayPop.Close(); // the readings card goes back before the Dashboard is built again
             var p = new Page(I18n.T("Panel"), null);
             p.MaxContent = 1400;
-            if (DashPeople().Count > 0) p.Controls.Add(PersonPicker());
+            // v2.10.10: the Doctor Visit Report button: right of the heading with one person, beside the Person: list with several
+            visitBtn = new FlatBtn(I18n.T("Informe para la consulta médica"), true, delegate { OpenExport(ExportKind.Visit); });
+            visitBtn.MakeAccessible(I18n.T("Informe para la consulta médica"));
+            visitBtn.Margin = new Padding(0);
+            new ToolTip().SetToolTip(visitBtn, I18n.T("Un informe de un periodo para llevar a la consulta: estadísticas, comparación, historial y AGP."));
+            dashHead = new Panel { BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, Theme.S(2)) };
+            dashHeadLeft = DashPeople().Count > 0 ? PersonPicker() : p.Controls[0];
+            if (dashHeadLeft.Parent == p) p.Controls.Remove(dashHeadLeft);
+            dashHeadLeft.Location = Point.Empty;
+            dashHead.Controls.Add(dashHeadLeft);
+            dashHead.Controls.Add(visitBtn);
+            if (DashPeople().Count > 0) p.Controls.Add(dashHead);
+            else { p.Controls.Add(dashHead); p.Controls.SetChildIndex(dashHead, 0); }
             // all cards sit in one panel laid out to fit the window: value, people and History on the left, Statistics on the right
             dashRow = new DBPanel { BackColor = Color.Transparent, Margin = new Padding(0, Theme.S(8), 0, 0) };
             p.Controls.Add(dashRow);
@@ -1553,14 +1565,25 @@ namespace GlucoPC
             // CSV export at the far right of the History card: the same download icon as on the Reports card
             var exp = new IconBtn("\uE896", delegate { ExportCsv(); }) { Size = new Size(Theme.S(30), Theme.S(30)) };
             new ToolTip().SetToolTip(exp, I18n.T("Exportar a CSV"));
-            AddRangePicker(chartCard, I18n.T("Historial"), () => S.ChartHours, h => { S.ChartHours = h; S.Save(); RevealChart(); }, 6, new Control[] { exp });
+            exp.MakeAccessible(I18n.T("Exportar a CSV"));
+            // v2.10.10: PDF (the print preview) beside the CSV download
+            var histPdf = new IconBtn("\uEA90", delegate { OpenExport(ExportKind.History); }) { Size = new Size(Theme.S(30), Theme.S(30)) };
+            new ToolTip().SetToolTip(histPdf, I18n.T("Exportar a PDF"));
+            histPdf.MakeAccessible(I18n.T("Exportar a PDF"));
+            var histBtns = new Panel { BackColor = Color.Transparent, Size = new Size(histPdf.Width + Theme.S(4) + exp.Width, exp.Height) };
+            histPdf.Location = Point.Empty; exp.Location = new Point(histPdf.Width + Theme.S(4), 0);
+            histBtns.Controls.Add(histPdf); histBtns.Controls.Add(exp);
+            AddRangePicker(chartCard, I18n.T("Historial"), () => S.ChartHours, h => { S.ChartHours = h; S.Save(); RevealChart(); }, 6, new Control[] { histBtns });
             chartCard.Paint += PaintChartCard;
             chartCard.MouseMove += (s, e) => { if (e.X != chartHoverX) { chartHoverX = e.X; chartCard.Invalidate(); } };
             chartCard.MouseLeave += delegate { chartHoverX = -1; chartCard.Invalidate(); };
             dashRow.Controls.Add(chartCard);
 
             statsCard = new DBPanel { Height = Theme.S(250), BackColor = Color.Transparent };
-            AddRangePicker(statsCard, I18n.T("Estadísticas"), () => S.StatsHours, h => { S.StatsHours = h; S.Save(); RevealStats(); }, 24, new Control[0]);
+            var statsPdf = new IconBtn("\uEA90", delegate { OpenExport(ExportKind.Statistics); }) { Size = new Size(Theme.S(30), Theme.S(30)) };
+            new ToolTip().SetToolTip(statsPdf, I18n.T("Exportar a PDF"));
+            statsPdf.MakeAccessible(I18n.T("Exportar a PDF"));
+            AddRangePicker(statsCard, I18n.T("Estadísticas"), () => S.StatsHours, h => { S.StatsHours = h; S.Save(); RevealStats(); }, 24, new Control[] { statsPdf });
             statsCard.Paint += PaintStats;
             statsCard.MouseMove += (s, e) =>
             {
@@ -1596,15 +1619,40 @@ namespace GlucoPC
 
         DBPanel dashRow;
         Page dashPage;
+        Panel dashHead; Control dashHeadLeft; FlatBtn visitBtn;
         int heroBase, heroNeed;
 
         /// <summary>Sizes the Dashboard cards to the window so nothing needs scrolling: Statistics is a full-height column on the
         /// right; on the left the value card (and people) keep their height and the History chart takes the rest. Only a window
         /// too small for the minimum sizes scrolls; a very narrow one stacks Statistics under History.</summary>
+        /// <summary>v2.10.10: the heading (or the Person: list) at the left and the Doctor Visit Report button at the right; in a
+        /// window too narrow for both, the button goes under them.</summary>
+        void LayoutDashHead(int W)
+        {
+            if (dashHead == null || dashHead.IsDisposed || visitBtn == null) return;
+            var left = dashHeadLeft.PreferredSize;
+            if (dashHeadLeft.AutoSize) dashHeadLeft.Size = left;
+            int lh = dashHeadLeft.Height, bh = visitBtn.Height, gap = Theme.S(12);
+            if (dashHeadLeft.Width + gap + visitBtn.Width <= W)
+            {
+                int h = Math.Max(lh, bh);
+                dashHeadLeft.Location = new Point(0, (h - lh) / 2);
+                visitBtn.Location = new Point(W - visitBtn.Width, (h - bh) / 2);
+                dashHead.Size = new Size(W, h);
+            }
+            else
+            {
+                dashHeadLeft.Location = Point.Empty;
+                visitBtn.Location = new Point(0, lh + Theme.S(6));
+                dashHead.Size = new Size(W, visitBtn.Bottom);
+            }
+        }
+
         void LayoutDashboard(Page p)
         {
             if (dashRow == null || dashRow.IsDisposed) return;
             int W = p.ContentWidth, gap = Theme.S(20);
+            LayoutDashHead(W);
             int top = p.Padding.Top + dashRow.Margin.Top;
             foreach (Control c in p.Controls) { if (c == dashRow) break; top += c.Height + c.Margin.Vertical; }
             int avail = p.ClientSize.Height - top - p.Padding.Bottom - Theme.S(4);
@@ -2473,7 +2521,8 @@ namespace GlucoPC
             dayMax.Size = new Size(Theme.S(30), Theme.S(30));
             dayCsv = new IconBtn("\uE896", delegate { ExportReport(); });
             dayCsv.Size = dayMax.Size;
-            dayPdf = new IconBtn("\uEA90", delegate { ExportReportPdf(); });
+            dayPdf = new IconBtn("\uEA90", delegate { OpenExport(ExportKind.Report); }); // v2.10.10: the shared print preview (ExportReportPdf stays for its tests)
+            dayPdf.MakeAccessible(I18n.T("Exportar a PDF"));
             dayPdf.Size = dayMax.Size;
             dayTips.SetToolTip(dayCsv, I18n.T("Exportar a CSV"));
             dayTips.SetToolTip(dayPdf, I18n.T("Exportar a PDF"));

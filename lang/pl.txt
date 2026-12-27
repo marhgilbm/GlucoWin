@@ -854,3 +854,93 @@
 881|Wybierz pacjenta tej osoby w sekcji Osoby (Szukaj): jej konto skopiowano od osoby głównej.
 882|Nie udało się zapisać na dysku pacjenta obserwowanego przez to konto, więc odczyty nie są jeszcze pobierane. Kolejna próba nastąpi przy następnym pobraniu; sprawdź, czy na dysku jest wolne miejsce.
 883|To połączenie ma już historię, ale GlucoWin nie może ustalić, do którego pacjenta należy. Wybierz pacjenta (Szukaj) w sekcji Źródło danych lub Osoby i zdecyduj, co zrobić z historią. Do tego czasu odczyty nie są pobierane.
+884|(cd.)
+885|(ciąg dalszy)
+886|Obecny
+887|Co najmniej 15 minut z rzędu poniżej lub powyżej zakresu docelowego.
+888|Zacieniowany pas: twój zakres docelowy. Przerwa w linii: brak odczytów. W długich okresach każdy punkt to średnia, a jasna linia pokazuje najniższy i najwyższy odczyt.
+889|Każda zapisana wartość glukozy z jej czasem lokalnym, bez uśredniania.
+890|Zmiana
+891|Anulowano. Nic nie zapisano.
+892|Letter
+893|Pokrycie
+894|Pokrycie danymi
+895|Współczynnik zmienności: odchylenie standardowe podzielone przez średnią, w procentach.
+896|Porównanie z poprzednim okresem
+897|Porównaj z poprzednim okresem
+898|Jak bardzo odczyty odbiegają od średniej, w jednostce glukozy.
+899|Dane z {0} z {1} dni
+900|Dane z {0} z {1} godz.
+901|Odchylenie standardowe
+902|Odchylenie standardowe (SD)
+903|GMI to szacunek, różny od laboratoryjnego HbA1c.
+904|Okres może mieć najwyżej {0} dni. Wybierz krótszy zakres.
+905|Okres kończy się teraz: dzisiejszy dzień jeszcze trwa.
+906|Procent czasu z danymi, w którym glukoza była w zakresie docelowym.
+907|Zakres wybrany na karcie panelu.
+908|Czas, w którym glukoza była powyżej górnej lub poniżej dolnej granicy, łącznie z wartościami bardzo wysokimi i bardzo niskimi.
+909|Wybierz co najmniej jedną sekcję: podsumowanie statystyk, wykres historii lub wzorce dobowe (AGP).
+910|Wybierz datę początkową i końcową.
+911|Wybierz okres 7, 14, 30 lub 90 dni albo własne daty.
+912|Wybierz datę początkową od roku 2000.
+913|Epizod niski lub wysoki
+914|Własne daty
+915|Słowniczek
+916|Słowniczek terminów
+917|Średnia glukoza
+918|Wykres historii
+919|Zapisz PDF…
+920|Czas lokalny
+921|Drukuj…
+922|Wskaźnik kontroli glikemii (GMI)
+923|Raport na wizytę u lekarza
+924|Różnica między dwoma procentami. Wzrost z 68% do 76% to 8 punktów procentowych.
+925|Data końcowa jest wcześniejsza niż początkowa. Wybierz taką samą lub późniejszą datę końcową.
+926|Data końcowa jest późniejsza niż dzisiaj. Wybierz dzisiejszą lub wcześniejszą datę.
+927|Linia to mediana; pasy obejmują środkowe 50% i 90% odczytów z każdego półgodzinnego okresu. Półgodziny bez wystarczających danych pozostają puste.
+928|Średnia odczytów glukozy z wybranego okresu.
+929|Część okresu z odczytami glukozy. Szacowana na podstawie odstępów między zapisanymi odczytami.
+930|Zapisane odczyty
+931|Odczyty {0}–{1} z {2}
+932|Dolna i górna granica glukozy pokazana w raporcie.
+933|CGM
+934|Miara
+935|Miligramy na decylitr, jednostka glukozy użyta w tym raporcie.
+936|Milimole na litr, jednostka glukozy użyta w tym raporcie.
+937|Ciągłe monitorowanie glikemii. Sensor zapisuje odczyty glukozy przez cały dzień.
+938|Bardzo niski i bardzo wysoki
+939|Brak odczytów w poprzednim okresie ({0}): nie można porównać.
+940|Brak odczytów w tym okresie.
+941|Nie zainstalowano drukarki. Użyj „Zapisz PDF”, aby zapisać raport.
+942|Nie udało się wydrukować:
+943|Nie udało się przygotować podglądu.
+944|Imię w raporcie (opcjonalnie)
+945|Cel {0}
+946|Ukryj imię osoby
+947|Wzorce dobowe (AGP)
+948|Okres raportu
+949|Poniżej 54 mg/dL (3,0 mmol/L) i powyżej 250 mg/dL (13,9 mmol/L).
+950|Poniżej zakresu
+951|Powyżej zakresu
+952|Powyżej i poniżej zakresu
+953|Przygotowywanie strony {0} z {1}…
+954|Prywatność
+955|Punkty procentowe (pp)
+956|Poprzednia strona
+957|Następna strona
+958|Strony opcjonalne
+959|Podsumowanie statystyk
+960|Sekcje raportu
+961|Tylko dla tego raportu. Zostaw puste, aby pominąć.
+962|Czas w zakresach glukozy
+963|Czas w zakresie
+964|Czas w zakresie (TIR)
+965|Wszystkie odczyty z okresu nałożone na jedną 24-godzinną dobę: linia to mediana, a pasy obejmują środkowe 50% i 90% odczytów.
+966|Raport z okresu do zabrania na wizytę: statystyki, porównanie, historia i AGP.
+967|Szacunek na podstawie średniej glukozy z sensora. Może różnić się od laboratoryjnego wyniku HbA1c.
+968|Podgląd wydruku
+969|pp
+970|pp = punkty procentowe.
+971|{0} dni
+972|{0} stron podglądu · Drukuj lub PDF
+973|Zmieniła się osoba, historia lub wybór na panelu. Zamknij to okno i otwórz je ponownie, aby wyeksportować aktualne dane.

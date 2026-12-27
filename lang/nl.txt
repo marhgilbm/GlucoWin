@@ -854,3 +854,93 @@
 881|Kies de patiënt van deze persoon bij Personen (Zoeken): het account is van de hoofdpersoon gekopieerd.
 882|De patiënt die dit account volgt kon niet op de schijf worden opgeslagen, dus er worden nog geen metingen overgenomen. Bij de volgende ophaling wordt het opnieuw geprobeerd; controleer of er schijfruimte vrij is.
 883|Deze verbinding heeft al een geschiedenis, maar GlucoWin kan niet zien van welke patiënt die is. Kies de patiënt (Zoeken) in Gegevensbron of Personen en beslis wat er met de geschiedenis moet gebeuren. Tot dan worden er geen metingen overgenomen.
+884|(vervolg)
+885|(vervolg)
+886|Huidig
+887|Minstens 15 minuten achter elkaar onder of boven het streefbereik.
+888|Gearceerde band: je streefbereik. Een onderbreking in de lijn: geen metingen. Over lange perioden is elk punt een gemiddelde en toont de lichte lijn de laagste en hoogste meting.
+889|Elke opgeslagen glucosewaarde, met de lokale tijd, zonder middeling.
+890|Verandering
+891|Geannuleerd. Er is niets opgeslagen.
+892|Letter
+893|Dekking
+894|Datadekking
+895|Variatiecoëfficiënt: de standaarddeviatie gedeeld door het gemiddelde, als percentage.
+896|Vergelijking met de vorige periode
+897|Vergelijken met de vorige periode
+898|Hoe ver de metingen van het gemiddelde afwijken, in de glucose-eenheid.
+899|Gegevens op {0} van {1} dagen
+900|Gegevens in {0} van {1} uur
+901|Standaarddeviatie
+902|Standaarddeviatie (SD)
+903|De GMI is een schatting en is niet hetzelfde als de HbA1c uit het laboratorium.
+904|De periode mag hoogstens {0} dagen zijn. Kies een kortere periode.
+905|De periode eindigt nu: vandaag is nog niet voorbij.
+906|Het percentage van de tijd met gegevens waarin de glucose binnen het streefbereik lag.
+907|Het bereik dat op de dashboardkaart is gekozen.
+908|De tijd waarin de glucose boven de bovengrens of onder de ondergrens lag, inclusief zeer hoge en zeer lage waarden.
+909|Kies minstens één onderdeel: statistiekoverzicht, geschiedenisgrafiek of dagpatronen (AGP).
+910|Kies de begin- en einddatum.
+911|Kies een periode van 7, 14, 30 of 90 dagen, of eigen datums.
+912|Kies een begindatum vanaf het jaar 2000.
+913|Lage of hoge episode
+914|Eigen datums
+915|Woordenlijst
+916|Woordenlijst met begrippen
+917|Gemiddelde glucose
+918|Geschiedenisgrafiek
+919|PDF opslaan…
+920|Lokale tijd
+921|Afdrukken…
+922|Glucosemanagementindicator (GMI)
+923|Rapport voor het doktersbezoek
+924|Het verschil tussen twee percentages. Van 68% naar 76% is een stijging van 8 procentpunten.
+925|De einddatum ligt vóór de begindatum. Kies een einddatum op of na de begindatum.
+926|De einddatum ligt na vandaag. Kies vandaag of een eerdere datum.
+927|De lijn is de mediaan; de banden bevatten de middelste 50% en 90% van de metingen van elk halfuur. Halve uren zonder genoeg gegevens blijven leeg.
+928|Het gemiddelde van de glucosemetingen in de gekozen periode.
+929|Het deel van de periode met glucosemetingen. Dit wordt geschat uit de tussenruimte tussen de opgeslagen metingen.
+930|Opgeslagen metingen
+931|Metingen {0}–{1} van {2}
+932|De onder- en bovengrens voor glucose die in het rapport staan.
+933|CGM
+934|Maatstaf
+935|Milligram per deciliter, de glucose-eenheid in dit rapport.
+936|Millimol per liter, de glucose-eenheid in dit rapport.
+937|Continue glucosemonitoring. Een sensor registreert de hele dag glucosemetingen.
+938|Zeer laag en zeer hoog
+939|Geen metingen in de vorige periode ({0}): vergelijken is niet mogelijk.
+940|Geen metingen in deze periode.
+941|Er is geen printer geïnstalleerd. Gebruik PDF opslaan om het rapport op te slaan.
+942|Afdrukken mislukt:
+943|De voorbeeldweergave kon niet worden gemaakt.
+944|Naam op het rapport (optioneel)
+945|Streefwaarde {0}
+946|Naam van de persoon verbergen
+947|Dagpatronen (AGP)
+948|Rapportperiode
+949|Onder 54 mg/dL (3,0 mmol/L) en boven 250 mg/dL (13,9 mmol/L).
+950|Onder het bereik
+951|Boven het bereik
+952|Boven en onder het bereik
+953|Pagina {0} van {1} wordt voorbereid…
+954|Privacy
+955|Procentpunten (pp)
+956|Vorige pagina
+957|Volgende pagina
+958|Optionele pagina's
+959|Statistiekoverzicht
+960|Rapportonderdelen
+961|Alleen voor dit rapport. Laat leeg om geen naam te tonen.
+962|Tijd in de glucosebereiken
+963|Tijd in bereik
+964|Tijd in bereik (TIR)
+965|Alle metingen van de periode op één dag van 24 uur gelegd: de lijn is de mediaan en de banden bevatten de middelste 50% en 90% van de metingen.
+966|Een rapport over een periode om mee te nemen naar een afspraak: statistiek, vergelijking, geschiedenis en AGP.
+967|Een schatting op basis van de gemiddelde sensorglucose. Deze kan afwijken van een HbA1c-uitslag uit het laboratorium.
+968|Afdrukvoorbeeld
+969|pp
+970|pp = procentpunten.
+971|{0} dagen
+972|{0} voorbeeldpagina's · Afdrukken of PDF
+973|De persoon, de geschiedenis of de selectie op het dashboard is gewijzigd. Sluit dit venster en open het opnieuw om de huidige gegevens te exporteren.

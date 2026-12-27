@@ -854,3 +854,93 @@
 881|Wähle den Patienten dieser Person unter Personen (Suchen): Ihr Konto wurde von der Hauptperson kopiert.
 882|Der Patient, dem dieses Konto folgt, konnte nicht auf dem Datenträger gespeichert werden, daher werden noch keine Werte übernommen. Beim nächsten Abruf wird es erneut versucht; prüfe, ob genug Speicherplatz frei ist.
 883|Diese Verbindung hat bereits einen Verlauf, aber GlucoWin kann nicht erkennen, zu welchem Patienten er gehört. Wähle den Patienten (Suchen) unter Datenquelle oder Personen und entscheide, was mit dem Verlauf geschehen soll. Bis dahin werden keine Werte übernommen.
+884|(Forts.)
+885|(Fortsetzung)
+886|Aktuell
+887|Mindestens 15 Minuten am Stück unter oder über dem Zielbereich.
+888|Schattiertes Band: dein Zielbereich. Eine Lücke in der Linie: keine Messwerte. Bei langen Zeiträumen ist jeder Punkt ein Mittelwert, und die helle Linie zeigt den niedrigsten und höchsten Messwert.
+889|Jeder gespeicherte Glukosewert mit seiner Ortszeit, ohne Mittelung.
+890|Änderung
+891|Abgebrochen. Es wurde nichts gespeichert.
+892|Letter (US-Brief)
+893|Abdeckung
+894|Datenabdeckung
+895|Variationskoeffizient: die Standardabweichung geteilt durch den Mittelwert, in Prozent.
+896|Vergleich mit dem vorherigen Zeitraum
+897|Mit dem vorherigen Zeitraum vergleichen
+898|Wie weit die Messwerte vom Mittelwert abweichen, in der Glukoseeinheit.
+899|Daten an {0} von {1} Tagen
+900|Daten in {0} von {1} h
+901|Standardabweichung
+902|Standardabweichung (SD)
+903|Der GMI ist eine Schätzung und nicht dasselbe wie ein HbA1c-Laborwert.
+904|Der Zeitraum darf höchstens {0} Tage lang sein. Wähle einen kürzeren Zeitraum.
+905|Der Zeitraum endet jetzt: Der heutige Tag ist noch nicht vorbei.
+906|Der Anteil der Zeit mit Daten, in der die Glukose im Zielbereich lag, in Prozent.
+907|Der auf der Dashboard-Karte gewählte Zeitraum.
+908|Die Zeit, in der die Glukose über der oberen oder unter der unteren Grenze lag, einschließlich sehr hoher und sehr niedriger Werte.
+909|Wähle mindestens einen Abschnitt: Statistikübersicht, Verlaufsdiagramm oder Tagesmuster (AGP).
+910|Wähle das Start- und das Enddatum.
+911|Wähle einen Zeitraum von 7, 14, 30 oder 90 Tagen oder eigene Daten.
+912|Wähle ein Startdatum ab dem Jahr 2000.
+913|Niedrige oder hohe Episode
+914|Eigene Daten
+915|Glossar
+916|Begriffsglossar
+917|Durchschnittliche Glukose
+918|Verlaufsdiagramm
+919|PDF speichern…
+920|Ortszeit
+921|Drucken…
+922|Glukosemanagement-Indikator (GMI)
+923|Bericht für den Arztbesuch
+924|Der Unterschied zwischen zwei Prozentwerten. Von 68 % auf 76 % ist ein Anstieg um 8 Prozentpunkte.
+925|Das Enddatum liegt vor dem Startdatum. Wähle ein Enddatum am oder nach dem Startdatum.
+926|Das Enddatum liegt nach heute. Wähle heute oder ein früheres Datum.
+927|Die Linie ist der Median; die Bänder enthalten die mittleren 50 % und 90 % der Messwerte jeder halben Stunde. Halbe Stunden ohne genügend Daten bleiben leer.
+928|Der Mittelwert der Glukosemesswerte im gewählten Zeitraum.
+929|Der Teil des Zeitraums mit Glukosemesswerten. Er wird aus dem Abstand zwischen den gespeicherten Messwerten geschätzt.
+930|Gespeicherte Messwerte
+931|Messwerte {0}–{1} von {2}
+932|Die untere und obere Glukosegrenze, die im Bericht gezeigt werden.
+933|CGM
+934|Kennzahl
+935|Milligramm pro Deziliter, die in diesem Bericht verwendete Glukoseeinheit.
+936|Millimol pro Liter, die in diesem Bericht verwendete Glukoseeinheit.
+937|Kontinuierliche Glukosemessung. Ein Sensor zeichnet über den Tag Glukosewerte auf.
+938|Sehr niedrig und sehr hoch
+939|Keine Messwerte im vorherigen Zeitraum ({0}): kein Vergleich möglich.
+940|Keine Messwerte in diesem Zeitraum.
+941|Es ist kein Drucker installiert. Verwende „PDF speichern“, um den Bericht zu speichern.
+942|Drucken nicht möglich:
+943|Die Vorschau konnte nicht erstellt werden.
+944|Name im Bericht (optional)
+945|Ziel {0}
+946|Namen der Person ausblenden
+947|Tagesmuster (AGP)
+948|Berichtszeitraum
+949|Unter 54 mg/dL (3,0 mmol/L) und über 250 mg/dL (13,9 mmol/L).
+950|Unter dem Bereich
+951|Über dem Bereich
+952|Über und unter dem Bereich
+953|Seite {0} von {1} wird vorbereitet…
+954|Datenschutz
+955|Prozentpunkte (Pp.)
+956|Vorherige Seite
+957|Nächste Seite
+958|Optionale Seiten
+959|Statistikübersicht
+960|Berichtsabschnitte
+961|Nur für diesen Bericht. Leer lassen, um keinen Namen anzugeben.
+962|Zeit in den Glukosebereichen
+963|Zeit im Zielbereich
+964|Zeit im Zielbereich (TIR)
+965|Alle Messwerte des Zeitraums auf einen einzigen 24-Stunden-Tag gelegt: Die Linie ist der Median, die Bänder enthalten die mittleren 50 % und 90 % der Messwerte.
+966|Ein Bericht über einen Zeitraum für den Arzttermin: Statistik, Vergleich, Verlauf und AGP.
+967|Eine Schätzung aus der durchschnittlichen Sensorglukose. Sie kann von einem HbA1c-Laborwert abweichen.
+968|Druckvorschau
+969|Pp.
+970|Pp. = Prozentpunkte.
+971|{0} Tage
+972|{0} Vorschauseiten · Drucken oder PDF
+973|Die Person, der Verlauf oder die Auswahl im Dashboard hat sich geändert. Schließe dieses Fenster und öffne es erneut, um die aktuellen Daten zu exportieren.

@@ -1,0 +1,866 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+
+namespace GlucoPC
+{
+    /// <summary>A landscape page at 150 dpi: Letter (11 x 8.5 in) or A4 (297 x 210 mm), half-inch margins, the footer's room
+    /// reserved before anything else is laid out.</summary>
+    sealed class PageGeo
+    {
+        public const int Dpi = 150, Margin = 75;
+        /// <summary>The QR code with its quiet zone: the size of the earlier report footer's (84 card units on a 1000-unit
+        /// wide page fitted to the paper: about 62.5 pt, 130 px here).</summary>
+        public const int QrPx = 130;
+        /// <summary>Footer text: about 18 % smaller than the earlier report footer (8.5 pt note and 9.75 pt link there).</summary>
+        public const float FootScale = 0.82f, NotePt = 8.5f * FootScale, SitePt = 9.75f * FootScale;
+        public readonly int W, H;
+        public readonly bool Letter;
+        public PageGeo(bool letter) { Letter = letter; W = letter ? 1650 : 1754; H = letter ? 1275 : 1240; }
+        /// <summary>The QR code as drawn: whole pixels a module (rounded down, as the earlier footer did: about the same printed size).</summary>
+        public static readonly int QrPxModule = Math.Max(1, QrPx / (QrCode.Encode(Legal.Site).GetLength(0) + 8));
+        public static int QrSide { get { return QrPxModule * (QrCode.Encode(Legal.Site).GetLength(0) + 8); } }
+        public int FootH { get { return Math.Max(QrPx, QrSide); } }
+        /// <summary>Top of the footer (its rule).</summary>
+        public int FootTop { get { return H - Margin - FootH - 16; } }
+        /// <summary>The lowest point content may reach.</summary>
+        public int ContentBottom { get { return FootTop - 18; } }
+        public int ContentW { get { return W - 2 * Margin; } }
+    }
+
+    /// <summary>Print colours and fonts, fixed (never the app's theme): black on white, readable when printed in grey.</summary>
+    static class PagePaint
+    {
+        public static readonly Color Ink = Color.FromArgb(17, 24, 39), Dim = Color.FromArgb(71, 85, 105), Accent = Color.FromArgb(21, 94, 168),
+            Rule = Color.FromArgb(203, 213, 225), Tile = Color.FromArgb(239, 243, 248), Head = Color.FromArgb(219, 230, 243), Stripe = Color.FromArgb(243, 246, 250),
+            VeryLow = Color.FromArgb(183, 28, 28), VeryHigh = Color.FromArgb(230, 126, 34);
+        public const string FontName = "Segoe UI";
+        public static Font F(float pt, bool bold = false) { return new Font(FontName, pt, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Point); }
+        public static readonly StringFormat Typo = StringFormat.GenericTypographic;
+        /// <summary>A small picture at the page's 150 dpi for measuring text (its resolution is set before any drawing surface
+        /// is made from it, so measurements match the page).</summary>
+        public static Bitmap MeasureBitmap() { var b = new Bitmap(10, 10); b.SetResolution(PageGeo.Dpi, PageGeo.Dpi); return b; }
+        public static Graphics Measure(Bitmap b) { var g = Graphics.FromImage(b); g.TextRenderingHint = TextRenderingHint.AntiAlias; return g; }
+    }
+
+    /// <summary>One page of a preview revision: what it shows, and which part of a multi-page section it is.</summary>
+    sealed class PageSpec
+    {
+        public string Kind; // stats, history, agp, report, table, raw, glossary
+        public int Part, Parts;
+        public string Title;
+    }
+
+    /// <summary>One preview revision: the pages a fixed snapshot and fixed options give. The preview, the PDF and the
+    /// printout all draw these pages with Render, so they always agree. Drawing is local and bounded: one page at a time,
+    /// from figures worked out when the revision was made.</summary>
+    sealed class ExportDoc
+    {
+        public ExportKind Kind;
+        public ExportOptions Options;
+        public ExportData Data;
+        public ExportPeriod Period, PrevPeriod;
+        public Stats Cur, Prev;
+        public List<CompareRow> Comparison;
+        public Calc.AgpResult Agp;
+        public List<GlucoseValue> RawRows;
+        public List<PageSpec> Pages = new List<PageSpec>();
+        /// <summary>Why nothing can be exported (translated), or null.</summary>
+        public string Error;
+        public PageGeo Geo;
+        /// <summary>Reports card: the report's name, its graph (drawn by the dashboard, from the report's own snapshot) and
+        /// its derived table (null for the reading lists, which are the Raw readings pages).</summary>
+        public string ReportName;
+        public int ReportView = -1;
+        public Bitmap ReportBody;
+        public List<string[]> ReportTable;
+        public RawLayout Raw;
+        public GridLayout Table;
+        public GlossaryLayout Gloss;
+        /// <summary>The header's left part: "GlucoWin / Doctor Visit Report" or "GlucoWin / Dashboard".</summary>
+        public string DocTitle;
+        /// <summary>The date line of the report period, and the byline height worked out once.</summary>
+        public string PeriodText, TargetText;
+        /// <summary>Why the preview is out of date (a short code), or null.</summary>
+        public string Stale;
+        readonly object renderLock = new object();
+        int bylineH = -1;
+
+        public int Count { get { return Pages.Count; } }
+
+        // ------------------------------------------------------------------ building
+
+        /// <summary>Lays out the pages for the options. data, period, figures and (Reports card) the report parts are set first.</summary>
+        public void Plan()
+        {
+            Pages.Clear();
+            Geo = new PageGeo(Options.Letter);
+            var ci = Data.Culture;
+            TargetText = I18n.T("Objetivo {0}", Gl.FmtEdge(Data.TargetMin, Data.Mmol) + "\u2013" + Gl.FmtEdge(Data.TargetMax, Data.Mmol) + " " + Gl.Unit(Data.Mmol));
+            if (Data.TargetMin >= Data.TargetMax) TargetText = I18n.T("Rango objetivo no válido");
+            PeriodText = Period == null ? "" : Period.Label(ci, Data.Local) + (Period.Partial ? " " + I18n.T("(hoy, parcial)") : "");
+            DocTitle = Kind == ExportKind.Visit ? I18n.T("Informe para la consulta médica") : I18n.T("Panel");
+            if (Error != null) return;
+            switch (Kind)
+            {
+                case ExportKind.Visit:
+                    if (!Options.AnySection) { Error = I18n.T("Elige al menos una sección: resumen de estadísticas, gráfico del historial o patrones diarios (AGP)."); return; }
+                    if (Options.Stats) Add("stats", I18n.T("Estadísticas"));
+                    if (Options.History) Add("history", I18n.T("Historial"));
+                    if (Options.Agp) Add("agp", I18n.T("Patrones diarios (AGP)"));
+                    break;
+                case ExportKind.History: Add("history", I18n.T("Historial")); break;
+                case ExportKind.Statistics: Add("stats", I18n.T("Estadísticas")); break;
+                case ExportKind.Report:
+                    Add("report", ReportName);
+                    if (ReportTable != null && ReportTable.Count > 1)
+                    {
+                        Table = new GridLayout(ReportTable, Geo, BodyTop(false));
+                        for (int i = 0; i < Table.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = Table.Count, Title = I18n.T("{0}: datos", ReportName) });
+                    }
+                    break;
+            }
+            if (Options.Raw)
+            {
+                Raw = new RawLayout(RawRows ?? new List<GlucoseValue>(), Data, Geo, BodyTop(false));
+                int n = Math.Max(1, Raw.Count);
+                for (int i = 0; i < n; i++) Pages.Add(new PageSpec { Kind = "raw", Part = i, Parts = n, Title = I18n.T("Lecturas registradas") });
+            }
+            if (Options.Glossary)
+            {
+                Gloss = new GlossaryLayout(ExportGlossary.For(Kind, Options, ReportView, Data.Mmol), Geo, BodyTop(true));
+                for (int i = 0; i < Gloss.Count; i++) Pages.Add(new PageSpec { Kind = "glossary", Part = i, Parts = Gloss.Count, Title = I18n.T("Glosario") });
+            }
+        }
+
+        void Add(string kind, string title) { Pages.Add(new PageSpec { Kind = kind, Part = 0, Parts = 1, Title = title }); }
+
+        // ------------------------------------------------------------------ the page template
+
+        const int HeadY = PageGeo.Margin, TitleY = PageGeo.Margin + 46, BylineY = PageGeo.Margin + 104;
+
+        /// <summary>Where a page's content starts: under the title, and under the byline except on the glossary.</summary>
+        public int BodyTop(bool glossary)
+        {
+            if (glossary) return BylineY + 6;
+            return BylineY + BylineHeight() + 22;
+        }
+
+        /// <summary>The name shown, the period and the target: one line, or the name on its own line(s) above the rest when it
+        /// is long. A name is never cut short.</summary>
+        int BylineHeight()
+        {
+            if (bylineH >= 0) return bylineH;
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp))
+            {
+                bylineH = (int)Math.Ceiling(DrawByline(g, false));
+            }
+            return bylineH;
+        }
+
+        float DrawByline(Graphics g, bool draw)
+        {
+            float x = PageGeo.Margin, w = Geo.ContentW;
+            string rest = PeriodText + "   \u00b7   " + TargetText;
+            using (var fb = PagePaint.F(12f, true))
+            using (var f = PagePaint.F(12f))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            {
+                float lh = f.GetHeight(g);
+                string name = (Data.Name ?? "").Trim();
+                if (name == "")
+                {
+                    if (draw) g.DrawString(rest, f, dim, new RectangleF(x, BylineY, w, lh * 2 + 2), PagePaint.Typo);
+                    return g.MeasureString(rest, f, (int)w, PagePaint.Typo).Height;
+                }
+                string sep = "  \u00b7  ";
+                var nameSize = g.MeasureString(name, fb, (int)w, PagePaint.Typo);
+                float restW = g.MeasureString(sep + rest, f, int.MaxValue, PagePaint.Typo).Width;
+                bool rtl = Rtl(name);
+                using (var nf = new StringFormat(PagePaint.Typo))
+                {
+                    if (rtl) nf.FormatFlags |= StringFormatFlags.DirectionRightToLeft;
+                    if (nameSize.Height <= lh * 1.2f && nameSize.Width + restW <= w)
+                    {
+                        // one line: the name as its own run (a right-to-left name never pulls the dates into it), then the rest
+                        if (draw)
+                        {
+                            g.DrawString(name, fb, ink, new RectangleF(x, BylineY, nameSize.Width + 4, lh + 2), nf);
+                            g.DrawString(sep + rest, f, dim, new RectangleF(x + nameSize.Width + 4, BylineY, w - nameSize.Width - 4, lh + 2), PagePaint.Typo);
+                        }
+                        return lh;
+                    }
+                    // a long name: on its own lines (wrapped, never cut), the period and target below it
+                    if (draw)
+                    {
+                        g.DrawString(name, fb, ink, new RectangleF(x, BylineY, w, nameSize.Height + 2), nf);
+                        g.DrawString(rest, f, dim, new RectangleF(x, BylineY + nameSize.Height + 4, w, lh * 2 + 2), PagePaint.Typo);
+                    }
+                    return nameSize.Height + 4 + g.MeasureString(rest, f, (int)w, PagePaint.Typo).Height;
+                }
+            }
+        }
+
+        static bool Rtl(string s)
+        {
+            foreach (char c in s)
+            {
+                var cat = CharUnicodeInfo.GetUnicodeCategory(c);
+                if (c >= 0x0590 && c <= 0x08FF || c >= 0xFB1D && c <= 0xFDFF || c >= 0xFE70 && c <= 0xFEFF) return true;
+                if (char.IsLetter(c)) return false;
+            }
+            return false;
+        }
+
+        /// <summary>Page i as a picture (white, print colours), and its clickable areas (the website text and the QR code).
+        /// The caller disposes the picture.</summary>
+        public Bitmap Render(int i, out List<PdfLink> links)
+        {
+            lock (renderLock) return RenderPage(i, out links);
+        }
+
+        Bitmap RenderPage(int i, out List<PdfLink> links)
+        {
+            var p = Pages[i];
+            var bmp = new Bitmap(Geo.W, Geo.H, PixelFormat.Format24bppRgb);
+            bmp.SetResolution(PageGeo.Dpi, PageGeo.Dpi);
+            try
+            {
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(Color.White);
+                    g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    DrawHeader(g, p, i);
+                    if (p.Kind != "glossary") DrawByline(g, true);
+                    int top = BodyTop(p.Kind == "glossary");
+                    var body = new Rectangle(PageGeo.Margin, top, Geo.ContentW, Geo.ContentBottom - top);
+                    switch (p.Kind)
+                    {
+                        case "stats": DrawStats(g, body); break;
+                        case "history": DrawHistory(g, body); break;
+                        case "agp": DrawAgp(g, body); break;
+                        case "report": DrawReportBody(g, body); break;
+                        case "table": Table.Draw(g, p.Part); break;
+                        case "raw": Raw.Draw(g, p.Part); break;
+                        case "glossary": Gloss.Draw(g, p.Part); break;
+                    }
+                    links = DrawFooter(g);
+                }
+                return bmp;
+            }
+            catch { bmp.Dispose(); throw; }
+        }
+
+        void DrawHeader(Graphics g, PageSpec p, int i)
+        {
+            using (var fb = PagePaint.F(11f, true))
+            using (var f = PagePaint.F(10.5f))
+            using (var ft = PagePaint.F(20f, true))
+            using (var acc = new SolidBrush(PagePaint.Accent))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            {
+                g.DrawString("GlucoWin   /   " + DocTitle, fb, acc, PageGeo.Margin, HeadY, PagePaint.Typo);
+                string num = I18n.T("Página {0} de {1}", i + 1, Count);
+                float nw = g.MeasureString(num, f, int.MaxValue, PagePaint.Typo).Width;
+                g.DrawString(num, f, dim, Geo.W - PageGeo.Margin - nw, HeadY + 2, PagePaint.Typo);
+                string title = p.Parts > 1 && p.Part > 0 ? p.Title + " " + I18n.T("(continuación)") : p.Title;
+                using (var sf = new StringFormat(PagePaint.Typo) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(title, ft, ink, new RectangleF(PageGeo.Margin, TitleY, Geo.ContentW, ft.GetHeight(g) + 4), sf);
+            }
+        }
+
+        /// <summary>The footer on every page: one generation time (the snapshot's), the informational note and the website at
+        /// the left, a scannable QR code of the website at the right; both open the website.</summary>
+        List<PdfLink> DrawFooter(Graphics g)
+        {
+            var links = new List<PdfLink>();
+            int x = PageGeo.Margin, top = Geo.FootTop, qr = Geo.FootH;
+            string note = I18n.T("Creado con GlucoWin el {0}. Solo informativo, no validado clínicamente: tu app del MCG, receptor o glucómetro sigue siendo la referencia.",
+                Data.LocalNow.ToString("g", Data.Culture));
+            string site = Legal.Site.TrimEnd('/');
+            using (var pen = new Pen(PagePaint.Rule, 2)) g.DrawLine(pen, x, top, Geo.W - PageGeo.Margin, top);
+            int textW = Geo.ContentW - qr - 40;
+            using (var fn = PagePaint.F(PageGeo.NotePt))
+            using (var fs = PagePaint.F(PageGeo.SitePt))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            using (var acc = new SolidBrush(PagePaint.Accent))
+            {
+                var nh = g.MeasureString(note, fn, textW, PagePaint.Typo).Height;
+                var ss = g.MeasureString(site, fs, int.MaxValue, PagePaint.Typo);
+                float ty = top + 16 + Math.Max(0, (qr - (nh + 8 + ss.Height)) / 2);
+                g.DrawString(note, fn, dim, new RectangleF(x, ty, textW, nh + 2), PagePaint.Typo);
+                var siteRect = new RectangleF(x, ty + nh + 8, ss.Width, ss.Height);
+                g.DrawString(site, fs, acc, siteRect.Location, PagePaint.Typo);
+                links.Add(new PdfLink(siteRect, Legal.Site));
+            }
+            // the QR code in whole pixels per module (sharp edges), with its 4-module light border
+            var code = QrCode.Encode(Legal.Site);
+            int mods = code.GetLength(0) + 8, px = PageGeo.QrPxModule, size = px * mods;
+            int qx = Geo.W - PageGeo.Margin - size, qy = top + 16 + (qr - size) / 2;
+            var old = g.SmoothingMode; g.SmoothingMode = SmoothingMode.None;
+            g.FillRectangle(Brushes.White, qx, qy, size, size);
+            for (int r = 0; r < code.GetLength(0); r++)
+                for (int c = 0; c < code.GetLength(1); c++)
+                    if (code[r, c]) g.FillRectangle(Brushes.Black, qx + (c + 4) * px, qy + (r + 4) * px, px, px);
+            g.SmoothingMode = old;
+            links.Add(new PdfLink(new RectangleF(qx, qy, size, size), Legal.Site));
+            return links;
+        }
+
+        // ------------------------------------------------------------------ Statistics
+
+        void DrawStats(Graphics g, Rectangle body)
+        {
+            var ci = Data.Culture;
+            bool mmol = Data.Mmol;
+            var st = Cur;
+            float y = body.Top;
+            using (var fl = PagePaint.F(11f))
+            using (var fv = PagePaint.F(17f, true))
+            using (var fh = PagePaint.F(13f, true))
+            using (var f = PagePaint.F(11f))
+            using (var fs = PagePaint.F(9.5f))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            using (var tile = new SolidBrush(PagePaint.Tile))
+            {
+                if (st == null || st.Count == 0)
+                {
+                    g.DrawString(I18n.T("No hay lecturas en este periodo."), f, dim, body.Left, y, PagePaint.Typo);
+                    y += f.GetHeight(g) + 10;
+                    if (Kind == ExportKind.Visit && Options.CompareOn) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+                    return;
+                }
+                // tiles: in range, average, GMI, variability, coverage
+                var tiles = new[]
+                {
+                    Tuple.Create(I18n.T("En rango"), ExportFigures.Pct(ExportFigures.InRange(st), ci)),
+                    Tuple.Create(I18n.T("Media"), ReportCalc.Mean(st.Avg, mmol, ci) + " " + Gl.Unit(mmol)),
+                    Tuple.Create("GMI", ExportFigures.Gmi(st, ci)),
+                    Tuple.Create(I18n.T("Variabilidad (CV)"), ExportFigures.Pct(st.Cv, ci)),
+                    Tuple.Create(I18n.T("Cobertura"), ExportFigures.Pct(ExportFigures.Coverage(st), ci))
+                };
+                float gap = 22, tw = (body.Width - gap * (tiles.Length - 1)) / tiles.Length, th = fl.GetHeight(g) + fv.GetHeight(g) + 34;
+                for (int k = 0; k < tiles.Length; k++)
+                {
+                    var r = new RectangleF(body.Left + k * (tw + gap), y, tw, th);
+                    using (var path = Round(r, 12)) g.FillPath(tile, path);
+                    using (var sf = new StringFormat(PagePaint.Typo) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    {
+                        g.DrawString(tiles[k].Item1, fl, dim, new RectangleF(r.X + 18, r.Y + 14, r.Width - 30, fl.GetHeight(g) + 2), sf);
+                        g.DrawString(tiles[k].Item2, fv, ink, new RectangleF(r.X + 18, r.Y + 18 + fl.GetHeight(g), r.Width - 30, fv.GetHeight(g) + 2), sf);
+                    }
+                }
+                y += th + 14;
+                // the readings behind them
+                string days = st.DaysTotal >= 2 ? I18n.T("Datos en {0} de {1} días", st.DaysWithData, st.DaysTotal) : I18n.T("Datos en {0} de {1} h", st.HoursWithData, st.HoursTotal);
+                string facts = I18n.T("Desviación estándar") + " " + ReportCalc.Mean(st.Sd, mmol, ci) + " " + Gl.Unit(mmol) + "   \u00b7   "
+                    + I18n.T("{0} lecturas", st.Count.ToString("N0", ci)) + "   \u00b7   " + days;
+                g.DrawString(facts, f, dim, body.Left, y, PagePaint.Typo);
+                y += f.GetHeight(g) + 22;
+
+                // time in ranges: one bar, very low on the left
+                g.DrawString(I18n.T("Tiempo en los rangos de glucosa"), fh, ink, body.Left, y, PagePaint.Typo);
+                y += fh.GetHeight(g) + 10;
+                if (!st.TargetsOk || !st.Available)
+                {
+                    g.DrawString(I18n.T(st.TargetsOk ? "Datos insuficientes" : "Rango objetivo no válido"), f, dim, body.Left, y, PagePaint.Typo);
+                    y += f.GetHeight(g) + 18;
+                }
+                else
+                {
+                    var s = Data.Settings;
+                    var bands = new[]
+                    {
+                        Tuple.Create(st.VeryLow, PagePaint.VeryLow, I18n.T("Muy bajo"), -2), Tuple.Create(st.Low, Draw.C(s.ColorAlarm), I18n.T("Bajo"), -1),
+                        Tuple.Create(st.InRange, Draw.C(s.ColorOk), I18n.T("En rango"), 0), Tuple.Create(st.High, Draw.C(s.ColorOut), I18n.T("Alto"), 1),
+                        Tuple.Create(st.VeryHigh, PagePaint.VeryHigh, I18n.T("Muy alto"), 2)
+                    };
+                    var bar = new RectangleF(body.Left, y, body.Width, 30);
+                    using (var path = Round(bar, 8))
+                    {
+                        var clip = g.Clip; g.SetClip(path);
+                        float bx = bar.Left;
+                        foreach (var b in bands)
+                        {
+                            float bw = (float)(b.Item1 / 100.0 * bar.Width);
+                            if (bw > 0) using (var br = new SolidBrush(b.Item2)) g.FillRectangle(br, bx, bar.Top, bw + 1, bar.Height);
+                            bx += bw;
+                        }
+                        g.Clip = clip;
+                    }
+                    y += bar.Height + 12;
+                    var parts = bands.Where(b => !Stats.BandEmpty(b.Item4, Data.TargetMin, Data.TargetMax)).Select(b => b.Item3 + " " + ExportFigures.Pct(b.Item1, ci));
+                    g.DrawString(string.Join("   \u00b7   ", parts), f, ink, new RectangleF(body.Left, y, body.Width, f.GetHeight(g) * 2 + 2), PagePaint.Typo);
+                    y += f.GetHeight(g) + 22;
+                }
+                if (Kind == ExportKind.Visit && Options.CompareOn) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+                // notes: what the figures rest on
+                var notes = new List<string>();
+                if (Period != null && Period.Partial) notes.Add(I18n.T("El periodo termina ahora: hoy aún no ha terminado."));
+                if (Kind == ExportKind.Visit && Options.CompareOn) notes.Add(I18n.T("pp = puntos porcentuales."));
+                notes.Add(I18n.T("El GMI es una estimación, distinta de la HbA1c de laboratorio."));
+                notes.Add(I18n.T(MainForm.CoverageNote));
+                g.DrawString(string.Join(" ", notes), fs, dim, new RectangleF(body.Left, y, body.Width, Math.Max(0, body.Bottom - y)), PagePaint.Typo);
+            }
+        }
+
+        void DrawComparison(Graphics g, Rectangle body, ref float y, Font fh, Font f, Font fs, Brush ink, Brush dim)
+        {
+            var ci = Data.Culture;
+            g.DrawString(I18n.T("Comparación con el periodo anterior"), fh, ink, body.Left, y, PagePaint.Typo);
+            y += fh.GetHeight(g) + 8;
+            if (Prev == null || Prev.Count == 0)
+            {
+                g.DrawString(I18n.T("No hay lecturas en el periodo anterior ({0}): no se puede comparar.", PrevPeriod == null ? "" : PrevPeriod.Label(ci, Data.Local)), f, dim,
+                    new RectangleF(body.Left, y, body.Width, f.GetHeight(g) * 2 + 2), PagePaint.Typo);
+                y += f.GetHeight(g) * 2 + 14;
+                return;
+            }
+            float rh = f.GetHeight(g) + 12;
+            float[] cx = { body.Left, body.Left + body.Width * 0.58f, body.Left + body.Width * 0.76f, body.Right };
+            string prevLabel = PrevPeriod.Label(ci, Data.Local);
+            using (var fb = PagePaint.F(11f, true))
+            using (var pen = new Pen(PagePaint.Rule, 1.5f))
+            using (var right = new StringFormat(PagePaint.Typo) { Alignment = StringAlignment.Far })
+            {
+                g.DrawString(I18n.T("Medida"), fb, dim, cx[0], y, PagePaint.Typo);
+                g.DrawString(prevLabel, fb, dim, new RectangleF(cx[0], y, cx[1] - cx[0], rh), right);
+                g.DrawString(I18n.T("Actual"), fb, dim, new RectangleF(cx[1], y, cx[2] - cx[1], rh), right);
+                g.DrawString(I18n.T("Cambio"), fb, dim, new RectangleF(cx[2], y, cx[3] - cx[2], rh), right);
+                y += rh; g.DrawLine(pen, body.Left, y - 4, body.Right, y - 4);
+                foreach (var row in Comparison)
+                {
+                    g.DrawString(row.Metric, f, dim, cx[0], y, PagePaint.Typo);
+                    g.DrawString(row.Prev, f, ink, new RectangleF(cx[0], y, cx[1] - cx[0], rh), right);
+                    g.DrawString(row.Cur, f, ink, new RectangleF(cx[1], y, cx[2] - cx[1], rh), right);
+                    g.DrawString(row.Change, f, ink, new RectangleF(cx[2], y, cx[3] - cx[2], rh), right);
+                    y += rh; g.DrawLine(pen, body.Left, y - 4, body.Right, y - 4);
+                }
+            }
+            y += 10;
+        }
+
+        static GraphicsPath Round(RectangleF r, float rad)
+        {
+            var p = new GraphicsPath();
+            float d = rad * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        // ------------------------------------------------------------------ History graph
+
+        void DrawHistory(Graphics g, Rectangle body)
+        {
+            using (var fh = PagePaint.F(13f, true))
+            using (var f = PagePaint.F(10f))
+            using (var fs = PagePaint.F(10f))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            {
+                g.DrawString(I18n.T("Glucosa") + " \u00b7 " + Gl.Unit(Data.Mmol), fh, ink, body.Left, body.Top, PagePaint.Typo);
+                float capH = fs.GetHeight(g) * 2 + 8;
+                var rc = new RectangleF(body.Left, body.Top + fh.GetHeight(g) + 20, body.Width, body.Height - fh.GetHeight(g) - 20 - capH - 10);
+                var vals = Data.Range(Period.From, Period.Last);
+                if (vals.Count == 0) g.DrawString(I18n.T("Sin datos en este periodo"), f, dim, rc.Left, rc.Top + rc.Height / 2, PagePaint.Typo);
+                else Draw.Chart(g, rc, vals, Period.From, Period.To, Data.Settings, true, f, PagePaint.Rule, PagePaint.Dim);
+                g.DrawString(I18n.T("Banda sombreada: tu rango objetivo. Un hueco en la línea: no hay lecturas. En periodos largos cada punto es una media y la línea clara muestra la lectura más baja y la más alta."),
+                    fs, dim, new RectangleF(body.Left, body.Bottom - capH, body.Width, capH), PagePaint.Typo);
+            }
+        }
+
+        // ------------------------------------------------------------------ Daily patterns (AGP)
+
+        void DrawAgp(Graphics g, Rectangle body)
+        {
+            using (var fh = PagePaint.F(13f, true))
+            using (var f = PagePaint.F(10f))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            {
+                g.DrawString(I18n.T("Glucosa") + " \u00b7 " + Gl.Unit(Data.Mmol), fh, ink, body.Left, body.Top, PagePaint.Typo);
+                float capH = f.GetHeight(g) * 3 + 8;
+                var rc = new RectangleF(body.Left, body.Top + fh.GetHeight(g) + 20, body.Width, body.Height - fh.GetHeight(g) - 20 - capH - 10);
+                DrawAgpChart(g, rc, Agp, Data.Settings, f, PagePaint.Dim, PagePaint.Rule, PagePaint.Accent);
+                g.DrawString(I18n.T("La línea es la mediana; las bandas contienen el 50 % y el 90 % centrales de las lecturas de cada media hora. Las medias horas sin datos suficientes quedan vacías.") + " " + I18n.T(MainForm.AgpDaysNote), f, dim, new RectangleF(body.Left, body.Bottom - capH, body.Width, capH), PagePaint.Typo);
+            }
+        }
+
+        /// <summary>The glucose profile as the Reports card draws it (Calc.Agp): target band, 5–95 % and 25–75 % bands over each
+        /// run of half hours with enough readings, the median line, hour labels. Half hours without enough data stay empty.</summary>
+        internal static void DrawAgpChart(Graphics g, RectangleF rc, Calc.AgpResult res, AppSettings s, Font f, Color dim, Color border, Color acc)
+        {
+            const int B = Calc.AgpResult.Bins;
+            var agp = res.P;
+            bool any = Enumerable.Range(0, B).Any(b => !double.IsNaN(agp[b, 2]));
+            using (var db = new SolidBrush(dim))
+            {
+                if (!any) { g.DrawString(I18n.T(res.Any ? "Datos insuficientes" : "Sin datos en este periodo"), f, db, rc.Left, rc.Top + rc.Height / 2, PagePaint.Typo); return; }
+                string lo = Gl.Fmt(s.TargetMin, s.UseMmol), hi = Gl.Fmt(s.TargetMax, s.UseMmol);
+                float fh = f.GetHeight(g), lab = Math.Max(g.MeasureString(lo, f, int.MaxValue, PagePaint.Typo).Width, g.MeasureString(hi, f, int.MaxValue, PagePaint.Typo).Width) + 12;
+                var plot = new RectangleF(rc.X + lab, rc.Y + fh / 2 + 4, rc.Width - lab, rc.Height - fh - fh / 2 - 14);
+                double min = 40, max = 250;
+                for (int b = 0; b < B; b++) if (!double.IsNaN(agp[b, 4])) max = Math.Max(max, agp[b, 4] + 20);
+                Func<double, float> Y = v => plot.Bottom - (float)((Math.Max(min, Math.Min(max, v)) - min) / (max - min)) * plot.Height;
+                Func<int, float> X = b => plot.X + (b + 0.5f) * plot.Width / B;
+                using (var br = new SolidBrush(Color.FromArgb(40, Draw.C(s.ColorOk))))
+                    g.FillRectangle(br, plot.X, Y(s.TargetMax), plot.Width, Y(s.TargetMin) - Y(s.TargetMax));
+                using (var pen = new Pen(border, 1.5f)) g.DrawLine(pen, plot.X, plot.Bottom, plot.Right, plot.Bottom);
+                g.DrawString(hi, f, db, rc.X, Y(s.TargetMax) - fh / 2, PagePaint.Typo);
+                g.DrawString(lo, f, db, rc.X, Y(s.TargetMin) - fh / 2, PagePaint.Typo);
+                for (int h = 0; h <= 24; h += 3)
+                {
+                    string t = (h % 24).ToString("00") + ":00";
+                    float tw = g.MeasureString(t, f, int.MaxValue, PagePaint.Typo).Width;
+                    g.DrawString(t, f, db, Math.Min(plot.Right - tw, Math.Max(plot.X, plot.X + h * plot.Width / 24 - tw / 2)), plot.Bottom + 6, PagePaint.Typo);
+                }
+                foreach (var band in new[] { Tuple.Create(0, 4, 50), Tuple.Create(1, 3, 120) })
+                    using (var br = new SolidBrush(Color.FromArgb(band.Item3, acc)))
+                        for (int b = 0; b < B; )
+                        {
+                            if (double.IsNaN(agp[b, 0])) { b++; continue; }
+                            int e = b;
+                            while (e + 1 < B && !double.IsNaN(agp[e + 1, 0])) e++;
+                            if (e > b)
+                            {
+                                var pts = new List<PointF>();
+                                for (int k = b; k <= e; k++) pts.Add(new PointF(X(k), Y(agp[k, band.Item2])));
+                                for (int k = e; k >= b; k--) pts.Add(new PointF(X(k), Y(agp[k, band.Item1])));
+                                g.FillPolygon(br, pts.ToArray());
+                            }
+                            b = e + 1;
+                        }
+                using (var pen = new Pen(acc, 3.5f) { LineJoin = LineJoin.Round })
+                    for (int b = 0; b + 1 < B; b++)
+                        if (!double.IsNaN(agp[b, 2]) && !double.IsNaN(agp[b + 1, 2]))
+                            g.DrawLine(pen, X(b), Y(agp[b, 2]), X(b + 1), Y(agp[b + 1, 2]));
+            }
+        }
+
+        // ------------------------------------------------------------------ Reports card graph
+
+        void DrawReportBody(Graphics g, Rectangle body)
+        {
+            if (ReportBody == null) return;
+            float s = Math.Min((float)body.Width / ReportBody.Width, (float)body.Height / ReportBody.Height);
+            float w = ReportBody.Width * s, h = ReportBody.Height * s;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(ReportBody, new RectangleF(body.Left + (body.Width - w) / 2, body.Top, w, h));
+        }
+
+        // ------------------------------------------------------------------ output
+
+        /// <summary>The PDF of every page, one page picture in memory at a time. A cancelled token stops it before anything is
+        /// returned (nothing is written by this method). progress(i) is told before page i is drawn.</summary>
+        public byte[] Pdf(CancellationToken cancel, Action<int> progress)
+        {
+            if (Error != null || Count == 0) return null;
+            List<PdfLink> last = null;
+            return ReportPdf.Build(Count, i =>
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (progress != null) progress(i);
+                return Render(i, out last);
+            }, b => b.Dispose(), Geo.Letter, 0, i => last);
+        }
+
+        /// <summary>A safe, descriptive file name: GlucoWin, the person's name only when it is printed on the report, what it is
+        /// and its dates.</summary>
+        public string FileName()
+        {
+            string what = Kind == ExportKind.Visit ? "visit-report" : Kind == ExportKind.History ? "history" : Kind == ExportKind.Statistics ? "statistics"
+                : ReportTag ?? "report";
+            var inv = CultureInfo.InvariantCulture;
+            string dates = Period == null ? "" : Period.StartDate == Period.EndDate ? Period.EndDate.ToString("yyyy-MM-dd", inv)
+                : Period.StartDate.ToString("yyyy-MM-dd", inv) + "_" + Period.EndDate.ToString("yyyy-MM-dd", inv);
+            return "GlucoWin" + MainForm.FileTag(Data.Name) + "-" + what + (dates == "" ? "" : "-" + dates) + ".pdf";
+        }
+        public string ReportTag;
+
+        public void Dispose()
+        {
+            if (ReportBody != null) { ReportBody.Dispose(); ReportBody = null; }
+        }
+    }
+
+    // ====================================================================== compact raw readings
+
+    /// <summary>Every recorded reading of the period, in order, in narrow side-by-side blocks (Time | value), flowing down each
+    /// block and then across, as Readings by day does: small readable type, light banding, the headings repeated on every
+    /// block, the date at every day boundary and at the top of a block that continues a day. A repeated local hour (clock
+    /// change) carries its UTC offset. Nothing is sampled, skipped or invented. Lines are worked out once (positions only);
+    /// pages are drawn one at a time.</summary>
+    sealed class RawLayout
+    {
+        public struct Line { public int Reading; public DateTime Date; public bool Cont; }
+        readonly List<GlucoseValue> rows;
+        readonly ExportData data;
+        readonly PageGeo geo;
+        readonly int top;
+        public readonly List<List<List<Line>>> PagesL = new List<List<List<Line>>>();
+        public int Blocks { get; private set; }
+        public int LinesPerBlock { get; private set; }
+        int timeW, valW, rowH, blockW, infoH;
+        const int Gap = 20, Pad = 10;
+        public const float FontPt = 8.5f; // as the Readings by day PDF table
+
+        public int Count { get { return PagesL.Count; } }
+        public int Readings { get { return rows.Count; } }
+
+        public RawLayout(List<GlucoseValue> rows, ExportData data, PageGeo geo, int top)
+        {
+            this.rows = rows; this.data = data; this.geo = geo; this.top = top;
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp))
+            using (var f = PagePaint.F(FontPt)) using (var fb = PagePaint.F(FontPt, true))
+            {
+                rowH = (int)Math.Ceiling(f.GetHeight(g) * 1.16);
+                infoH = (int)Math.Ceiling(f.GetHeight(g)) + 12;
+                float tw = g.MeasureString(I18n.T("Hora"), fb, int.MaxValue, PagePaint.Typo).Width;
+                tw = Math.Max(tw, g.MeasureString(TimeText(new DateTime(2000, 1, 1, 22, 59, 0), false, TimeSpan.Zero), f, int.MaxValue, PagePaint.Typo).Width);
+                if (rows.Any(r => Ambiguous(r.Time))) tw = Math.Max(tw, g.MeasureString(TimeText(new DateTime(2000, 1, 1, 22, 59, 0), true, TimeSpan.FromHours(-10)), f, int.MaxValue, PagePaint.Typo).Width);
+                float dw = g.MeasureString(DateText(new DateTime(2000, 12, 28), true), fb, int.MaxValue, PagePaint.Typo).Width;
+                float vw = Math.Max(g.MeasureString(Gl.Unit(data.Mmol), fb, int.MaxValue, PagePaint.Typo).Width, g.MeasureString(data.Mmol ? "33.3" : "888", fb, int.MaxValue, PagePaint.Typo).Width);
+                timeW = (int)Math.Ceiling(tw) + 2 * Pad; valW = (int)Math.Ceiling(vw) + 2 * Pad + 8;
+                blockW = Math.Max(timeW + valW, (int)Math.Ceiling(dw) + 2 * Pad);
+            }
+            Blocks = Math.Max(1, (geo.ContentW + Gap) / (blockW + Gap));
+            LinesPerBlock = Math.Max(3, (geo.ContentBottom - top - infoH - rowH) / rowH);
+            Flow();
+        }
+
+        bool Ambiguous(long t) { return data.Zone.IsAmbiguousTime(data.Local(t)); }
+
+        static string TimeText(DateTime local, bool ambiguous, TimeSpan offset)
+        {
+            string t = Gl.Use24 ? local.ToString("HH:mm", CultureInfo.InvariantCulture) : Gl.T(local, false);
+            if (!ambiguous) return t;
+            string sign = offset < TimeSpan.Zero ? "\u2212" : "+";
+            var a = offset.Duration();
+            return t + " UTC" + sign + a.Hours.ToString(CultureInfo.InvariantCulture) + (a.Minutes != 0 ? ":" + a.Minutes.ToString("00") : "");
+        }
+
+        string DateText(DateTime d, bool cont) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (cont ? " " + I18n.T("(cont.)") : ""); }
+
+        /// <summary>Fills blocks down then across; a day's date line never ends a block on its own.</summary>
+        void Flow()
+        {
+            List<List<Line>> page = null;
+            List<Line> block = null;
+            DateTime prev = DateTime.MinValue;
+            Action close = () =>
+            {
+                if (block == null || block.Count == 0) return;
+                if (page == null || page.Count == Blocks) { page = new List<List<Line>>(); PagesL.Add(page); }
+                page.Add(block);
+                block = null;
+            };
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var d = data.Local(rows[i].Time).Date;
+                if (block != null && d != prev && block.Count + 2 > LinesPerBlock) close();
+                if (block == null) block = new List<Line>();
+                if (d != prev) block.Add(new Line { Reading = -1, Date = d });
+                else if (block.Count == 0) block.Add(new Line { Reading = -1, Date = d, Cont = true });
+                prev = d;
+                block.Add(new Line { Reading = i, Date = d });
+                if (block.Count >= LinesPerBlock) close();
+            }
+            close();
+        }
+
+        /// <summary>The readings on page p, in order (for checks).</summary>
+        public IEnumerable<int> ReadingsOn(int p)
+        {
+            foreach (var b in PagesL[p]) foreach (var l in b) if (l.Reading >= 0) yield return l.Reading;
+        }
+
+        public void Draw(Graphics g, int p)
+        {
+            int x0 = PageGeo.Margin;
+            using (var f = PagePaint.F(FontPt)) using (var fb = PagePaint.F(FontPt, true))
+            using (var ink = new SolidBrush(PagePaint.Ink)) using (var dim = new SolidBrush(PagePaint.Dim))
+            using (var head = new SolidBrush(PagePaint.Head)) using (var stripe = new SolidBrush(PagePaint.Stripe))
+            using (var right = new StringFormat(PagePaint.Typo) { Alignment = StringAlignment.Far })
+            {
+                var oldHint = g.TextRenderingHint; g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                var oldSm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.None;
+                if (rows.Count == 0 || p >= PagesL.Count)
+                {
+                    g.DrawString(I18n.T("No hay lecturas en este periodo."), f, dim, x0, top, PagePaint.Typo);
+                    return;
+                }
+                var on = ReadingsOn(p).ToList();
+                string info = I18n.T("Hora local") + "   \u00b7   " + Gl.Unit(data.Mmol);
+                string count = I18n.T("Lecturas {0}–{1} de {2}", (on[0] + 1).ToString("N0", data.Culture), (on[on.Count - 1] + 1).ToString("N0", data.Culture), rows.Count.ToString("N0", data.Culture));
+                g.DrawString(info, fb, ink, x0, top, PagePaint.Typo);
+                g.DrawString(count, f, dim, new RectangleF(x0, top, geo.ContentW, infoH), right);
+                int y0 = top + infoH;
+                var blocks = PagesL[p];
+                for (int b = 0; b < blocks.Count; b++)
+                {
+                    int x = x0 + b * (blockW + Gap);
+                    g.FillRectangle(head, x, y0, blockW, rowH);
+                    g.DrawString(I18n.T("Hora"), fb, ink, x + Pad, y0 + 3, PagePaint.Typo);
+                    g.DrawString(Gl.Unit(data.Mmol), fb, ink, new RectangleF(x, y0 + 3, blockW - Pad, rowH), right);
+                    int band = 0;
+                    for (int k = 0; k < blocks[b].Count; k++)
+                    {
+                        var l = blocks[b][k];
+                        int y = y0 + rowH * (k + 1);
+                        if (l.Reading < 0)
+                        {
+                            g.DrawString(DateText(l.Date, l.Cont), fb, ink, x + Pad, y + 3, PagePaint.Typo);
+                            band = 0;
+                            continue;
+                        }
+                        if (band++ % 2 == 1) g.FillRectangle(stripe, x, y, blockW, rowH);
+                        var r = rows[l.Reading];
+                        var local = data.Local(r.Time);
+                        bool amb = data.Zone.IsAmbiguousTime(local);
+                        g.DrawString(TimeText(local, amb, data.Zone.GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds(r.Time).UtcDateTime)), f, ink, x + Pad, y + 3, PagePaint.Typo);
+                        g.DrawString(data.Mmol ? (r.Mgdl / Gl.Factor).ToString("0.0", data.Culture) : r.Mgdl.ToString(CultureInfo.InvariantCulture), fb, ink, new RectangleF(x, y + 3, blockW - Pad, rowH), right);
+                    }
+                }
+                g.TextRenderingHint = oldHint; g.SmoothingMode = oldSm;
+            }
+        }
+    }
+
+    // ====================================================================== a report's derived table
+
+    /// <summary>A report's own table (the CSV's rows, e.g. GMI by day) in side-by-side blocks inside the page template, the
+    /// headings on every block, light banding; too-wide columns narrow in proportion (long text ends in "…").</summary>
+    sealed class GridLayout
+    {
+        readonly List<string[]> table;
+        readonly PageGeo geo;
+        readonly int top, rowH, tableW, rowsPerBlock;
+        readonly int[] colW;
+        const int Gap = 30, Pad = 10;
+        public int Blocks { get; private set; }
+        public int Count { get; private set; }
+        public int RowsPerPage { get { return rowsPerBlock * Blocks; } }
+
+        public GridLayout(List<string[]> table, PageGeo geo, int top)
+        {
+            this.table = table; this.geo = geo; this.top = top;
+            int cols = table[0].Length;
+            colW = new int[cols];
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp))
+            using (var f = PagePaint.F(9f)) using (var fb = PagePaint.F(9f, true))
+            {
+                for (int r = 0; r < Math.Min(table.Count, 3000); r++)
+                    for (int c = 0; c < cols && c < table[r].Length; c++)
+                        colW[c] = Math.Max(colW[c], (int)Math.Ceiling(g.MeasureString(table[r][c] ?? "", r == 0 ? fb : f, int.MaxValue, PagePaint.Typo).Width) + 2 * Pad);
+                rowH = (int)Math.Ceiling(f.GetHeight(g) * 1.3);
+            }
+            int usable = geo.ContentW, sum = colW.Sum();
+            if (sum > usable) { for (int c = 0; c < cols; c++) colW[c] = Math.Max(30, colW[c] * usable / sum); sum = colW.Sum(); }
+            tableW = sum;
+            Blocks = Math.Max(1, (usable + Gap) / (tableW + Gap));
+            rowsPerBlock = Math.Max(1, (geo.ContentBottom - top - rowH) / rowH);
+            int data = table.Count - 1;
+            Count = data <= 0 ? 0 : (data + RowsPerPage - 1) / RowsPerPage;
+        }
+
+        public void Draw(Graphics g, int p)
+        {
+            using (var f = PagePaint.F(9f)) using (var fb = PagePaint.F(9f, true))
+            using (var ink = new SolidBrush(PagePaint.Ink)) using (var head = new SolidBrush(PagePaint.Head)) using (var stripe = new SolidBrush(PagePaint.Stripe))
+            using (var line = new Pen(PagePaint.Rule))
+            using (var sf = new StringFormat(PagePaint.Typo) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.LineLimit })
+            {
+                int first = 1 + p * RowsPerPage, last = Math.Min(table.Count - 1, (p + 1) * RowsPerPage);
+                for (int b = 0; b < Blocks; b++)
+                {
+                    int r0 = first + b * rowsPerBlock;
+                    if (r0 > last) break;
+                    int n = Math.Min(rowsPerBlock, last - r0 + 1), x0 = PageGeo.Margin + b * (tableW + Gap);
+                    g.FillRectangle(head, x0, top, tableW, rowH);
+                    Cells(g, table[0], x0, top, fb, ink, sf);
+                    for (int k = 0; k < n; k++)
+                    {
+                        int y = top + rowH * (k + 1);
+                        if (k % 2 == 1) g.FillRectangle(stripe, x0, y, tableW, rowH);
+                        Cells(g, table[r0 + k], x0, y, f, ink, sf);
+                    }
+                    g.DrawRectangle(line, x0, top, tableW, rowH * (n + 1));
+                }
+            }
+        }
+
+        void Cells(Graphics g, string[] row, int x, int y, Font f, Brush b, StringFormat sf)
+        {
+            for (int c = 0; c < colW.Length; c++)
+            {
+                g.DrawString(c < row.Length ? row[c] ?? "" : "", f, b, new RectangleF(x + Pad, y + (rowH - f.GetHeight(g)) / 2, colW[c] - 2 * Pad, rowH), sf);
+                x += colW[c];
+            }
+        }
+    }
+
+    // ====================================================================== glossary
+
+    /// <summary>The glossary in two columns, flowing down the first column, then the second, then on to the next page.</summary>
+    sealed class GlossaryLayout
+    {
+        readonly List<ExportGlossary.Term> terms;
+        readonly PageGeo geo;
+        readonly int top, colW;
+        readonly List<List<Tuple<int, int, float>>> pages = new List<List<Tuple<int, int, float>>>(); // term, column, y
+        const int Gap = 50;
+        public int Count { get { return pages.Count; } }
+        public IEnumerable<ExportGlossary.Term> Terms { get { return terms; } }
+
+        public GlossaryLayout(List<ExportGlossary.Term> terms, PageGeo geo, int top)
+        {
+            this.terms = terms; this.geo = geo; this.top = top;
+            colW = (geo.ContentW - Gap) / 2;
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp))
+            using (var fn = PagePaint.F(11f, true)) using (var ft = PagePaint.F(10.5f))
+            {
+                List<Tuple<int, int, float>> page = null;
+                int col = 0; float y = top;
+                for (int i = 0; i < terms.Count; i++)
+                {
+                    float h = 14 + fn.GetHeight(g) + 4 + g.MeasureString(terms[i].Text, ft, colW, PagePaint.Typo).Height + 10;
+                    if (page == null) { page = new List<Tuple<int, int, float>>(); pages.Add(page); col = 0; y = top; }
+                    if (y + h > geo.ContentBottom && y > top)
+                    {
+                        if (col == 0) { col = 1; y = top; }
+                        else { page = new List<Tuple<int, int, float>>(); pages.Add(page); col = 0; y = top; }
+                    }
+                    page.Add(Tuple.Create(i, col, y));
+                    y += h;
+                }
+                if (pages.Count == 0) pages.Add(new List<Tuple<int, int, float>>());
+            }
+        }
+
+        public void Draw(Graphics g, int p)
+        {
+            using (var fn = PagePaint.F(11f, true)) using (var ft = PagePaint.F(10.5f))
+            using (var acc = new SolidBrush(PagePaint.Accent)) using (var ink = new SolidBrush(PagePaint.Ink))
+            using (var pen = new Pen(PagePaint.Rule, 1.5f))
+                foreach (var e in pages[p])
+                {
+                    float x = PageGeo.Margin + e.Item2 * (colW + Gap), y = e.Item3;
+                    g.DrawLine(pen, x, y, x + colW, y);
+                    g.DrawString(terms[e.Item1].Name, fn, acc, x, y + 10, PagePaint.Typo);
+                    g.DrawString(terms[e.Item1].Text, ft, ink, new RectangleF(x, y + 14 + fn.GetHeight(g), colW, 400), PagePaint.Typo);
+                }
+        }
+    }
+}

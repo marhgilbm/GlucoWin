@@ -30,11 +30,22 @@ namespace GlucoPC
         /// picture's pixels (or null).</summary>
         public static byte[] Build(int count, Func<int, Bitmap> page, Action<Bitmap> done, CultureInfo ci, Func<int, IList<PdfLink>> links)
         {
+            return Build(count, page, done, Letter(ci), 24, links);
+        }
+
+        /// <summary>Letter paper for the culture's region (US, Canada, Mexico, the Philippines and others), A4 elsewhere.</summary>
+        public static bool Letter(CultureInfo ci)
+        {
             string region = "";
             try { region = new RegionInfo(ci.Name).TwoLetterISORegionName; } catch (ArgumentException) { }
-            bool letter = Array.IndexOf(LetterRegions, region) >= 0;
+            return Array.IndexOf(LetterRegions, region) >= 0;
+        }
+
+        /// <summary>As above with the paper chosen by the caller (Letter or A4) and the margin in points: a page picture already
+        /// drawn to the paper's shape with its own printable margins uses 0.</summary>
+        public static byte[] Build(int count, Func<int, Bitmap> page, Action<Bitmap> done, bool letter, double margin, Func<int, IList<PdfLink>> links)
+        {
             int longSide = letter ? 792 : 842, shortSide = letter ? 612 : 595; // points
-            const double margin = 24;
             var inv = CultureInfo.InvariantCulture;
 
             var ms = new MemoryStream();

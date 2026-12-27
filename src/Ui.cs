@@ -425,6 +425,35 @@ namespace GlucoPC
         }
         protected override void OnMouseEnter(EventArgs e) { hover = true; HoverTo(1); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hover = false; HoverTo(0); base.OnMouseLeave(e); }
+
+        /// <summary>v2.10.10: opt-in keyboard and screen-reader use for a button drawn by GlucoWin: a tab stop with a name and
+        /// the push-button role, Enter or Space to press it, and a focus outline while it has the keyboard focus.</summary>
+        public void MakeAccessible(string name)
+        {
+            SetStyle(ControlStyles.Selectable, true);
+            TabStop = true;
+            AccessibleName = name;
+            AccessibleRole = AccessibleRole.PushButton;
+            // UI Automation names an owner-drawn control from its window text; icon buttons don't paint Text, so set it
+            if (string.IsNullOrEmpty(Text)) Text = name;
+            accessibleBtn = true;
+        }
+        bool accessibleBtn;
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (accessibleBtn && (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space)) { e.Handled = true; OnClick(EventArgs.Empty); return; }
+            base.OnKeyDown(e);
+        }
+        protected override bool IsInputKey(Keys k) { return accessibleBtn && (k == Keys.Enter || k == Keys.Space) || base.IsInputKey(k); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        /// <summary>The keyboard focus outline (accessible buttons only).</summary>
+        protected void FocusCue(Graphics g)
+        {
+            if (!accessibleBtn || !Focused) return;
+            using (var pen = new Pen(Theme.Accent, Math.Max(1f, Theme.S(2))) { DashStyle = DashStyle.Dot })
+                g.DrawRectangle(pen, 1, 1, Width - 3, Height - 3);
+        }
     }
 
     /// <summary>On/off switch with sliding knob.</summary>
@@ -570,6 +599,7 @@ namespace GlucoPC
                 x = Theme.S(36);
             }
             TextRenderer.DrawText(g, Text, Font, new Rectangle(x, 0, Width - x - Theme.S(8), Height), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            FocusCue(g);
         }
     }
 
@@ -868,6 +898,7 @@ namespace GlucoPC
                 using (var b = new SolidBrush(Color.FromArgb((int)(255 * hv), Theme.Input))) g.FillPath(b, p);
             using (var f = Theme.Icon(12f))
                 TextRenderer.DrawText(g, Icon, f, ClientRectangle, Theme.Mix(Theme.Dim, Theme.Fg, hv), TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            FocusCue(g);
         }
     }
 

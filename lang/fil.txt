@@ -856,3 +856,93 @@
 881|Piliin ang pasyente ng taong ito sa Mga tao (Hanapin): kinopya ang account niya mula sa pangunahing tao.
 882|Hindi ma-save sa disk ang pasyenteng sinusundan ng account na ito, kaya wala pang kinukuhang reading. Susubukan ulit sa susunod na pagkuha; tiyaking may libreng espasyo sa disk.
 883|May history na ang koneksyong ito, pero hindi matukoy ng GlucoWin kung kaninong pasyente ito. Piliin ang pasyente (Hanapin) sa Pinagkukunan ng data o sa Mga tao, at magpasya kung ano ang gagawin sa history. Hanggang doon, walang kinukuhang reading.
+884|(tuloy)
+885|(pagpapatuloy)
+886|Kasalukuyan
+887|Hindi bababa sa 15 magkakasunod na minuto sa ibaba o sa itaas ng target range.
+888|Naka-shade na banda: ang iyong target range. Puwang sa linya: walang reading. Sa mahahabang panahon, bawat punto ay average, at ipinapakita ng mapusyaw na linya ang pinakamababa at pinakamataas na reading.
+889|Bawat naka-save na glucose value, kasama ang lokal na oras nito, walang average.
+890|Pagbabago
+891|Kinansela. Walang na-save.
+892|Letter
+893|Saklaw
+894|Saklaw ng data
+895|Coefficient of variation: ang standard deviation na hinati sa average, bilang porsiyento.
+896|Paghahambing sa nakaraang panahon
+897|Ihambing sa nakaraang panahon
+898|Kung gaano kalayo ang mga reading mula sa average, sa unit ng glucose.
+899|May data sa {0} sa {1} araw
+900|May data sa {0} sa {1} oras
+901|Standard deviation
+902|Standard deviation (SD)
+903|Ang GMI ay tantiya, iba sa HbA1c mula sa laboratoryo.
+904|Hanggang {0} araw lang ang panahon. Pumili ng mas maikling saklaw.
+905|Nagtatapos ngayon ang panahon: hindi pa tapos ang araw na ito.
+906|Ang porsiyento ng oras na may data kung kailan nasa loob ng target range ang glucose.
+907|Ang saklaw na pinili sa card ng Dashboard.
+908|Ang oras na ang glucose ay nasa itaas ng upper limit o nasa ibaba ng lower limit, kasama ang napakataas at napakababang value.
+909|Pumili ng kahit isang seksyon: buod ng estadistika, graph ng history o pang-araw-araw na pattern (AGP).
+910|Piliin ang petsa ng simula at ng katapusan.
+911|Pumili ng panahong 7, 14, 30 o 90 araw, o sariling mga petsa.
+912|Pumili ng petsa ng simula mula taong 2000 pataas.
+913|Mababa o mataas na episode
+914|Sariling mga petsa
+915|Glosaryo
+916|Glosaryo ng mga termino
+917|Average na glucose
+918|Graph ng history
+919|I-save ang PDF…
+920|Lokal na oras
+921|I-print…
+922|Glucose management indicator (GMI)
+923|Ulat para sa Pagpapatingin sa Doktor
+924|Ang pagkakaiba ng dalawang porsiyento. Ang pagtaas mula 68% hanggang 76% ay 8 percentage point.
+925|Mas maaga ang petsa ng katapusan kaysa sa simula. Pumili ng petsa ng katapusan na pareho o mas huli.
+926|Lampas sa araw na ito ang petsa ng katapusan. Piliin ang araw na ito o mas maagang petsa.
+927|Ang linya ang median; nasa mga banda ang gitnang 50% at 90% ng mga reading sa bawat kalahating oras. Walang laman ang mga kalahating oras na kulang ang data.
+928|Ang average ng mga glucose reading sa piniling panahon.
+929|Ang bahagi ng panahon na may glucose reading. Tinatantiya ito mula sa pagitan ng mga naka-save na reading.
+930|Mga naitalang reading
+931|Mga reading {0}–{1} sa {2}
+932|Ang lower at upper na limitasyon ng glucose na ipinapakita sa ulat.
+933|CGM
+934|Sukatan
+935|Milligram bawat decilitre, ang unit ng glucose na ginamit sa ulat na ito.
+936|Millimole bawat litro, ang unit ng glucose na ginamit sa ulat na ito.
+937|Continuous glucose monitoring. Nagtatala ang isang sensor ng mga glucose reading sa buong araw.
+938|Napakababa at napakataas
+939|Walang reading sa nakaraang panahon ({0}): hindi maihahambing.
+940|Walang reading sa panahong ito.
+941|Walang naka-install na printer. Gamitin ang I-save ang PDF para i-save ang ulat.
+942|Hindi ma-print:
+943|Hindi maihanda ang preview.
+944|Pangalan sa ulat (opsyonal)
+945|Target {0}
+946|Itago ang pangalan ng tao
+947|Pang-araw-araw na pattern (AGP)
+948|Panahon ng ulat
+949|Mas mababa sa 54 mg/dL (3.0 mmol/L) at mas mataas sa 250 mg/dL (13.9 mmol/L).
+950|Mas mababa sa range
+951|Mas mataas sa range
+952|Mas mataas at mas mababa sa range
+953|Inihahanda ang pahina {0} ng {1}…
+954|Privacy
+955|Percentage point (pp)
+956|Nakaraang pahina
+957|Susunod na pahina
+958|Mga opsyonal na pahina
+959|Buod ng estadistika
+960|Mga seksyon ng ulat
+961|Para lang sa ulat na ito. Iwanang blangko para hindi isama.
+962|Oras sa mga glucose range
+963|Oras sa range
+964|Oras sa range (TIR)
+965|Lahat ng reading ng panahon na pinagpatong sa iisang 24-oras na araw: ang linya ang median at nasa mga banda ang gitnang 50% at 90% ng mga reading.
+966|Ulat ng isang panahon na dadalhin sa pagpapatingin: estadistika, paghahambing, history at AGP.
+967|Tantiya mula sa average na glucose ng sensor. Maaaring iba ito sa resulta ng HbA1c mula sa laboratoryo.
+968|Preview ng pag-print
+969|pp
+970|pp = percentage point.
+971|{0} araw
+972|{0} pahina ng preview · I-print o PDF
+973|Nagbago ang tao, ang history o ang pinili sa Dashboard. Isara ang window na ito at buksan ulit para i-export ang kasalukuyang data.

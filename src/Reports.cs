@@ -864,6 +864,73 @@ namespace GlucoPC
         /// <summary>Clickable areas on the last report picture made (the website text and its QR code), in its pixels.</summary>
         List<PdfLink> pageLinks = new List<PdfLink>();
 
+        /// <summary>v2.10.10: the report's own part of a print preview, from one snapshot: its graph as the card paints it with
+        /// print colours (no title, dates, name or footer: the page template adds them) and its derived table, the CSV's rows
+        /// (null for Readings by day and Readings by date range, whose rows are the preview's Raw readings pages). Null when
+        /// the report has no readings. On the window's thread; the screen goes back to the live data afterwards.</summary>
+        internal Bitmap ReportBodyImage(ReportSnapshot snap, out List<string[]> table)
+        {
+            table = null;
+            var keepZone = Gl.Zone;
+            rsnap = snap; rsnapThread = System.Threading.Thread.CurrentThread.ManagedThreadId; Gl.Zone = snap.Zone;
+            try
+            {
+                var t = ReportTable(snap.Culture);
+                if (t == null) return null;
+                if (DayView != 0 && DayView != 1) table = t;
+                return CardPicture();
+            }
+            finally
+            {
+                rsnap = null; Gl.Zone = keepZone;
+                hourKey = gmiKey = dayPicKey = tirHourKey = wdKey = agpKey = evKey = drKey = distKey = null;
+                dayMap = null;
+                if (dayCard != null) dayCard.Invalidate();
+            }
+        }
+
+        /// <summary>The card's graph alone at a fixed landscape size with print colours, about 3300 pixels across.</summary>
+        Bitmap CardPicture()
+        {
+            int w = Theme.S(1000), h = Theme.S(560);
+            int k = Math.Max(2, Math.Min(4, 3300 / Math.Max(1, w)));
+            float dpi = 96f * Theme.D;
+            int top = Theme.S(8), bottom = Math.Max(top + 1, h - Theme.S(12));
+            Bitmap pic = null;
+            int hx = dayHoverX; Point hp = dayHoverPt; float rv = dayReveal; int dt = dayTop;
+            dayHoverX = -1; dayHoverPt = new Point(-1, -1); dayReveal = 1;
+            dayPrintSize = new Size(w, h); dayTop = Theme.S(16);
+            Printing = true;
+            try
+            {
+                Theme.Print(() =>
+                {
+                    using (var card = new Bitmap(w * k, h * k, PixelFormat.Format24bppRgb))
+                    {
+                        card.SetResolution(dpi, dpi);
+                        using (var g = Graphics.FromImage(card))
+                        {
+                            g.Clear(Color.White);
+                            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                            g.ScaleTransform(k, k);
+                            PaintDayCardBody(g);
+                        }
+                        pic = new Bitmap(w * k, (bottom - top) * k, PixelFormat.Format24bppRgb);
+                        pic.SetResolution(dpi, dpi);
+                        using (var g = Graphics.FromImage(pic))
+                        {
+                            g.DrawImage(card, new Rectangle(0, 0, w * k, (bottom - top) * k), new Rectangle(0, top * k, w * k, (bottom - top) * k), GraphicsUnit.Pixel);
+                            g.FillRectangle(Brushes.White, 0, 0, Theme.S(3) * k, (bottom - top) * k);
+                            g.FillRectangle(Brushes.White, (w - Theme.S(3)) * k, 0, Theme.S(3) * k, (bottom - top) * k);
+                        }
+                    }
+                });
+            }
+            catch { if (pic != null) pic.Dispose(); throw; }
+            finally { Printing = false; dayPrintSize = Size.Empty; dayTop = dt; dayHoverX = hx; dayHoverPt = hp; dayReveal = rv; }
+            return pic;
+        }
+
         Bitmap ReportImage(CultureInfo ci)
         {
             // always a landscape graph, whatever the card's shape on screen (the dashboard card is taller than wide)

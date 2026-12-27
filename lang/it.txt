@@ -854,3 +854,93 @@
 881|Scegli il paziente di questa persona in Persone (Cerca): il suo account è stato copiato dalla persona principale.
 882|Non è stato possibile salvare sul disco il paziente seguito da questo account, quindi non vengono ancora acquisite letture. Si riproverà alla prossima consultazione; verifica che ci sia spazio libero sul disco.
 883|Questa connessione ha già una cronologia, ma GlucoWin non può sapere a quale paziente appartiene. Scegli il paziente (Cerca) in Fonte dati o in Persone e decidi cosa fare con la cronologia. Fino ad allora non vengono acquisite letture.
+884|(segue)
+885|(continua)
+886|Attuale
+887|Almeno 15 minuti di fila sotto o sopra l'intervallo obiettivo.
+888|Fascia ombreggiata: il tuo intervallo obiettivo. Un vuoto nella linea: nessuna lettura. Nei periodi lunghi ogni punto è una media e la linea chiara mostra la lettura più bassa e quella più alta.
+889|Ogni valore di glucosio salvato, con la sua ora locale, senza medie.
+890|Variazione
+891|Annullato. Non è stato salvato nulla.
+892|Lettera (Letter)
+893|Copertura
+894|Copertura dei dati
+895|Coefficiente di variazione: la deviazione standard divisa per la media, in percentuale.
+896|Confronto con il periodo precedente
+897|Confronta con il periodo precedente
+898|Quanto le letture si allontanano dalla media, nell'unità di glucosio.
+899|Dati in {0} giorni su {1}
+900|Dati in {0} ore su {1}
+901|Deviazione standard
+902|Deviazione standard (DS)
+903|Il GMI è una stima, distinta dall'HbA1c di laboratorio.
+904|Il periodo può durare al massimo {0} giorni. Scegli un intervallo più breve.
+905|Il periodo termina adesso: la giornata di oggi non è ancora finita.
+906|La percentuale del tempo con dati in cui il glucosio era nell'intervallo obiettivo.
+907|L'intervallo scelto nella scheda della dashboard.
+908|Il tempo con il glucosio sopra il limite superiore o sotto quello inferiore, compresi i valori molto alti e molto bassi.
+909|Scegli almeno una sezione: riepilogo statistiche, grafico dello storico o andamenti giornalieri (AGP).
+910|Scegli la data di inizio e quella di fine.
+911|Scegli un periodo di 7, 14, 30 o 90 giorni, oppure date personalizzate.
+912|Scegli una data di inizio dal 2000 in poi.
+913|Episodio basso o alto
+914|Date personalizzate
+915|Glossario
+916|Glossario dei termini
+917|Glucosio medio
+918|Grafico dello storico
+919|Salva PDF…
+920|Ora locale
+921|Stampa…
+922|Indicatore di gestione del glucosio (GMI)
+923|Report per la visita medica
+924|La differenza tra due percentuali. Passare dal 68% al 76% è un aumento di 8 punti percentuali.
+925|La data di fine è precedente a quella di inizio. Scegli una data di fine uguale o successiva.
+926|La data di fine è successiva a oggi. Scegli oggi o una data precedente.
+927|La linea è la mediana; le fasce contengono il 50% e il 90% centrali delle letture di ogni mezz'ora. Le mezz'ore senza dati sufficienti restano vuote.
+928|La media delle letture di glucosio del periodo scelto.
+929|La parte del periodo con letture di glucosio. È stimata dalla distanza tra le letture salvate.
+930|Letture registrate
+931|Letture {0}–{1} di {2}
+932|I limiti inferiore e superiore di glucosio mostrati nel report.
+933|CGM
+934|Misura
+935|Milligrammi per decilitro, l'unità di glucosio usata in questo report.
+936|Millimoli per litro, l'unità di glucosio usata in questo report.
+937|Monitoraggio continuo del glucosio. Un sensore registra letture del glucosio durante tutta la giornata.
+938|Molto basso e molto alto
+939|Nessuna lettura nel periodo precedente ({0}): il confronto non è possibile.
+940|Nessuna lettura in questo periodo.
+941|Nessuna stampante installata. Usa Salva PDF per salvare il report.
+942|Impossibile stampare:
+943|Non è stato possibile preparare l'anteprima.
+944|Nome nel report (facoltativo)
+945|Obiettivo {0}
+946|Nascondi il nome della persona
+947|Andamenti giornalieri (AGP)
+948|Periodo del report
+949|Sotto 54 mg/dL (3,0 mmol/L) e sopra 250 mg/dL (13,9 mmol/L).
+950|Sotto l'intervallo
+951|Sopra l'intervallo
+952|Sopra e sotto l'intervallo
+953|Preparazione della pagina {0} di {1}…
+954|Privacy
+955|Punti percentuali (pp)
+956|Pagina precedente
+957|Pagina successiva
+958|Pagine facoltative
+959|Riepilogo statistiche
+960|Sezioni del report
+961|Solo per questo report. Lascia vuoto per non includerlo.
+962|Tempo negli intervalli di glucosio
+963|Tempo nell'intervallo
+964|Tempo nell'intervallo (TIR)
+965|Tutte le letture del periodo sovrapposte su un'unica giornata di 24 ore: la linea è la mediana e le fasce contengono il 50% e il 90% centrali delle letture.
+966|Un report di un periodo da portare alla visita: statistiche, confronto, storico e AGP.
+967|Una stima basata sul glucosio medio del sensore. Può differire da un risultato di HbA1c di laboratorio.
+968|Anteprima di stampa
+969|pp
+970|pp = punti percentuali.
+971|{0} giorni
+972|{0} pagine di anteprima · Stampa o PDF
+973|La persona, lo storico o la selezione della dashboard sono cambiati. Chiudi questa finestra e riaprila per esportare i dati attuali.

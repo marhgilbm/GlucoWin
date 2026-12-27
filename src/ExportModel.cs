@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+
+namespace GlucoPC
+{
+    /// <summary>v2.10.10: what a print preview exports. The History, Statistics and Reports cards export their own current
+    /// selection; the Doctor Visit Report combines sections over a chosen period.</summary>
+    enum ExportKind { History, Statistics, Report, Visit }
+
+    /// <summary>The choices on the left of the preview. Used only by this dialog: nothing here is saved or changes the
+    /// dashboard, the sidebar or the person's settings.</summary>
+    sealed class ExportOptions
+    {
+        public static readonly int[] Presets = { 7, 14, 30, 90 };
+        /// <summary>Doctor Visit Report period: 7, 14 (default), 30 or 90 days ending today; 0 = the custom dates.</summary>
+        public int PeriodDays = 14;
+        public DateTime CustomStart, CustomEnd;
+        /// <summary>One person: an optional name for this report only (blank or spaces: no name and no separator).</summary>
+        public string Name = "";
+        /// <summary>Several people: the person shown is named unless this is ticked.</summary>
+        public bool HideName;
+        /// <summary>Doctor Visit Report sections: Statistics summary, Compare previous period (needs Statistics), History graph,
+        /// Daily patterns (AGP).</summary>
+        public bool Stats = true, Compare = true, History = true, Agp;
+        /// <summary>Optional pages, on every export, both off at first.</summary>
+        public bool Raw, Glossary;
+        /// <summary>Paper: Letter (true) or A4.</summary>
+        public bool Letter;
+        public ExportOptions Clone() { return (ExportOptions)MemberwiseClone(); }
+        /// <summary>The comparison is shown only with the Statistics summary.</summary>
+        public bool CompareOn { get { return Stats && Compare; } }
+        /// <summary>At least one primary section (Doctor Visit Report).</summary>
+        public bool AnySection { get { return Stats || History || Agp; } }
+    }
+
+    /// <summary>Who and what the export is for: the person (by their stable ID and their history's identity and generation,
+    /// never by name), whether other people are followed, and the card's own selection. Taken when the preview opens and
+    /// compared again before anything is printed or saved (ExportTarget.Changed).</summary>
+    sealed class ExportTarget
+    {
+        public ExportKind Kind;
+        /// <summary>Other people are followed: the person shown is named on the report unless the user hides the name.</summary>
+        public bool Multi;
+        /// <summary>"" = the main person.</summary>
+        public string PersonId = "";
+        /// <summary>The person's label as shown on the dashboard (several people only).</summary>
+        public string PersonName = "";
+        public DataStore Store;
+        public long StoreId;
+        public int Generation;
+        /// <summary>History card: its range in hours (-1 = everything stored). Statistics card: its own range.</summary>
+        public int HistoryHours, StatsHours;
+        /// <summary>Reports card: the report on show and its dates.</summary>
+        public int ReportView;
+        public DateTime ReportStart, ReportEnd;
+        public bool ReportFollowsToday;
+        /// <summary>The source of the person shown (a change of source is a different export).</summary>
+        public string Source = "";
+
+        public static ExportTarget For(ExportKind kind, DataStore store)
+        {
+            return new ExportTarget { Kind = kind, Store = store, StoreId = store != null ? store.Id : 0, Generation = store != null ? store.Generation : 0 };
+        }
+
+        /// <summary>Null when b is still the export a was opened for; otherwise why not (a short code for the log: never a
+        /// name, a reading or a path).</summary>
+        public static string Changed(ExportTarget a, ExportTarget b)
+        {
+            if (a == null || b == null) return "missing";
+            if (a.Kind != b.Kind) return "kind";
+            if (a.Multi != b.Multi) return "people";
+            if (a.PersonId != b.PersonId) return "person";
+            if (!ReferenceEquals(a.Store, b.Store) || a.StoreId != b.StoreId) return "person";
+            if (a.Generation != b.Generation) return "history";
+            if ((a.Source ?? "") != (b.Source ?? "")) return "source";
+            if (a.Multi && (a.PersonName ?? "") != (b.PersonName ?? "")) return "name";
+            switch (a.Kind)
+            {
+                case ExportKind.History: if (a.HistoryHours != b.HistoryHours) return "range"; break;
+                case ExportKind.Statistics: if (a.StatsHours != b.StatsHours) return "range"; break;
+                case ExportKind.Report:
+                    if (a.ReportView != b.ReportView) return "report";
+                    if (a.ReportStart.Date != b.ReportStart.Date || a.ReportEnd.Date != b.ReportEnd.Date) return "dates";
+                    break;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>One fixed copy of everything a preview revision reads: the person's readings over the period (and the
+    /// previous one, with Calc.ContextMs on each side, as new objects read under the store's lock with their key), the as-of
+    /// instant, the local time for the footer, the time zone, the culture, a copy of the settings, and the name shown.
+    /// Statistics, graphs and raw rows all come from it, so they agree; a reading or a setting that changes later reaches
+    /// none of them. Memory only.</summary>
+    sealed class ExportData
+    {
+        static int seq;
+        public readonly ExportTarget Target;
+        public readonly long Now, From, To, FirstTime;
+        public readonly DateTime LocalNow;
+        public readonly TimeZoneInfo Zone;
+        public readonly CultureInfo Culture;
+        public readonly AppSettings Settings;
+        public readonly string Key;
+        /// <summary>The name printed on the report ("" = none: no name and no separator).</summary>
+        public readonly string Name;
+        readonly List<GlucoseValue> vals;
+
+        ExportData(ExportTarget t, List<GlucoseValue> v, string storeKey, long from, long to, long first, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, AppSettings s, string name)
+        {
+            Target = t; vals = v; From = from; To = to; FirstTime = first; Now = now; LocalNow = localNow; Culture = ci; Zone = zone; Settings = s; Name = name ?? "";
+            Key = "export#" + Interlocked.Increment(ref seq) + "|" + storeKey;
+        }
+
+        /// <summary>Copies the readings with from &lt;= Time &lt;= to (sorted, cleaned of exact duplicates by the store).</summary>
+        public static ExportData Capture(ExportTarget t, AppSettings s, long from, long to, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name)
+        {
+            string key;
+            var v = t.Store.CopyRange(from, to, out key);
+            v.Sort((a, b) => a.Time.CompareTo(b.Time));
+            return new ExportData(t, v, key, from, to, t.Store.FirstTime, now, localNow, ci, zone, s.CopyForReport(), name);
+        }
+
+        /// <summary>The Reports card's export: the same readings, clock, zone, culture and settings as the report's own snapshot (one
+        /// copy for the graph, its table and the raw pages).</summary>
+        public static ExportData FromReport(ExportTarget t, ReportSnapshot rs, string name)
+        {
+            var v = rs.Range(rs.From, rs.To);
+            return new ExportData(t, v, rs.Key, rs.From, rs.To, t.Store.FirstTime, rs.Now, rs.LocalNow, rs.Culture, rs.Zone, rs.Settings.CopyForReport(), name);
+        }
+
+        /// <summary>The readings with a &lt;= Time &lt;= b, as new objects. Anything outside the copy throws: a report never
+        /// gets part of a range without knowing.</summary>
+        public List<GlucoseValue> Range(long a, long b)
+        {
+            if (a < From || b > To) throw new InvalidOperationException("outside the export snapshot");
+            var r = new List<GlucoseValue>();
+            foreach (var x in ReportCalc.Between(vals, a, b)) r.Add(new GlucoseValue(x.Time, x.Mgdl));
+            return r;
+        }
+
+        public bool Mmol { get { return Settings.UseMmol; } }
+        public int TargetMin { get { return Settings.TargetMin; } }
+        public int TargetMax { get { return Settings.TargetMax; } }
+
+        /// <summary>A reading's local time in the snapshot's zone.</summary>
+        public DateTime Local(long ms) { return TimeZoneInfo.ConvertTimeFromUtc(DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime, Zone); }
+    }
+
+    /// <summary>The span of time a page covers. Whole local days (Doctor Visit Report, Reports card: midnight of the first day
+    /// to midnight after the last, inclusive end date, today only up to now) or a span back from now (History and
+    /// Statistics cards). [From, To) in milliseconds.</summary>
+    sealed class ExportPeriod
+    {
+        public DateTime StartDate, EndDate;
+        public long From, To;
+        /// <summary>The period ends now because its last day (today) is not over.</summary>
+        public bool Partial;
+        /// <summary>Whole local days (false: a span back from now, whose end is included).</summary>
+        public bool Days;
+        public int DayCount { get { return (int)(EndDate.Date - StartDate.Date).TotalDays + 1; } }
+        /// <summary>The last instant whose readings belong to the period.</summary>
+        public long Last { get { return Days ? To - 1 : To; } }
+
+        /// <summary>The immediately preceding period of the same number of local days (never partial).</summary>
+        public ExportPeriod Previous()
+        {
+            var s = StartDate.AddDays(-DayCount);
+            return new ExportPeriod { StartDate = s, EndDate = StartDate.AddDays(-1), From = Gl.FromDate(s), To = Gl.FromDate(StartDate), Days = true };
+        }
+
+        /// <summary>"13 Dec – 26 Dec 2026", one date when the period is one day; a span back from now gives its start and end
+        /// times.</summary>
+        public string Label(CultureInfo ci, Func<long, DateTime> local)
+        {
+            if (!Days)
+            {
+                var a = local(From); var b = local(To);
+                if (a.Date == b.Date) return b.ToString(DatePattern(ci), ci) + " \u00b7 " + a.ToString("t", ci) + "\u2013" + b.ToString("t", ci);
+                return a.ToString("g", ci) + " \u2013 " + b.ToString("g", ci);
+            }
+            string full = DatePattern(ci);
+            if (StartDate.Date == EndDate.Date) return EndDate.ToString(full, ci);
+            string first = StartDate.ToString(StartDate.Year != EndDate.Year ? full : ci.DateTimeFormat.MonthDayPattern, ci);
+            return first + " \u2013 " + EndDate.ToString(full, ci);
+        }
+
+        /// <summary>The culture's long date without the weekday ("MMMM d, yyyy", "d' de 'MMMM' de 'yyyy", "d. MMMM yyyy").</summary>
+        static string DatePattern(CultureInfo ci)
+        {
+            string p = ci.DateTimeFormat.LongDatePattern;
+            p = System.Text.RegularExpressions.Regex.Replace(p, @"^\s*dddd\s*,?\s*|\s*,?\s*dddd\s*$", "");
+            return p.Contains("d") && p.Contains("y") ? p : "D";
+        }
+    }
+
+    static class ExportPeriods
+    {
+        /// <summary>The longest custom period accepted, in days.</summary>
+        public const int MaxDays = 366;
+
+        /// <summary>The Doctor Visit Report period from the options, or null with a translated, actionable reason. Presets end
+        /// today; custom dates are both included; a period ending today stops now (partial).</summary>
+        public static ExportPeriod Visit(ExportOptions o, DateTime today, long now, out string error)
+        {
+            error = null;
+            DateTime start, end;
+            if (o.PeriodDays > 0)
+            {
+                if (Array.IndexOf(ExportOptions.Presets, o.PeriodDays) < 0) { error = I18n.T("Elige un periodo de 7, 14, 30 o 90 días, o fechas personalizadas."); return null; }
+                end = today.Date; start = end.AddDays(-(o.PeriodDays - 1));
+            }
+            else
+            {
+                if (o.CustomStart == DateTime.MinValue || o.CustomEnd == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
+                start = o.CustomStart.Date; end = o.CustomEnd.Date;
+                if (end < start) { error = I18n.T("La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior."); return null; }
+                if (end > today.Date) { error = I18n.T("La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior."); return null; }
+                if ((end - start).TotalDays + 1 > MaxDays) { error = I18n.T("El periodo puede tener como máximo {0} días. Acorta el intervalo.", MaxDays); return null; }
+                if (start.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
+            }
+            return Dates(start, end, now);
+        }
+
+        /// <summary>Whole local days start..end (both included); a period reaching past now ends now.</summary>
+        public static ExportPeriod Dates(DateTime start, DateTime end, long now)
+        {
+            long from = Gl.FromDate(start.Date), endEx = Gl.FromDate(end.Date.AddDays(1));
+            return new ExportPeriod { StartDate = start.Date, EndDate = end.Date, From = from, To = Math.Min(endEx, Math.Max(from, now)), Partial = now < endEx, Days = true };
+        }
+
+        /// <summary>A span back from now, as the History and Statistics cards use (the end, now, included).</summary>
+        public static ExportPeriod Back(long from, long now)
+        {
+            return new ExportPeriod { StartDate = Gl.Local(from).Date, EndDate = Gl.Local(now).Date, From = from, To = now, Days = false };
+        }
+    }
+
+    /// <summary>One row of the previous-period comparison: what is compared, the previous and current values, and the signed
+    /// change ("—" when either is unavailable; never 0 for missing data).</summary>
+    sealed class CompareRow
+    {
+        public string Metric, Prev, Cur, Change;
+        public bool Available;
+    }
+
+    /// <summary>The figures of the Statistics summary, from the same function as the Statistics card (ReportCalc.Statistics):
+    /// band shares of covered time, reading-based mean, SD, CV and GMI with the shared GMI rule.</summary>
+    static class ExportFigures
+    {
+        public static Stats Compute(ExportData d, ExportPeriod p)
+        {
+            long end = p.Days ? p.To : p.To; // [From, To): a reading exactly at the end of a day period belongs to the next day
+            return ReportCalc.Statistics(d.Range(p.From - Calc.ContextMs, Math.Min(d.To, end)), p.From, end, d.TargetMin, d.TargetMax, ReportCalc.CoverageCadenceMs);
+        }
+
+        public const string Dash = "\u2014";
+        const string Minus = "\u2212";
+
+        /// <summary>A percentage as the Statistics card shows it ("76 %"), "—" when not available.</summary>
+        public static string Pct(double p, CultureInfo ci) { return double.IsNaN(p) ? Dash : Math.Round(p).ToString("0", ci) + " %"; }
+
+        public static double Below(Stats s) { return s.Available ? s.VeryLow + s.Low : double.NaN; }
+        public static double Above(Stats s) { return s.Available ? s.High + s.VeryHigh : double.NaN; }
+        public static double InRange(Stats s) { return s.Available ? s.InRange : double.NaN; }
+        /// <summary>The share of the period's time readings stand for, in %, or NaN when nothing could be judged.</summary>
+        public static double Coverage(Stats s) { return s.Count > 0 && s.TimeBased && s.WindowMs > 0 ? s.CoveredMs * 100.0 / s.WindowMs : double.NaN; }
+        public static double Mean(Stats s) { return s.Count > 0 ? s.Avg : double.NaN; }
+
+        /// <summary>"+8 pp", "−1 pp", "0 pp": the difference of the two percentages as shown (whole numbers), so the table adds up.</summary>
+        public static string PointChange(double prev, double cur, CultureInfo ci)
+        {
+            if (double.IsNaN(prev) || double.IsNaN(cur)) return Dash;
+            long d = (long)Math.Round(cur) - (long)Math.Round(prev);
+            return Signed(d.ToString(CultureInfo.InvariantCulture), d) + " " + I18n.T("pp");
+        }
+
+        /// <summary>The change of the mean as shown: whole mg/dL, or mmol/L to one decimal (each converted before rounding).</summary>
+        public static string MeanChange(double prev, double cur, bool mmol, CultureInfo ci)
+        {
+            if (double.IsNaN(prev) || double.IsNaN(cur)) return Dash;
+            string unit = " " + Gl.Unit(mmol);
+            if (mmol)
+            {
+                decimal a = Math.Round((decimal)(prev / Gl.Factor), 1, MidpointRounding.AwayFromZero), b = Math.Round((decimal)(cur / Gl.Factor), 1, MidpointRounding.AwayFromZero);
+                decimal d = b - a;
+                return Signed(Math.Abs(d).ToString("0.0", ci), d == 0 ? 0 : d > 0 ? 1 : -1) + unit;
+            }
+            long dm = (long)Math.Round(cur) - (long)Math.Round(prev);
+            return Signed(Math.Abs(dm).ToString(CultureInfo.InvariantCulture), dm) + unit;
+        }
+
+        static string Signed(string magnitude, decimal sign)
+        {
+            magnitude = magnitude.TrimStart('-');
+            return sign > 0 ? "+" + magnitude : sign < 0 ? Minus + magnitude : magnitude;
+        }
+
+        /// <summary>The comparison of the current period with the previous one: average glucose, time in, below and above range,
+        /// and coverage. Unavailable figures (no readings, invalid targets) show "—", never 0.</summary>
+        public static List<CompareRow> Compare(Stats prev, Stats cur, bool mmol, CultureInfo ci)
+        {
+            var rows = new List<CompareRow>();
+            Func<double, string> mean = v => double.IsNaN(v) ? Dash : ReportCalc.Mean(v, mmol, ci) + " " + Gl.Unit(mmol);
+            Action<string, double, double, bool> add = (metric, a, b, isMean) => rows.Add(new CompareRow
+            {
+                Metric = metric, Prev = isMean ? mean(a) : Pct(a, ci), Cur = isMean ? mean(b) : Pct(b, ci),
+                Change = isMean ? MeanChange(a, b, mmol, ci) : PointChange(a, b, ci), Available = !double.IsNaN(a) && !double.IsNaN(b)
+            });
+            add(I18n.T("Glucosa media"), Mean(prev), Mean(cur), true);
+            add(I18n.T("Tiempo en rango"), InRange(prev), InRange(cur), false);
+            add(I18n.T("Por debajo del rango"), Below(prev), Below(cur), false);
+            add(I18n.T("Por encima del rango"), Above(prev), Above(cur), false);
+            add(I18n.T("Cobertura de datos"), Coverage(prev), Coverage(cur), false);
+            return rows;
+        }
+
+        /// <summary>The GMI as shown, or "Insufficient data" when the shared GMI rule does not allow it.</summary>
+        public static string Gmi(Stats s, CultureInfo ci) { return s.Count > 0 && s.GmiOk ? s.Gmi.ToString("0.0", ci) + " %" : I18n.T("Datos insuficientes"); }
+    }
+
+    /// <summary>The glossary: plain-language explanations of the terms the report actually uses, in the report's language.
+    /// Never a name, a date, a target value or a reading.</summary>
+    static class ExportGlossary
+    {
+        public sealed class Term { public string Name, Text; public Term(string n, string t) { Name = n; Text = t; } }
+
+        /// <summary>Which terms a report uses: its kind, sections, report view (Reports card), unit and optional pages.</summary>
+        public static List<Term> For(ExportKind kind, ExportOptions o, int reportView, bool mmol)
+        {
+            bool stats = kind == ExportKind.Statistics || (kind == ExportKind.Visit && o.Stats);
+            bool compare = kind == ExportKind.Visit && o.CompareOn;
+            bool agp = (kind == ExportKind.Visit && o.Agp) || (kind == ExportKind.Report && reportView == 5);
+            var l = new List<Term>
+            {
+                new Term(I18n.T("MCG"), I18n.T("Monitorización continua de glucosa. Un sensor registra lecturas de glucosa a lo largo del día.")),
+                mmol ? new Term("mmol/L", I18n.T("Milimoles por litro, la unidad de glucosa usada en este informe."))
+                     : new Term("mg/dL", I18n.T("Miligramos por decilitro, la unidad de glucosa usada en este informe.")),
+                new Term(I18n.T("Rango objetivo"), I18n.T("Los límites inferior y superior de glucosa que se muestran en el informe."))
+            };
+            if (stats || (kind == ExportKind.Report && (reportView == 3 || reportView == 7 || reportView == 8 || reportView == 9 || reportView == 10)))
+            {
+                l.Add(new Term(I18n.T("Tiempo en rango (TIR)"), I18n.T("El porcentaje del tiempo con datos en que la glucosa estuvo dentro del rango objetivo.")));
+                l.Add(new Term(I18n.T("Por encima y por debajo del rango"), I18n.T("El tiempo con la glucosa por encima del límite superior o por debajo del inferior, incluidos los valores muy altos o muy bajos.")));
+                l.Add(new Term(I18n.T("Muy bajo y muy alto"), I18n.T("Por debajo de 54 mg/dL (3,0 mmol/L) y por encima de 250 mg/dL (13,9 mmol/L).")));
+            }
+            if (stats || (kind == ExportKind.Report && (reportView == 4 || reportView == 8 || reportView == 9)))
+                l.Add(new Term(I18n.T("Glucosa media"), I18n.T("La media de las lecturas de glucosa del periodo elegido.")));
+            if (stats || (kind == ExportKind.Report && reportView == 2))
+                l.Add(new Term(I18n.T("Indicador de gestión de la glucosa (GMI)"), I18n.T("Una estimación a partir de la glucosa media del sensor. Puede ser distinta de un resultado de HbA1c de laboratorio.")));
+            if (stats)
+            {
+                l.Add(new Term(I18n.T("Variabilidad (CV)"), I18n.T("Coeficiente de variación: la desviación estándar dividida por la media, en porcentaje.")));
+                l.Add(new Term(I18n.T("Desviación estándar (DE)"), I18n.T("Cuánto se alejan las lecturas de la media, en la unidad de glucosa.")));
+            }
+            if (stats || (kind == ExportKind.Report && (reportView == 2 || reportView == 7 || reportView == 8)))
+                l.Add(new Term(I18n.T("Cobertura de datos"), I18n.T("La parte del periodo con lecturas de glucosa. Se estima a partir del espaciado entre las lecturas guardadas.")));
+            if (compare)
+                l.Add(new Term(I18n.T("Puntos porcentuales (pp)"), I18n.T("La diferencia entre dos porcentajes. Pasar del 68 % al 76 % es un aumento de 8 puntos porcentuales.")));
+            if (agp)
+                l.Add(new Term(I18n.T("Perfil de glucosa (AGP)"), I18n.T("Todas las lecturas del periodo sobre un solo día de 24 horas: la línea es la mediana y las bandas contienen el 50 % y el 90 % centrales de las lecturas.")));
+            if (kind == ExportKind.Report && reportView == 6)
+                l.Add(new Term(I18n.T("Episodio bajo o alto"), I18n.T("Al menos 15 minutos seguidos por debajo o por encima del rango objetivo.")));
+            if (o.Raw)
+                l.Add(new Term(I18n.T("Lecturas"), I18n.T("Cada valor de glucosa guardado, con su hora local, sin promedios.")));
+            return l;
+        }
+    }
+}
