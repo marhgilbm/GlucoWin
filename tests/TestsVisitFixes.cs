@@ -327,6 +327,9 @@ namespace GlucoPC.Tests
                     var period = VrField<ComboBox>(dlg, "period");
                     period.SelectedIndex = period.Items.Count - 1;
                     Ok(dlg.Pending, "VR-02: changing the period is pending");
+                    // the dialog fills custom dates from the real clock; this test runs on a fixed one (26 December): use its dates
+                    VrField<DateTimePicker>(dlg, "endPick").Value = today;
+                    VrField<DateTimePicker>(dlg, "startPick").Value = today.AddDays(-13);
                     dlg.FlushPending();
                     Ok(dlg.CanOutput(), "VR-02: a valid custom period can be output");
                     VrField<DateTimePicker>(dlg, "endPick").Value = today.AddDays(-5);

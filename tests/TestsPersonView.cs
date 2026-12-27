@@ -44,7 +44,7 @@ namespace GlucoPC.Tests
                 Ok(mf.Contains(s), "PVIEW: uses the chosen history: " + s);
             Ok(!mf.Contains("var vals = Engine.Store.Range(from, now);") && !mf.Contains("statsCache = ReportCalc.Statistics(Engine.Store.Range("),
                 "PVIEW: the History graph and Statistics no longer read the main history directly");
-            Ok(mf.Contains("var shown = DashPeople();") && mf.Contains("if (DashPeople().Count > 0) p.Controls.Add(PersonPicker());"),
+            Ok(mf.Contains("var shown = DashPeople();") && mf.Contains("dashHeadLeft = DashPeople().Count > 0 ? PersonPicker() : p.Controls[0];") && mf.Contains("if (DashPeople().Count > 0) p.Controls.Add(dashHead);"),
                 "PVIEW: the picker lists the people set up and followed, not only those already running (the Dashboard is built before they start)");
             string was = I18n.Lang;
             try
