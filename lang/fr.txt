@@ -961,3 +961,5 @@
 988|Les rapports s'impriment toujours en paysage.
 989|Choisissez des pages entre 1 et {0}, la première avant la dernière.
 990|Choisissez une imprimante.
+991|Impossible de vérifier le papier de cette imprimante. Choisissez une autre imprimante, ou annulez et enregistrez un PDF.
+992|Cette imprimante n'a pas de papier {0}. Choisissez une autre imprimante, ou annulez pour changer le papier dans l'aperçu ou enregistrer un PDF.

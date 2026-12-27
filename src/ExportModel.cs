@@ -19,6 +19,9 @@ namespace GlucoPC
         public int PeriodDays = 14;
         /// <summary>History and Statistics previews: the range in hours (-1 = everything stored); starts as the card's own range.</summary>
         public int SpanHours;
+        /// <summary>EP-01: History and Statistics previews use the custom dates (CustomStart..CustomEnd, whole local days) instead
+        /// of a range back from now.</summary>
+        public bool SpanCustom;
         public DateTime CustomStart, CustomEnd;
         /// <summary>One person: an optional name for this report only (blank or spaces: no name and no separator).</summary>
         public string Name = "";
@@ -228,12 +231,23 @@ namespace GlucoPC
             else
             {
                 if (o.CustomStart == DateTime.MinValue || o.CustomEnd == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
-                start = o.CustomStart.Date; end = o.CustomEnd.Date;
-                if (end < start) { error = I18n.T("La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior."); return null; }
-                if (end > today.Date) { error = I18n.T("La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior."); return null; }
-                if ((end - start).TotalDays + 1 > MaxDays) { error = I18n.T("El periodo puede tener como máximo {0} días. Acorta el intervalo.", MaxDays); return null; }
-                if (start.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
+                return Custom(o.CustomStart, o.CustomEnd, today, now, MaxDays, out error);
             }
+            return Dates(start, end, now);
+        }
+
+        /// <summary>Custom dates, both included, checked: an end before the start, after today or before 2000 is refused with a
+        /// translated reason; maxDays &gt; 0 caps the length (Doctor Visit Report), 0 = no cap (the cards' previews, EP-01 and
+        /// EP-03: a long range is never shortened). A period ending today stops now.</summary>
+        public static ExportPeriod Custom(DateTime startDay, DateTime endDay, DateTime today, long now, int maxDays, out string error)
+        {
+            error = null;
+            if (startDay == DateTime.MinValue || endDay == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
+            DateTime start = startDay.Date, end = endDay.Date;
+            if (end < start) { error = I18n.T("La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior."); return null; }
+            if (end > today.Date) { error = I18n.T("La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior."); return null; }
+            if (maxDays > 0 && (end - start).TotalDays + 1 > maxDays) { error = I18n.T("El periodo puede tener como máximo {0} días. Acorta el intervalo.", maxDays); return null; }
+            if (start.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
             return Dates(start, end, now);
         }
 
@@ -252,10 +266,12 @@ namespace GlucoPC
         }
 
         /// <summary>The Reports preview's period: one day for Readings by day (view 0, the chosen day), otherwise as the Doctor
-        /// Visit Report (a preset ending today or the custom dates); null with a translated reason.</summary>
+        /// Visit Report (a preset ending today, or the custom dates with no length limit); null with a translated reason.</summary>
         public static ExportPeriod Report(ExportOptions o, int view, DateTime today, long now, out string error)
         {
-            if (view != 0) return Visit(o, today, now, out error);
+            // EP-03: a preset as the Doctor Visit Report; the custom dates (the card's own to begin with) in full, however long:
+            // the dashboard accepts longer ranges, so the preview never shortens or refuses one
+            if (view != 0) return o.PeriodDays > 0 ? Visit(o, today, now, out error) : Custom(o.CustomStart, o.CustomEnd, today, now, 0, out error);
             error = null;
             DateTime day = o.CustomEnd.Date;
             if (o.CustomEnd == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
@@ -512,6 +528,59 @@ namespace GlucoPC
             return Finish(doc, null);
         }
 
+        /// <summary>EP-01: the History or Statistics preview over custom dates: whole local days, midnight of the first day to
+        /// midnight after the last (inclusive end date; today stops at now), across clock changes by local date. The graph,
+        /// figures, coverage, byline, file name and raw rows all use this one period; readings either side are read only as
+        /// calculation context and never shown. Null period with a translated reason for dates that cannot be used.</summary>
+        public static ExportDoc SpanDays(ExportKind kind, ExportTarget t, AppSettings s, ExportOptions o, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn)
+        {
+            var doc = new ExportDoc { Kind = kind, Options = o.Clone() };
+            string err;
+            doc.Period = ExportPeriods.Custom(o.CustomStart, o.CustomEnd, today, now, 0, out err);
+            if (doc.Period == null)
+            {
+                doc.Data = ExportData.Capture(t, s, now, now, now, localNow, ci, zone, name, warn);
+                return Finish(doc, err);
+            }
+            doc.Data = ExportData.Capture(t, s, doc.Period.From - Calc.ContextMs, doc.Period.To + Calc.ContextMs, now, localNow, ci, zone, name, warn);
+            if (kind == ExportKind.Statistics) doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
+            return Finish(doc, null);
+        }
+
+        /// <summary>EP-03: the Reports card's export for the period chosen in the preview (the card's own to begin with, any
+        /// length). The card's drawing reads its dates, so they point at the chosen ones for this one picture and are always
+        /// put back, also after an error. One body picture, however many pages.</summary>
+        public static ExportDoc Report(ExportTarget t, AppSettings s, ExportOptions o, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn, IReportCard card)
+        {
+            var doc = new ExportDoc { Kind = ExportKind.Report, Options = o.Clone() };
+            string perr;
+            var p = ExportPeriods.Report(o, t.ReportView, today, now, out perr);
+            if (p == null)
+            {
+                doc.Data = ExportData.Capture(t, s, now, now, now, localNow, ci, zone, name, warn);
+                return Finish(doc, perr);
+            }
+            DateTime keepStart = card.Start, keepEnd = card.End; bool keepFollows = card.FollowsToday;
+            string err = null;
+            ReportSnapshot rs = null;
+            try
+            {
+                card.Start = p.StartDate; card.End = p.EndDate; card.FollowsToday = p.EndDate == today.Date;
+                rs = ReportSnapshot.Capture(t.Store, s, p.StartDate, p.EndDate, now, localNow, ci, zone);
+                List<string[]> table;
+                doc.ReportBody = card.Body(rs, out table);
+                doc.ReportTable = table;
+                doc.ReportView = t.ReportView;
+                doc.ReportName = card.ViewName;
+                doc.ReportTag = card.ViewTag;
+                doc.Data = ExportData.FromReport(t, rs, name, warn);
+                doc.Period = p;
+                if (doc.ReportBody == null) err = I18n.T("No hay lecturas para exportar.");
+            }
+            finally { if (rs != null) rs.Clear(); card.Start = keepStart; card.End = keepEnd; card.FollowsToday = keepFollows; }
+            return Finish(doc, err);
+        }
+
         /// <summary>The readings that belong to the period: From up to its last instant, inside the snapshot; none for an empty
         /// period.</summary>
         public static List<GlucoseValue> PeriodRows(ExportData d, ExportPeriod p)
@@ -529,5 +598,20 @@ namespace GlucoPC
             doc.Plan();
             return doc;
         }
+    }
+}
+
+namespace GlucoPC
+{
+    /// <summary>EP-03: the Reports card as its export uses it: the dates its drawing reads (pointed at the export's period for
+    /// one picture, then put back) and that picture.</summary>
+    interface IReportCard
+    {
+        DateTime Start { get; set; }
+        DateTime End { get; set; }
+        bool FollowsToday { get; set; }
+        string ViewName { get; }
+        string ViewTag { get; }
+        System.Drawing.Bitmap Body(ReportSnapshot rs, out List<string[]> table);
     }
 }

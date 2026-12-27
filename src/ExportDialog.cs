@@ -152,20 +152,27 @@ namespace GlucoPC
             if (target.Kind == ExportKind.History || target.Kind == ExportKind.Statistics)
             {
                 opt.SpanHours = target.Kind == ExportKind.History ? target.HistoryHours : target.StatsHours;
+                opt.SpanCustom = false;
+                // EP-01: the card's ranges plus custom dates (last), which start as the calendar dates the card's range covers
                 var ranges = target.Ranges ?? new int[0];
-                if (ranges.Length > 0 && target.RangeNames != null && target.RangeNames.Length == ranges.Length)
+                if (target.RangeNames == null || target.RangeNames.Length != ranges.Length) ranges = new int[0];
+                long nowMs = Gl.Now();
+                var cardFrom = ExportPeriods.SpanFrom(target.Kind, opt.SpanHours, nowMs, target.Store != null ? target.Store.FirstTime : 0);
+                opt.CustomStart = Gl.Local(cardFrom).Date; opt.CustomEnd = today;
+                period = Combo(I18n.T("Periodo del informe"));
+                foreach (var n in ranges.Length > 0 ? target.RangeNames : new string[0]) period.Items.Add(n);
+                period.Items.Add(I18n.T("Fechas personalizadas"));
+                period.SelectedIndex = ranges.Length > 0 ? Array.IndexOf(ranges, opt.SpanHours) : -1;
+                period.SelectedIndexChanged += delegate
                 {
-                    period = Combo(I18n.T("Periodo del informe"));
-                    foreach (var n in target.RangeNames) period.Items.Add(n);
-                    period.SelectedIndex = Array.IndexOf(ranges, opt.SpanHours);
-                    period.SelectedIndexChanged += delegate
-                    {
-                        if (period.SelectedIndex < 0) return;
-                        opt.SpanHours = ranges[period.SelectedIndex];
-                        Changed();
-                    };
-                    flow.Controls.Add(period);
-                }
+                    if (period.SelectedIndex < 0) return;
+                    opt.SpanCustom = period.SelectedIndex >= ranges.Length;
+                    if (!opt.SpanCustom) opt.SpanHours = ranges[period.SelectedIndex];
+                    customRow.Visible = opt.SpanCustom;
+                    Changed();
+                };
+                flow.Controls.Add(period);
+                AddCustomRow(false);
             }
             else if (target.Kind == ExportKind.Report && target.ReportView == 0)
             {
@@ -188,14 +195,7 @@ namespace GlucoPC
                     Changed();
                 };
                 flow.Controls.Add(period);
-                customRow = new Panel { AutoSize = true, Visible = opt.PeriodDays == 0, Margin = new Padding(0, Theme.S(6), 0, 0), BackColor = Theme.Bg };
-                var cf = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Bg };
-                startPick = Picker(I18n.T("Fecha de inicio"), opt.CustomStart, v => opt.CustomStart = v);
-                endPick = Picker(I18n.T("Fecha de fin"), opt.CustomEnd, v => opt.CustomEnd = v);
-                cf.Controls.Add(Note(I18n.T("Fecha de inicio"))); cf.Controls.Add(startPick);
-                cf.Controls.Add(Note(I18n.T("Fecha de fin"))); cf.Controls.Add(endPick);
-                customRow.Controls.Add(cf);
-                flow.Controls.Add(customRow);
+                AddCustomRow(opt.PeriodDays == 0);
             }
             periodDates = new Label { AutoSize = true, ForeColor = Theme.Fg, Margin = new Padding(0, Theme.S(6), 0, 0) };
             flow.Controls.Add(periodDates);
@@ -246,13 +246,31 @@ namespace GlucoPC
             flow.Controls.Add(pagesLabel);
         }
 
+        /// <summary>The custom Start and End dates (themed calendar, days with readings marked, the chosen range shaded),
+        /// shown when Custom dates is chosen; the dates stay when another period is chosen and come back with Custom dates.</summary>
+        void AddCustomRow(bool visible)
+        {
+            customRow = new Panel { AutoSize = true, Visible = visible, Margin = new Padding(0, Theme.S(6), 0, 0), BackColor = Theme.Bg };
+            var cf = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Bg };
+            startPick = Picker(I18n.T("Fecha de inicio"), opt.CustomStart, v => opt.CustomStart = v);
+            endPick = Picker(I18n.T("Fecha de fin"), opt.CustomEnd, v => opt.CustomEnd = v);
+            opt.CustomStart = startPick.Value; opt.CustomEnd = endPick.Value;
+            cf.Controls.Add(Note(I18n.T("Fecha de inicio"))); cf.Controls.Add(startPick);
+            cf.Controls.Add(Note(I18n.T("Fecha de fin"))); cf.Controls.Add(endPick);
+            customRow.Controls.Add(cf);
+            flow.Controls.Add(customRow);
+        }
+
+        /// <summary>Custom dates are the chosen period (History and Statistics: the Custom dates item; the others: no preset).</summary>
+        bool CustomOn { get { return target.Kind == ExportKind.History || target.Kind == ExportKind.Statistics ? opt.SpanCustom : opt.PeriodDays == 0; } }
+
         /// <summary>A date in the theme's colours, like the Reports card's (Windows' own date picker ignores the theme); the
         /// calendar marks the days with readings and shades the custom dates.</summary>
         DateField Picker(string name, DateTime value, Action<DateTime> set)
         {
             var p = new DateField(name, value) { MaxDate = DateTime.Today, MinDate = new DateTime(2000, 1, 1) };
             p.Marked = () => target.Store != null ? target.Store.Range(0, long.MaxValue).Select(v => Gl.Local(v.Time).Date).Distinct().ToList() : new List<DateTime>();
-            p.Range = () => endPick != null && opt.PeriodDays == 0 ? Tuple.Create(opt.CustomStart, opt.CustomEnd) : null;
+            p.Range = () => endPick != null && CustomOn ? Tuple.Create(opt.CustomStart, opt.CustomEnd) : null;
             p.ValueChanged += delegate { set(p.Value); Changed(); };
             return p;
         }
@@ -645,7 +663,7 @@ namespace GlucoPC
 
     interface IPrintJob : IDisposable
     {
-        /// <summary>Windows' print dialog; false when cancelled. first..last are 0-based pages.</summary>
+        /// <summary>The Print window (EP-05: with the chosen printer's paper checked); false when cancelled. first..last are 0-based pages.</summary>
         bool Ask(IWin32Window owner, int count, int current, out int first, out int last);
         /// <summary>Draws and sends pages first..last (render gives each page's picture; the caller disposes nothing).</summary>
         void Submit(int first, int last, Func<int, Bitmap> render, Func<bool> cancelled);
@@ -653,79 +671,158 @@ namespace GlucoPC
 
     sealed class WinPrintHost : IPrintHost
     {
-        public bool AnyPrinter() { return PrinterSettings.InstalledPrinters.Count > 0; }
-        public IPrintJob Prepare(bool letter, string jobName) { return new WinPrintJob(letter, jobName); }
+        readonly IPrinterSystem sys = new WinPrinterSystem();
+        public bool AnyPrinter() { return sys.Installed().Length > 0; }
+        public IPrintJob Prepare(bool letter, string jobName) { return new PrintJob(sys, letter, jobName); }
     }
 
-    sealed class WinPrintJob : IPrintJob
+    /// <summary>EP-05: what is printed where: the printer (exactly as installed), the paper, landscape, the pages and copies,
+    /// and the job's queue title (no name or date in it).</summary>
+    sealed class PrintOrder
     {
-        readonly PrintDocument pd = new PrintDocument();
-        PrintSetup dlg;
+        public string Printer, JobName;
+        public System.Drawing.Printing.PaperKind Paper;
+        public bool Landscape = true;
+        public int First, Last, Copies = 1;
+    }
+
+    /// <summary>EP-05: the printers as the Print window and the print job see them (tests give their own; nothing here
+    /// changes a printer's saved preferences).</summary>
+    interface IPrinterSystem
+    {
+        string[] Installed();
+        string DefaultPrinter();
+        /// <summary>The paper sizes the printer offers; throws when they cannot be read.</summary>
+        System.Drawing.Printing.PaperKind[] Papers(string printer);
+        /// <summary>Prints pages order.First..order.Last on order.Paper in landscape on every page (render gives each page's
+        /// picture; cancelled stops before the next page).</summary>
+        void Send(PrintOrder order, Func<int, Bitmap> render, Func<bool> cancelled);
+    }
+
+    /// <summary>The print preview's job: GlucoWin's own Print window (printer, pages, copies; no orientation), the chosen
+    /// printer's paper checked before anything is sent (EP-05: never another size in silence), then landscape on every page on
+    /// the report's paper, whatever the driver's saved orientation.</summary>
+    sealed class PrintJob : IPrintJob
+    {
+        readonly IPrinterSystem sys;
         readonly bool letter;
+        readonly string jobName;
+        PrintSetup dlg;
+        PrintOrder order;
+        /// <summary>Shows the Print window (tests answer it themselves).</summary>
+        internal Func<PrintSetup, IWin32Window, DialogResult> ShowWindow = (d, owner) => d.ShowDialog(owner);
 
-        public WinPrintJob(bool letter, string jobName)
+        public PrintJob(IPrinterSystem sys, bool letter, string jobName)
         {
-            this.letter = letter;
-            try { pd.DocumentName = jobName; Paper(); }
-            catch { pd.Dispose(); throw; }
+            this.sys = sys; this.letter = letter; this.jobName = jobName;
         }
 
-        /// <summary>Landscape and the report's paper on the chosen printer (again after the user picks another one).</summary>
-        void Paper()
+        PaperKind Want { get { return letter ? PaperKind.Letter : PaperKind.A4; } }
+
+        /// <summary>Null when the printer offers the report's paper; otherwise what to do, in the user's language.</summary>
+        internal string PaperProblem(string printer)
         {
-            pd.DefaultPageSettings.Landscape = true;
-            foreach (PaperSize ps in pd.PrinterSettings.PaperSizes)
-                if (ps.Kind == (letter ? PaperKind.Letter : PaperKind.A4)) { pd.DefaultPageSettings.PaperSize = ps; break; }
+            PaperKind[] papers;
+            try { papers = sys.Papers(printer); }
+            catch (Exception ex)
+            {
+                Log.E("Print preview (paper): " + ex.GetType().Name);
+                return I18n.T("No se pudo comprobar qué papel admite esta impresora. Elige otra impresora, o cancela y guarda un PDF.");
+            }
+            if (papers != null && papers.Contains(Want)) return null;
+            return I18n.T("Esta impresora no tiene papel {0}. Elige otra impresora, o cancela para cambiar el papel en la vista previa o guardar un PDF.",
+                letter ? I18n.T("Carta (Letter)") : "A4");
         }
 
-        /// <summary>GlucoWin's own Print window (printer, pages, copies), not Windows' print dialog: that one offers an
-        /// orientation the report ignores. Always landscape on the report's paper; the printer's other settings are its own.</summary>
         public bool Ask(IWin32Window owner, int count, int current, out int first, out int last)
         {
             first = 0; last = count - 1;
-            var names = PrinterSettings.InstalledPrinters.Cast<string>().ToArray();
-            dlg = new PrintSetup(names, pd.PrinterSettings.PrinterName, count, current, letter);
-            if (dlg.ShowDialog(owner) != DialogResult.OK) return false;
-            pd.PrinterSettings.PrinterName = dlg.Printer;
-            if (!pd.PrinterSettings.IsValid) return false;
-            pd.PrinterSettings.Copies = (short)dlg.CopyCount;
-            pd.PrinterSettings.Collate = true;
-            Paper();
+            dlg = new PrintSetup(sys.Installed(), sys.DefaultPrinter(), count, current, letter);
+            dlg.Check = PaperProblem;
+            while (true)
+            {
+                if (ShowWindow(dlg, owner) != DialogResult.OK) return false;
+                // checked again as it closes: the printer may have changed or gone meanwhile
+                string why = PaperProblem(dlg.Printer);
+                if (why == null) break;
+                dlg.ShowError(why);
+            }
+            order = new PrintOrder { Printer = dlg.Printer, JobName = jobName, Paper = Want, Landscape = true, Copies = dlg.CopyCount };
             first = dlg.First; last = dlg.Last;
             return true;
         }
 
         public void Submit(int first, int last, Func<int, Bitmap> render, Func<bool> cancelled)
         {
-            int at = first;
-            pd.BeginPrint += (s, e) => { at = first; if (cancelled()) e.Cancel = true; };
-            // every page in landscape, whatever the printer's saved preferences say
-            pd.QueryPageSettings += (s, e) => { e.PageSettings.Landscape = true; };
-            pd.PrintPage += (s, e) =>
-            {
-                if (cancelled()) { e.Cancel = true; return; }
-                using (var bmp = render(at))
-                {
-                    var g = e.Graphics;
-                    // the page picture already has its half-inch margins: fit it on the whole sheet, centred
-                    var pb = e.PageBounds;
-                    float hx = e.PageSettings.HardMarginX, hy = e.PageSettings.HardMarginY;
-                    float sw = pb.Width, sh = pb.Height;
-                    float sc = Math.Min(sw / (bmp.Width * 100f / PageGeo.Dpi), sh / (bmp.Height * 100f / PageGeo.Dpi));
-                    float dw = bmp.Width * 100f / PageGeo.Dpi * sc, dh = bmp.Height * 100f / PageGeo.Dpi * sc;
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(bmp, new RectangleF((sw - dw) / 2 - hx, (sh - dh) / 2 - hy, dw, dh));
-                }
-                at++;
-                e.HasMorePages = at <= last;
-            };
-            pd.Print();
+            if (order == null) throw new InvalidOperationException("no printer chosen");
+            order.First = first; order.Last = last;
+            sys.Send(order, render, cancelled);
         }
 
         public void Dispose()
         {
             if (dlg != null) { dlg.Dispose(); dlg = null; }
-            pd.Dispose();
+        }
+    }
+
+    /// <summary>Windows' printers through System.Drawing.Printing.</summary>
+    sealed class WinPrinterSystem : IPrinterSystem
+    {
+        public string[] Installed() { return PrinterSettings.InstalledPrinters.Cast<string>().ToArray(); }
+        public string DefaultPrinter() { return new PrinterSettings().PrinterName; }
+
+        public PaperKind[] Papers(string printer)
+        {
+            var ps = new PrinterSettings { PrinterName = printer };
+            if (!ps.IsValid) throw new InvalidPrinterException(ps);
+            return ps.PaperSizes.Cast<PaperSize>().Select(p => p.Kind).ToArray();
+        }
+
+        /// <summary>One page's settings for the order: landscape on its paper, whatever the driver's own default says.</summary>
+        internal static void ForcePage(PageSettings ps, PaperSize paper)
+        {
+            ps.Landscape = true;
+            if (paper != null) ps.PaperSize = paper;
+        }
+
+        public void Send(PrintOrder order, Func<int, Bitmap> render, Func<bool> cancelled)
+        {
+            using (var pd = new PrintDocument())
+            {
+                pd.DocumentName = order.JobName;
+                pd.PrinterSettings.PrinterName = order.Printer;
+                if (!pd.PrinterSettings.IsValid) throw new InvalidPrinterException(pd.PrinterSettings);
+                PaperSize size = null;
+                foreach (PaperSize p in pd.PrinterSettings.PaperSizes) if (p.Kind == order.Paper) { size = p; break; }
+                // never another size in silence (the Print window already checked; the printer may have changed since)
+                if (size == null) throw new InvalidPrinterException(pd.PrinterSettings);
+                pd.PrinterSettings.Copies = (short)Math.Max(1, order.Copies);
+                pd.PrinterSettings.Collate = true;
+                ForcePage(pd.DefaultPageSettings, size);
+                int at = order.First;
+                pd.BeginPrint += (s, e) => { at = order.First; if (cancelled()) e.Cancel = true; };
+                // every page in landscape on the report's paper, whatever the printer's saved preferences say
+                pd.QueryPageSettings += (s, e) => ForcePage(e.PageSettings, size);
+                pd.PrintPage += (s, e) =>
+                {
+                    if (cancelled()) { e.Cancel = true; return; }
+                    using (var bmp = render(at))
+                    {
+                        var g = e.Graphics;
+                        // the page picture already has its half-inch margins: fit it on the whole sheet, centred
+                        var pb = e.PageBounds;
+                        float hx = e.PageSettings.HardMarginX, hy = e.PageSettings.HardMarginY;
+                        float sw = pb.Width, sh = pb.Height;
+                        float sc = Math.Min(sw / (bmp.Width * 100f / PageGeo.Dpi), sh / (bmp.Height * 100f / PageGeo.Dpi));
+                        float dw = bmp.Width * 100f / PageGeo.Dpi * sc, dh = bmp.Height * 100f / PageGeo.Dpi * sc;
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(bmp, new RectangleF((sw - dw) / 2 - hx, (sh - dh) / 2 - hy, dw, dh));
+                    }
+                    at++;
+                    e.HasMorePages = at <= order.Last;
+                };
+                pd.Print();
+            }
         }
     }
 }

@@ -652,6 +652,8 @@ namespace GlucoPC
     class DarkCombo : ComboBox
     {
         public bool FontPreview;
+        /// <summary>EP-04: shorten long items in the middle (start and end stay readable), not at the end.</summary>
+        public bool MiddleEllipsis;
         readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
         public DarkCombo()
         {
@@ -704,7 +706,7 @@ namespace GlucoPC
                 f = ItemFont(it != null ? it.Key : text);
             }
             TextRenderer.DrawText(e.Graphics, text, f, new Rectangle(e.Bounds.X + Theme.S(6), e.Bounds.Y, e.Bounds.Width - Theme.S(6), e.Bounds.Height),
-                sel ? Theme.OnAccent : Theme.Fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                sel ? Theme.OnAccent : Theme.Fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | (MiddleEllipsis ? TextFormatFlags.PathEllipsis : TextFormatFlags.EndEllipsis));
         }
     }
 
@@ -918,6 +920,8 @@ namespace GlucoPC
         // the keyboard's day (arrows move it, Enter or Space picks it); ringed once a key was used
         DateTime cursor;
         bool keyed;
+        // the day of the month last chosen (kept when a shorter month is shown on the way: 31 Mar, Feb, Mar gives 31 Mar)
+        int wantDay;
         readonly int pad = Theme.S(12), head = Theme.S(44), dow = Theme.S(26), cellH = Theme.S(34);
 
         public DayCalendar(DateTime min, DateTime max, DateTime selected, IEnumerable<DateTime> marked)
@@ -927,6 +931,7 @@ namespace GlucoPC
             this.marked = new HashSet<DateTime>();
             foreach (var d in marked) this.marked.Add(d.Date);
             cursor = Clamp(this.selected);
+            wantDay = cursor.Day;
             month = new DateTime(cursor.Year, cursor.Month, 1);
             SetStyle(ControlStyles.Selectable, true);
             TabStop = true;
@@ -1040,8 +1045,8 @@ namespace GlucoPC
         protected override void OnMouseClick(MouseEventArgs e)
         {
             base.OnMouseClick(e);
-            if (PrevRect.Contains(e.Location)) { if (CanPrev) { month = month.AddMonths(-1); Invalidate(); } return; }
-            if (NextRect.Contains(e.Location)) { if (CanNext) { month = month.AddMonths(1); Invalidate(); } return; }
+            if (PrevRect.Contains(e.Location)) { ShowMonth(-1); return; }
+            if (NextRect.Contains(e.Location)) { ShowMonth(1); return; }
             int cell = CellAt(e.Location);
             if (cell < 0) return;
             var d = GridStart().AddDays(cell);
@@ -1051,10 +1056,34 @@ namespace GlucoPC
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (e.Delta > 0 && CanPrev) month = month.AddMonths(-1);
-            else if (e.Delta < 0 && CanNext) month = month.AddMonths(1);
+            if (e.Delta != 0) ShowMonth(e.Delta > 0 ? -1 : 1);
+        }
+
+        /// <summary>EP-02: the month arrows and the wheel show another month and the keyboard's day goes with it (the day the
+        /// user last chose with the keys where that month has it, otherwise its last day; always an allowed day), so Enter
+        /// never picks a day from a month no longer shown. Nothing is picked here.</summary>
+        void ShowMonth(int delta)
+        {
+            if (delta < 0 ? !CanPrev : !CanNext) return;
+            var m = month.AddMonths(delta);
+            int day = Math.Min(wantDay > 0 ? wantDay : cursor.Day, DateTime.DaysInMonth(m.Year, m.Month));
+            MoveCursor(new DateTime(m.Year, m.Month, day), false);
+        }
+
+        /// <summary>Moves the keyboard's day (within the allowed days), shows its month and tells assistive technology.</summary>
+        void MoveCursor(DateTime d, bool byKey)
+        {
+            cursor = Clamp(d);
+            month = new DateTime(cursor.Year, cursor.Month, 1);
+            if (byKey) { keyed = true; wantDay = cursor.Day; }
+            AccessibleDescription = cursor.ToString("D");
+            if (IsHandleCreated) AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
             Invalidate();
         }
+
+        /// <summary>The keyboard's day (what Enter or Space would pick) and the month shown, for tests and assistive checks.</summary>
+        internal DateTime CursorDay { get { return cursor; } }
+        internal DateTime MonthShown { get { return month; } }
 
         protected override bool IsInputKey(Keys k)
         {
@@ -1089,12 +1118,7 @@ namespace GlucoPC
                 default: base.OnKeyDown(e); return;
             }
             e.Handled = true;
-            cursor = Clamp(d);
-            month = new DateTime(cursor.Year, cursor.Month, 1);
-            keyed = true;
-            AccessibleDescription = cursor.ToString("D");
-            AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
-            Invalidate();
+            MoveCursor(d, true);
         }
 
         /// <summary>Opens the calendar in a drop-down under the control (the Reports card's dates and the print preview's), with

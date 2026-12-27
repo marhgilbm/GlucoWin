@@ -961,3 +961,5 @@
 988|Raporlar her zaman yatay yazdırılır.
 989|1 ile {0} arasında sayfalar seçin, ilki sonuncudan önce olsun.
 990|Bir yazıcı seçin.
+991|Bu yazıcının hangi kâğıdı desteklediği denetlenemedi. Başka bir yazıcı seçin ya da iptal edip PDF kaydedin.
+992|Bu yazıcıda {0} kâğıt yok. Başka bir yazıcı seçin ya da önizlemede kâğıdı değiştirmek veya PDF kaydetmek için iptal edin.

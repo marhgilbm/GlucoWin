@@ -961,3 +961,5 @@
 988|Berichte werden immer im Querformat gedruckt.
 989|Wähle Seiten zwischen 1 und {0}, die erste vor der letzten.
 990|Wähle einen Drucker.
+991|Das Papier dieses Druckers konnte nicht geprüft werden. Wähle einen anderen Drucker oder brich ab und speichere ein PDF.
+992|Dieser Drucker hat kein {0}-Papier. Wähle einen anderen Drucker oder brich ab, um das Papier in der Vorschau zu ändern oder ein PDF zu speichern.

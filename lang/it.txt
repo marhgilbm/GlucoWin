@@ -961,3 +961,5 @@
 988|I report si stampano sempre in orizzontale.
 989|Scegli pagine tra 1 e {0}, con la prima prima dell'ultima.
 990|Scegli una stampante.
+991|Impossibile verificare la carta di questa stampante. Scegli un'altra stampante, oppure annulla e salva un PDF.
+992|Questa stampante non ha carta {0}. Scegli un'altra stampante, oppure annulla per cambiare la carta nell'anteprima o salvare un PDF.

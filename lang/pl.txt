@@ -961,3 +961,5 @@
 988|Raporty są zawsze drukowane w orientacji poziomej.
 989|Wybierz strony od 1 do {0}, pierwszą przed ostatnią.
 990|Wybierz drukarkę.
+991|Nie udało się sprawdzić papieru tej drukarki. Wybierz inną drukarkę albo anuluj i zapisz PDF.
+992|Ta drukarka nie ma papieru {0}. Wybierz inną drukarkę albo anuluj, aby zmienić papier w podglądzie lub zapisać PDF.

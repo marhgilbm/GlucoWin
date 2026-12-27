@@ -975,3 +975,5 @@
 988|Los informes se imprimen siempre en horizontal.
 989|Elige páginas entre 1 y {0}, con la primera antes de la última.
 990|Elige una impresora.
+991|No se pudo comprobar qué papel admite esta impresora. Elige otra impresora, o cancela y guarda un PDF.
+992|Esta impresora no tiene papel {0}. Elige otra impresora, o cancela para cambiar el papel en la vista previa o guardar un PDF.

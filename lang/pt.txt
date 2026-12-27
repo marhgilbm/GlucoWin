@@ -961,3 +961,5 @@
 988|Os relatórios são sempre impressos em paisagem.
 989|Escolha páginas entre 1 e {0}, com a primeira antes da última.
 990|Escolha uma impressora.
+991|Não foi possível verificar o papel desta impressora. Escolha outra impressora, ou cancele e guarde um PDF.
+992|Esta impressora não tem papel {0}. Escolha outra impressora, ou cancele para mudar o papel na pré-visualização ou guardar um PDF.

@@ -963,3 +963,5 @@
 988|Laging naka-landscape ang pag-print ng mga ulat.
 989|Pumili ng mga pahina mula 1 hanggang {0}, na nauuna ang una sa huli.
 990|Pumili ng printer.
+991|Hindi ma-check kung anong papel ang kaya ng printer na ito. Pumili ng ibang printer, o i-cancel at mag-save ng PDF.
+992|Walang {0} na papel ang printer na ito. Pumili ng ibang printer, o i-cancel para palitan ang papel sa preview o mag-save ng PDF.

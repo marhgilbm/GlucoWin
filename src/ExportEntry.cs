@@ -57,42 +57,29 @@ namespace GlucoPC
                 case ExportKind.Visit:
                     return ExportBuild.Visit(t, S, o, today, now, localNow, ci, zone, name, warn);
                 case ExportKind.History:
-                    return ExportBuild.Span(ExportKind.History, t, S, o, ExportPeriods.SpanFrom(ExportKind.History, Span(o, t), now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
                 case ExportKind.Statistics:
-                    return ExportBuild.Span(ExportKind.Statistics, t, S, o, ExportPeriods.SpanFrom(ExportKind.Statistics, Span(o, t), now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
+                    // EP-01: custom dates are whole local days; otherwise the range back from now, as the card's own rule
+                    if (o.SpanCustom) return ExportBuild.SpanDays(t.Kind, t, S, o, today, now, localNow, ci, zone, name, warn);
+                    return ExportBuild.Span(t.Kind, t, S, o, ExportPeriods.SpanFrom(t.Kind, Span(o, t), now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
                 case ExportKind.Report:
-                {
                     // the period chosen in the preview (it starts as the card's); the card keeps its own dates
-                    string perr;
-                    var p = ExportPeriods.Report(o, t.ReportView, today, now, out perr);
-                    if (p == null)
-                    {
-                        doc.Data = ExportData.Capture(t, S, now, now, now, localNow, ci, zone, name, warn);
-                        return ExportBuild.Finish(doc, perr);
-                    }
-                    // the report drawing reads the card's dates: point it at the chosen ones for this picture only (on the UI
-                    // thread, nothing paints in between) and put the card's back afterwards
-                    DateTime keepStart = dayStart, keepEnd = dayEnd; bool keepFollows = dayFollowsToday;
-                    dayStart = p.StartDate; dayEnd = p.EndDate; dayFollowsToday = p.EndDate == today;
-                    ReportSnapshot rs = null;
-                    try
-                    {
-                        rs = ReportSnapshot.Capture(ViewStore, S, dayStart, dayEnd, now, localNow, ci, zone);
-                        List<string[]> table;
-                        doc.ReportBody = ReportBodyImage(rs, out table);
-                        doc.ReportTable = table;
-                        doc.ReportView = DayView;
-                        doc.ReportName = DayViewName(DayView);
-                        doc.ReportTag = DayViewTags[DayView];
-                        doc.Data = ExportData.FromReport(t, rs, name, warn);
-                        doc.Period = p;
-                        if (doc.ReportBody == null) err = I18n.T("No hay lecturas para exportar.");
-                    }
-                    finally { if (rs != null) rs.Clear(); dayStart = keepStart; dayEnd = keepEnd; dayFollowsToday = keepFollows; }
-                    break;
-                }
+                    return ExportBuild.Report(t, S, o, today, now, localNow, ci, zone, name, warn, new CardForExport(this));
             }
             return ExportBuild.Finish(doc, err);
+        }
+
+        /// <summary>EP-03: the Reports card's dates and picture for ExportBuild.Report (on the UI thread: nothing paints while
+        /// its dates point at the export's).</summary>
+        sealed class CardForExport : IReportCard
+        {
+            readonly MainForm f;
+            public CardForExport(MainForm f) { this.f = f; }
+            public DateTime Start { get { return f.dayStart; } set { f.dayStart = value; } }
+            public DateTime End { get { return f.dayEnd; } set { f.dayEnd = value; } }
+            public bool FollowsToday { get { return f.dayFollowsToday; } set { f.dayFollowsToday = value; } }
+            public string ViewName { get { return DayViewName(f.DayView); } }
+            public string ViewTag { get { return DayViewTags[f.DayView]; } }
+            public System.Drawing.Bitmap Body(ReportSnapshot rs, out List<string[]> table) { return f.ReportBodyImage(rs, out table); }
         }
 
         /// <summary>The History or Statistics range for this revision: chosen in the preview, or the card's own.</summary>
