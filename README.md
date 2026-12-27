@@ -43,7 +43,7 @@ Report problems and ideas in [Issues](../../issues). Please leave out passwords,
 - 🔔 **Alarms you'll notice**: lows, highs, fast changes and no data, with sound, eye-catching overlay animations, or both.
 - 📊 **A full Dashboard**: history up to a year or more, time in range, average by hour, GMI and variability, every reading by day or date range, and the exact numbers when you hover.
 - 🩺 **Doctor Visit Report**: one button on the Dashboard prepares a report for your appointment, for the last 7, 14, 30 or 90 days or dates you pick: statistics compared with the previous period, the history graph, optional daily patterns (AGP), your readings and a glossary. Preview every page, then print it or save it as a PDF, on Letter or A4 paper. [How to](#-preparing-for-a-doctors-appointment)
-- 🖨️ **Print or save any card**: History, Statistics and Reports open the same print preview, ready to print or save as a PDF.
+- 🖨️ **Print or save any card**: History, Statistics and Reports open the same print preview, ready to print or save as a PDF. Choose the period there, a preset or your own start and end dates, without changing the Dashboard. Reports always print in landscape.
 - 📡 **Works with your sensor**: FreeStyle Libre (LibreLinkUp), Dexcom Share, Medtrum and Nightscout (also Juggluco and xDrip+).
 - 👨‍👩‍👧 **Follow several people**: each with their own account, history and alarms. Pick a person on the Dashboard to see their readings, statistics and reports, and see everyone at once on the overlay.
 - 🔄 **Updates itself**: the installed copy checks when it starts, at most once a day, and asks before installing a new version.
@@ -110,7 +110,7 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 | 📶 **Daily range** | Each day's lowest-to-highest bar, coloured by range, with a mark at the average. |
 | 📊 **Distribution** | A histogram of your readings by value, with your target range shaded. |
 
-**Doctor Visit Report and printing** (new in 2.10.10)
+**Doctor Visit Report and printing** (new in 2.10.10, improved in 2.10.11)
 
 | | |
 |---|---|
@@ -120,8 +120,10 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 | 🧩 **Choose the sections** | Statistics summary, History graph and Daily patterns (AGP), each on or off. |
 | 📋 **Optional pages** | Your raw readings in compact columns, and a glossary of the terms used, in alphabetical order. |
 | 👤 **Name on the report** | With one person, type a name for this report only, or leave it empty. With several people, the person chosen on the Dashboard is named automatically; tick **Hide person's name** to leave it off the pages and out of the file name. |
-| 🖨️ **Print or save** | Windows' own print dialog, or **Save PDF…**, on Letter or A4 paper. |
+| 🖨️ **Print or save** | **Print…** opens GlucoWin's Print window: choose the printer, all pages, the current page or a range, and the number of copies. Reports always print in landscape, on Letter or A4, and GlucoWin checks first that the printer has that paper. Long printer names are shortened in the middle, so printers with similar names stay easy to tell apart. Or click **Save PDF…**. |
 | 📄 **PDF from History and Statistics** | The PDF button on the History and Statistics cards opens the same preview for that card's range, and the Reports card's PDF button does the same for the report shown. |
+| 📅 **Choose the period in the preview** | Each card's preview starts with what the card shows, and you can change it there: History and Statistics offer the card's ranges or **Custom dates**, Reports offers 7, 14, 30 or 90 days or **Custom dates**, including periods longer than a year. Changing it in the preview never changes the card. |
+| 🗓️ **Calendar** | Dates open a calendar in your theme's colours; days with readings have a dot. Keyboard: arrows move a day or a week, Page Up and Page Down a month, Home and End the first or last day of the month, Enter picks the day. |
 | ⚠️ **History warnings** | If part of the history was damaged or couldn't be read, or GlucoWin can't check it, the report says so on its first page. |
 | 🔗 **The same footer on every page** | When the report was made, a reminder that it's for information only, and the GlucoWin website as a link and a QR code. |
 
@@ -193,7 +195,7 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 - **Distribution**: a histogram of the readings in a date range by value (10 mg/dL or 0.5 mmol/L bands, each including its lower edge but not its upper edge), coloured like the values, with your target range shaded.
 - **Enlarge**: the ⤢ button at the top right of the **Reports** card opens it in a big window in the middle of the screen, with the same views, dates and hover numbers. Close it, press Esc or click the card's place on the Dashboard to bring it back.
 - **Export to CSV**: the History chart's range, and each report's figures with the download button beside ⤢ on the **Reports** card (the readings, or the table behind the chart, for the dates chosen).
-- **Print preview, PDF and printing**: the PDF button on the **History**, **Statistics** and **Reports** cards (also in the enlarged Reports window) opens a print preview of that card, for the range or report it shows. Choose Letter or A4 paper and, if you like, the raw readings and a glossary, then **Print…** or **Save PDF…**. The pages are white, in print colours, whatever your theme, and every page has the same footer: when it was made, a reminder that it's for information only, and the GlucoWin website as a link and a QR code. Like a CSV export, a saved PDF is **not encrypted**.
+- **Print preview, PDF and printing**: the PDF button on the **History**, **Statistics** and **Reports** cards (also in the enlarged Reports window) opens a print preview of that card. It starts with the range or report the card shows; change it in **Report period** (a range, 7 to 90 days, or **Custom dates** with a start and an end date) without changing the card. Choose Letter or A4 paper and, if you like, the raw readings and a glossary, then **Print…** (GlucoWin's Print window: printer, pages and copies; always landscape) or **Save PDF…**. The pages are white, in print colours, whatever your theme, and every page has the same footer: when it was made, a reminder that it's for information only, and the GlucoWin website as a link and a QR code. Like a CSV export, a saved PDF is **not encrypted**.
 - **Doctor Visit Report**: the button at the top of the Dashboard. See [Preparing for a doctor's appointment](#-preparing-for-a-doctors-appointment).
 - **Fits the window**: no scrolling at normal sizes.
 
@@ -207,6 +209,7 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 - In the glucose profile, the days shown are the real dates of the readings. A half hour is marked as limited when its readings come from fewer than 2 days, or from a single night around midnight.
 - Every page of a PDF report comes from the same moment's data. If the person, the dates or the history change while it's being saved, nothing is written and GlucoWin asks you to export again.
 - Days and hours follow your PC's local time, clock changes included: the day the clocks change has 23 or 25 hours.
+- In a report of whole days (custom dates, or the Doctor Visit Report), "data on 2 of 3 days" counts calendar dates: the day the clocks change is one day, and today counts even if it has only just started.
 - A value exactly on a limit belongs to one band only: your target range includes both of its ends, very low is below 54 mg/dL (3.0 mmol/L) and very high is above 250 mg/dL (13.9 mmol/L).
 - Earlier versions counted readings instead of time and used slightly different edges, so figures for the same dates can differ a little from what an older version showed.
 - These figures are for information only. They haven't been clinically validated; your CGM app, receiver or meter stays the reference.
@@ -266,17 +269,25 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 
 ![Page 1 of a Doctor Visit Report: statistics for 7 days, time in ranges and a comparison with the previous 7 days, with the footer and QR code](docs/visit-report-page.png)
 
+**Choosing the period of a card's report** (fictional sample data)
+
+![The History card's print preview with Custom dates chosen and the calendar open for the start date](docs/print-period.png)
+
+**GlucoWin's Print window** (fictional sample data)
+
+![The Print window: the printer, all pages, the current page or a range, copies, and the paper shown as Letter, landscape](docs/print-window.png)
+
 ## 🩺 Preparing for a doctor's appointment
 
 The **Doctor Visit Report** puts the figures your care team usually asks about on a few printed pages.
 
 1. **Choose the person** (only if you follow several people): pick them in **Person:** at the top of the Dashboard. The report is for that person only, and names them.
 2. **Open the report**: click **Doctor Visit Report** at the top right of the Dashboard. A preview of the first page opens.
-3. **Choose the period** in **Report period**: 7, 14, 30 or 90 days, or **Custom dates**. When the period ends today, today counts as a partial day.
+3. **Choose the period** in **Report period**: 7, 14, 30 or 90 days, or **Custom dates**, then click **Start date** and **End date** to pick them in the calendar (or use the arrow keys, Page Up and Page Down, and Enter). When the period ends today, today counts as a partial day.
 4. **Choose the sections**: **Statistics summary** (with **Compare previous period**), **History graph** and **Daily patterns (AGP)**.
 5. **Optional pages**: **Raw readings** lists every reading in compact columns, and **Glossary of terms** explains each figure. Raw readings can add many pages: 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. The preview shows the page count before you print.
 6. **Name and paper**: with one person, type a name in **Name on report (optional)** or leave it empty; with several people, tick **Hide person's name** if it shouldn't be on the pages or in the file name. Choose **Letter** or **A4**.
-7. **Check the preview** page by page with ‹ ›, then click **Print…** (Windows' print dialog, where you can choose the pages) or **Save PDF…**.
+7. **Check the preview** page by page with ‹ ›, then click **Save PDF…**, or **Print…** to open GlucoWin's Print window: choose the printer, the pages (all, the current page or a range) and the number of copies, and click **Print**. Reports always print in landscape. If the printer doesn't have the paper you chose, GlucoWin says so before printing: choose another printer, change the paper in the preview, or save a PDF instead.
 
 **Keep your reports private**
 

@@ -43,7 +43,7 @@ Informa de problemas e ideas en [Issues](../../issues). No incluyas contraseñas
 - 🔔 **Alarmas que se notan**: bajadas, subidas, cambios rápidos y falta de datos, con sonido, animaciones llamativas en el overlay, o ambas cosas.
 - 📊 **Un Panel completo**: historial de hasta un año o más, tiempo en rango, media por hora, GMI y variabilidad, todas las lecturas por día o por intervalo de fechas, y las cifras exactas al pasar el ratón.
 - 🩺 **Informe para la consulta médica**: un botón del Panel prepara un informe para tu cita, de los últimos 7, 14, 30 o 90 días o de las fechas que elijas: estadísticas comparadas con el periodo anterior, el gráfico del historial y, si quieres, los patrones diarios (AGP), tus lecturas y un glosario. Revisa cada página y luego imprímelo o guárdalo en PDF, en papel Carta o A4. [Cómo hacerlo](#-preparar-una-consulta-médica)
-- 🖨️ **Imprime o guarda cualquier tarjeta**: Historial, Estadísticas e Informes abren la misma vista previa de impresión, lista para imprimir o guardar en PDF.
+- 🖨️ **Imprime o guarda cualquier tarjeta**: Historial, Estadísticas e Informes abren la misma vista previa de impresión, lista para imprimir o guardar en PDF. Elige ahí el periodo, uno predefinido o tus propias fechas de inicio y fin, sin cambiar el Panel. Los informes se imprimen siempre en horizontal.
 - 📡 **Funciona con tu sensor**: FreeStyle Libre (LibreLinkUp), Dexcom Share, Medtrum y Nightscout (también Juggluco y xDrip+).
 - 👨‍👩‍👧 **Sigue a varias personas**: cada una con su cuenta, su historial y sus alarmas. Elige a una persona en el Panel para ver sus lecturas, estadísticas e informes, y ve a todas a la vez en el overlay.
 - 🔄 **Se actualiza sola**: la copia instalada comprueba al abrirse, como mucho una vez al día, y pregunta antes de instalar una versión nueva.
@@ -110,7 +110,7 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 | 📶 **Rango diario** | Una barra por día de la lectura más baja a la más alta, en los colores del rango, con una marca en la media. |
 | 📊 **Distribución** | Un histograma de tus lecturas por valor, con tu rango objetivo sombreado. |
 
-**Informe para la consulta médica e impresión** (nuevo en 2.10.10)
+**Informe para la consulta médica e impresión** (nuevo en 2.10.10, mejorado en 2.10.11)
 
 | | |
 |---|---|
@@ -120,8 +120,10 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 | 🧩 **Elige las secciones** | Resumen de estadísticas, Gráfico del historial y Patrones diarios (AGP), cada una activada o no. |
 | 📋 **Páginas opcionales** | Tus lecturas registradas en columnas compactas, y un glosario de los términos usados, en orden alfabético. |
 | 👤 **Nombre en el informe** | Con una persona, escribe un nombre solo para este informe, o déjalo vacío. Con varias personas, el informe lleva automáticamente el nombre de la persona elegida en el Panel; marca **Ocultar el nombre de la persona** para quitarlo de las páginas y del nombre del archivo. |
-| 🖨️ **Imprimir o guardar** | El diálogo de impresión de Windows, o **Guardar PDF…**, en papel Carta o A4. |
+| 🖨️ **Imprimir o guardar** | **Imprimir…** abre la ventana Imprimir de GlucoWin: elige la impresora, todas las páginas, la página actual o un intervalo, y el número de copias. Los informes se imprimen siempre en horizontal, en Carta o A4, y GlucoWin comprueba antes que la impresora tiene ese papel. Los nombres largos de impresora se acortan por el medio, para distinguir bien impresoras con nombres parecidos. O pulsa **Guardar PDF…**. |
 | 📄 **PDF desde Historial y Estadísticas** | El botón PDF de las tarjetas Historial y Estadísticas abre la misma vista previa para el rango de esa tarjeta, y el de la tarjeta Informes hace lo mismo con el informe que se ve. |
+| 📅 **Elige el periodo en la vista previa** | La vista previa de cada tarjeta empieza con lo que muestra la tarjeta, y puedes cambiarlo ahí: Historial y Estadísticas ofrecen los rangos de la tarjeta o **Fechas personalizadas**, e Informes ofrece 7, 14, 30 o 90 días o **Fechas personalizadas**, también periodos de más de un año. Cambiarlo en la vista previa nunca cambia la tarjeta. |
+| 🗓️ **Calendario** | Las fechas abren un calendario con los colores de tu tema; los días con lecturas tienen un punto. Con el teclado: las flechas mueven un día o una semana, Re Pág y Av Pág un mes, Inicio y Fin el primer o el último día del mes, e Intro elige el día. |
 | ⚠️ **Avisos del historial** | Si una parte del historial estaba dañada o no se pudo leer, o GlucoWin no puede comprobarlo, el informe lo dice en su primera página. |
 | 🔗 **El mismo pie en cada página** | Cuándo se hizo el informe, un recordatorio de que es solo informativo, y la web de GlucoWin como enlace y código QR. |
 
@@ -193,7 +195,7 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 - **Distribución**: un histograma de las lecturas de un intervalo de fechas por valor (franjas de 10 mg/dL o 0,5 mmol/L, cada una con su límite inferior incluido y el superior no), en los colores de los valores, con tu rango objetivo sombreado.
 - **Ampliar**: el botón ⤢ arriba a la derecha de la tarjeta **Informes** la abre en una ventana grande en el centro de la pantalla, con las mismas vistas, fechas y valores al pasar el ratón. Ciérrala, pulsa Esc o haz clic en su hueco del panel para devolverla.
 - **Exportar a CSV**: el periodo del gráfico del historial, y las cifras de cada informe con el botón de descarga junto a ⤢ en la tarjeta **Informes** (las lecturas, o la tabla del gráfico, para las fechas elegidas).
-- **Vista previa, PDF e impresión**: el botón PDF de las tarjetas **Historial**, **Estadísticas** e **Informes** (también en la ventana ampliada de Informes) abre una vista previa de impresión de esa tarjeta, con el rango o el informe que muestra. Elige papel Carta o A4 y, si quieres, las lecturas registradas y un glosario, y luego **Imprimir…** o **Guardar PDF…**. Las páginas son blancas, con colores de impresión, sea cual sea tu tema, y todas llevan el mismo pie: cuándo se hizo, un recordatorio de que es solo informativo, y la web de GlucoWin como enlace y código QR. Igual que una exportación CSV, un PDF guardado **no está cifrado**.
+- **Vista previa, PDF e impresión**: el botón PDF de las tarjetas **Historial**, **Estadísticas** e **Informes** (también en la ventana ampliada de Informes) abre una vista previa de impresión de esa tarjeta. Empieza con el rango o el informe que muestra la tarjeta; cámbialo en **Periodo del informe** (un rango, de 7 a 90 días, o **Fechas personalizadas** con una fecha de inicio y una de fin) sin cambiar la tarjeta. Elige papel Carta o A4 y, si quieres, las lecturas registradas y un glosario, y luego **Imprimir…** (la ventana Imprimir de GlucoWin: impresora, páginas y copias; siempre en horizontal) o **Guardar PDF…**. Las páginas son blancas, con colores de impresión, sea cual sea tu tema, y todas llevan el mismo pie: cuándo se hizo, un recordatorio de que es solo informativo, y la web de GlucoWin como enlace y código QR. Igual que una exportación CSV, un PDF guardado **no está cifrado**.
 - **Informe para la consulta médica**: el botón de arriba del Panel. Mira [Preparar una consulta médica](#-preparar-una-consulta-médica).
 - **Cabe en la ventana**: sin desplazarse en tamaños normales.
 
@@ -207,6 +209,7 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 - En el perfil de glucosa, los días que se muestran son las fechas reales de las lecturas. Una media hora se marca como limitada si sus lecturas vienen de menos de 2 días, o de una sola noche cerca de medianoche.
 - Todas las páginas de un informe en PDF salen de los datos de un mismo momento. Si la persona, las fechas o el historial cambian mientras se guarda, no se escribe nada y GlucoWin te pide que lo exportes de nuevo.
 - Los días y las horas siguen la hora local de tu PC, con los cambios de hora: el día del cambio tiene 23 o 25 horas.
+- En un informe de días completos (fechas personalizadas, o el informe para la consulta médica), "datos en 2 de 3 días" cuenta fechas del calendario: el día del cambio de hora es un día, y hoy cuenta aunque acabe de empezar.
 - Un valor justo en un límite pertenece a una sola franja: tu rango objetivo incluye sus dos extremos, muy baja es por debajo de 54 mg/dL (3,0 mmol/L) y muy alta por encima de 250 mg/dL (13,9 mmol/L).
 - Las versiones anteriores contaban lecturas en lugar de tiempo y usaban límites algo distintos, así que las cifras de las mismas fechas pueden diferir un poco de lo que mostraba una versión anterior.
 - Estas cifras son solo informativas. No están validadas clínicamente; tu app del MCG, receptor o glucómetro sigue siendo la referencia.
@@ -266,17 +269,25 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 
 ![Página 1 de un informe para la consulta médica: estadísticas de 7 días, tiempo en los rangos y comparación con los 7 días anteriores, con el pie y el código QR](docs/visit-report-page.png)
 
+**Elegir el periodo del informe de una tarjeta** (datos de ejemplo ficticios; interfaz en inglés)
+
+![La vista previa de la tarjeta Historial con Fechas personalizadas elegidas y el calendario abierto para la fecha de inicio](docs/print-period.png)
+
+**La ventana Imprimir de GlucoWin** (datos de ejemplo ficticios; interfaz en inglés)
+
+![La ventana Imprimir: la impresora, todas las páginas, la página actual o un intervalo, las copias, y el papel indicado como Carta, horizontal](docs/print-window.png)
+
 ## 🩺 Preparar una consulta médica
 
 El **Informe para la consulta médica** reúne en pocas páginas impresas las cifras que suele pedir tu equipo médico.
 
 1. **Elige la persona** (solo si sigues a varias personas): elígela en **Persona:**, arriba en el Panel. El informe es solo de esa persona y lleva su nombre.
 2. **Abre el informe**: pulsa **Informe para la consulta médica**, arriba a la derecha del Panel. Se abre una vista previa de la primera página.
-3. **Elige el periodo** en **Periodo del informe**: 7, 14, 30 o 90 días, o **Fechas personalizadas**. Si el periodo termina hoy, hoy cuenta como un día parcial.
+3. **Elige el periodo** en **Periodo del informe**: 7, 14, 30 o 90 días, o **Fechas personalizadas**, y pulsa **Fecha de inicio** y **Fecha de fin** para elegirlas en el calendario (o usa las flechas, Re Pág y Av Pág, e Intro). Si el periodo termina hoy, hoy cuenta como un día parcial.
 4. **Elige las secciones**: **Resumen de estadísticas** (con **Comparar con el periodo anterior**), **Gráfico del historial** y **Patrones diarios (AGP)**.
 5. **Páginas opcionales**: **Lecturas registradas** lista cada lectura en columnas compactas, y **Glosario de términos** explica cada cifra. Las lecturas pueden añadir muchas páginas: 14 días de un sensor que mide cada 5 minutos son unas 4000 lecturas, unas 25 páginas más. La vista previa muestra el número de páginas antes de imprimir.
 6. **Nombre y papel**: con una persona, escribe un nombre en **Nombre en el informe (opcional)** o déjalo vacío; con varias personas, marca **Ocultar el nombre de la persona** si no debe aparecer en las páginas ni en el nombre del archivo. Elige **Carta** o **A4**.
-7. **Revisa la vista previa** página a página con ‹ ›, y pulsa **Imprimir…** (el diálogo de impresión de Windows, donde puedes elegir las páginas) o **Guardar PDF…**.
+7. **Revisa la vista previa** página a página con ‹ ›, y pulsa **Guardar PDF…**, o **Imprimir…** para abrir la ventana Imprimir de GlucoWin: elige la impresora, las páginas (todas, la actual o un intervalo) y el número de copias, y pulsa **Imprimir**. Los informes se imprimen siempre en horizontal. Si la impresora no tiene el papel elegido, GlucoWin te lo dice antes de imprimir: elige otra impresora, cambia el papel en la vista previa o guarda un PDF.
 
 **Mantén tus informes en privado**
 

@@ -250,12 +250,12 @@
         <h3>🩺 New: Doctor Visit Report</h3>
         <p>One button at the top of the Dashboard prepares a report for your next appointment, with a preview of every page before you print it or save it as a PDF.</p>
         <ul>
-          <li><b>Any period:</b> the last 7, 14, 30 or 90 days, or dates you pick.</li>
+          <li><b>Any period:</b> the last 7, 14, 30 or 90 days, or dates you pick in a calendar that follows your theme (and works from the keyboard).</li>
           <li><b>Compared with before:</b> average, time in range, below and above range and data coverage, beside the same number of days just before.</li>
           <li><b>Choose the sections:</b> statistics summary, history graph and daily patterns (AGP).</li>
           <li><b>Optional pages:</b> your raw readings in compact columns, and a glossary of the terms used, in alphabetical order.</li>
           <li><b>One person or several:</b> add a name for this report only, or leave it out. When you follow several people, the report is for the person chosen on the Dashboard and names them, unless you hide the name.</li>
-          <li><b>Print or save:</b> Windows' print dialog or <b>Save PDF</b>, on Letter or A4 paper.</li>
+          <li><b>Print or save:</b> GlucoWin's Print window (printer, pages and copies) or <b>Save PDF</b>, on Letter or A4 paper. Reports always print in landscape.</li>
         </ul>
         <p><a href="sample-visit-report.pdf">See a sample report</a> (PDF, fictional data) · <a href="#help-visit">How to prepare for an appointment</a></p>
       </div>
@@ -333,8 +333,10 @@
       </figure>
       <div>
         <h3>🖨️ Print or save any card</h3>
-        <p>The PDF button on the History, Statistics and Reports cards opens a print preview of what the card shows. Check it page by page, then print it or save it as a PDF.</p>
+        <p>The PDF button on the History, Statistics and Reports cards opens a print preview. It starts with what the card shows, and you can choose another period there without changing the Dashboard. Check it page by page, then print it or save it as a PDF.</p>
         <ul>
+          <li><b>New in 2.10.11:</b> choose the report period in the preview: the card's ranges, 7 to 90 days, or your own start and end dates, including periods longer than a year.</li>
+          <li><b>New in 2.10.11:</b> GlucoWin's own Print window. Choose the printer, all pages, the current page or a range, and copies. Reports always print in landscape, and GlucoWin checks first that the printer has the paper you chose.</li>
           <li>White pages in print colours, whatever theme you use.</li>
           <li>Optional raw readings and a glossary of terms, on landscape Letter or A4 paper.</li>
           <li>The same footer on every page: when it was made, a reminder that it's for information only, and a link and QR code to this website.</li>
@@ -352,6 +354,7 @@
     <p class="sub">Screenshots with demo data. GlucoWin comes in 13 languages and 15 themes.</p>
     <div class="shots">
       <figure class="shot wide"><img src="panel.png" alt="GlucoWin Dashboard with the current reading, statistics, history chart and reports" loading="lazy"><figcaption>The Dashboard: current reading, statistics, history, reports and the Doctor Visit Report button.</figcaption></figure>
+      <figure class="shot wide"><img src="print-period.png" alt="The History card&#39;s print preview with Custom dates chosen and the calendar open for the start date" loading="lazy"><figcaption>Choose the period of a card&#39;s report in its print preview, with your own dates if you like. The Dashboard stays as it was.</figcaption></figure>
       <figure class="shot"><img src="personas.png" alt="Dashboard following several people" loading="lazy"><figcaption>Follow several people: choose the person on the Dashboard and everything on it follows them.</figcaption></figure>
       <figure class="shot"><img src="tema-mecha.png" alt="GlucoWin with the Neon Mecha theme" loading="lazy"><figcaption>Themes, like Neon Mecha.</figcaption></figure>
       <figure class="shot"><img src="overlay.png" alt="Overlay settings page" loading="lazy"><figcaption>Make the overlay yours.</figcaption></figure>
@@ -473,16 +476,24 @@
         <ol>
           <li>If you follow several people, choose the person in <b>Person:</b> at the top of the Dashboard. The report is for that person only.</li>
           <li>Click <b>Doctor Visit Report</b> at the top right of the Dashboard.</li>
-          <li>Choose the <b>Report period</b>: 7, 14, 30 or 90 days, or <b>Custom dates</b>.</li>
+          <li>Choose the <b>Report period</b>: 7, 14, 30 or 90 days, or <b>Custom dates</b>, then pick the start and end dates in the calendar.</li>
           <li>Choose the <b>Report sections</b>: statistics summary (with the previous-period comparison), history graph and daily patterns (AGP).</li>
           <li>If you like, add the <b>Raw readings</b> and the <b>Glossary of terms</b>, a name (one person) or <b>Hide person's name</b> (several people), and the paper size.</li>
-          <li>Check the preview page by page, then click <b>Print…</b> or <b>Save PDF…</b>.</li>
+          <li>Check the preview page by page, then click <b>Save PDF…</b>, or <b>Print…</b> to choose the printer, pages and copies. Reports always print in landscape.</li>
         </ol>
         <p>The report is a summary to talk over with your care team. Its figures are estimates and haven't been clinically validated; your CGM app, receiver or meter stays the reference.</p>
       </details>
       <details>
         <summary>Why does my report have so many pages?</summary>
-        <p>Usually because <b>Raw readings</b> is ticked: it lists every reading. 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. The preview shows the page count before you print. Untick <b>Raw readings</b>, choose a shorter period, or choose the pages to print in Windows' print dialog.</p>
+        <p>Usually because <b>Raw readings</b> is ticked: it lists every reading. 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. The preview shows the page count before you print. Untick <b>Raw readings</b>, choose a shorter period, or choose the pages to print in the Print window.</p>
+      </details>
+      <details>
+        <summary>Can I make a report for other dates than the Dashboard shows?</summary>
+        <p>Yes. The PDF button on the History, Statistics and Reports cards opens a preview that starts with the card's own period. Change it in <b>Report period</b>: one of the card's ranges, 7, 14, 30 or 90 days, or <b>Custom dates</b> with a start and an end date. The card on the Dashboard stays as it was. In the calendar, the arrow keys move a day or a week, Page Up and Page Down a month, and Enter picks the day.</p>
+      </details>
+      <details>
+        <summary>My printed report came out in the wrong orientation or paper size</summary>
+        <p>Reports always print in landscape, on the paper chosen in the preview (Letter or A4). Before printing, GlucoWin checks that the printer has that paper; if it doesn't, choose another printer, change the paper in the preview, or save a PDF instead. Printing has only been checked with Windows' <i>Microsoft Print to PDF</i>, not with every printer, so check the first printed page.</p>
       </details>
       <details>
         <summary>Is a saved or printed report private?</summary>
