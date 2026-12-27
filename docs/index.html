@@ -193,6 +193,7 @@
     <a class="brand" href="#"><img src="logo.png" alt="">GlucoWin<span class="betatag">Public Beta</span></a>
     <div class="links">
       <a href="#features">Features</a>
+      <a href="#visit">Doctor visit</a>
       <a href="#reports">Reports</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#install">Install</a>
@@ -234,10 +235,30 @@
     <div class="grid">
       <div class="card"><div class="ico">🩸</div><h3>Always on screen</h3><p>A small overlay with your glucose, trend arrow and time, on top of everything. Choose its size, colours, fonts and position.</p></div>
       <div class="card"><div class="ico">🔔</div><h3>Alarms you'll notice</h3><p>Lows, highs, fast changes and missing data, with sound, eye-catching overlay animations, or both. Quiet hours included.</p></div>
-      <div class="card"><div class="ico">📊</div><h3>A full Dashboard</h3><p>History up to a year or more, time in range, GMI and variability, with the exact numbers when you hover. Save any report as a <a href="#pdf">print-ready PDF</a>.</p></div>
+      <div class="card"><div class="ico">📊</div><h3>A full Dashboard</h3><p>History up to a year or more, time in range, GMI and variability, with the exact numbers when you hover. Print any card or <a href="#pdf">save it as a PDF</a>, or prepare a <a href="#visit">Doctor Visit Report</a>.</p></div>
       <div class="card"><div class="ico">📡</div><h3>Works with your sensor</h3><p>FreeStyle Libre (LibreLinkUp), Dexcom Share, Medtrum and Nightscout, which also covers Juggluco and xDrip+.</p></div>
       <div class="card"><div class="ico">👨‍👩‍👧</div><h3>Follow several people</h3><p>Family, children or a partner, each with their own account, history and alarms. Pick a person on the Dashboard to see their readings, statistics and reports; the overlay shows everyone at once, and clicking a name there shows that person's mini chart.</p></div>
       <div class="card"><div class="ico">🔄</div><h3>Updates itself</h3><p>When installed, it checks once a day when it starts and asks before installing a new version. Your settings and history are always kept.</p></div>
+    </div>
+
+    <div class="pdf-feature" id="visit">
+      <figure>
+        <img src="visit-report.png" width="1452" height="696" alt="Doctor Visit Report: the report period, sections, optional pages and paper on the left, a preview of page 1 on the right, and Print and Save PDF buttons" loading="lazy">
+        <figcaption>The Doctor Visit Report, with fictional sample data.</figcaption>
+      </figure>
+      <div>
+        <h3>🩺 New: Doctor Visit Report</h3>
+        <p>One button at the top of the Dashboard prepares a report for your next appointment, with a preview of every page before you print it or save it as a PDF.</p>
+        <ul>
+          <li><b>Any period:</b> the last 7, 14, 30 or 90 days, or dates you pick.</li>
+          <li><b>Compared with before:</b> average, time in range, below and above range and data coverage, beside the same number of days just before.</li>
+          <li><b>Choose the sections:</b> statistics summary, history graph and daily patterns (AGP).</li>
+          <li><b>Optional pages:</b> your raw readings in compact columns, and a glossary of the terms used, in alphabetical order.</li>
+          <li><b>One person or several:</b> add a name for this report only, or leave it out. When you follow several people, the report is for the person chosen on the Dashboard and names them, unless you hide the name.</li>
+          <li><b>Print or save:</b> Windows' print dialog or <b>Save PDF</b>, on Letter or A4 paper.</li>
+        </ul>
+        <p><a href="sample-visit-report.pdf">See a sample report</a> (PDF, fictional data) · <a href="#help-visit">How to prepare for an appointment</a></p>
+      </div>
     </div>
 
   </div>
@@ -246,7 +267,7 @@
 <section id="reports" class="alt">
   <div class="wrap">
     <h2>Reports that show your patterns</h2>
-    <p class="sub">Reports have their own dates, separate from the Statistics card: pick a single day or any range. Hover a chart for the exact numbers, enlarge it to full size, export the data behind it to CSV, or save the report as a PDF to print or bring to an appointment: the chart on a white page, followed by its data table.</p>
+    <p class="sub">Reports have their own dates, separate from the Statistics card: pick a single day or any range. Hover a chart for the exact numbers, enlarge it to full size, export the data behind it to CSV, or open it in the print preview to print it or save it as a PDF for an appointment.</p>
     <div class="reports">
       <div class="card report">
         <img class="report-img" src="reports/report-agp.png" width="380" height="394" alt="Glucose profile (AGP) report: median line with shaded bands over 24 hours" loading="lazy">
@@ -307,17 +328,18 @@
 
     <div class="pdf-feature" id="pdf">
       <figure>
-        <img src="pdf-report.png" width="1100" height="850" alt="Page 1 of a Glucose profile (AGP) report saved as PDF: the chart on a white page with the dates, a note, and a link and QR code to the GlucoWin website" loading="lazy">
-        <figcaption>Page 1 of a Glucose profile (AGP) report, made from sample data.</figcaption>
+        <img src="visit-report-page.png" width="1100" height="850" alt="Page 1 of a Doctor Visit Report saved as PDF: statistics for 7 days, time in ranges and a comparison with the previous 7 days, with the footer and QR code" loading="lazy">
+        <figcaption>Page 1 of a Doctor Visit Report, made from fictional sample data.</figcaption>
       </figure>
       <div>
-        <h3>🖨️ Print-ready PDF reports</h3>
-        <p>Press the PDF button on any report to save it as a document you can print, email or bring to your next diabetes appointment.</p>
+        <h3>🖨️ Print or save any card</h3>
+        <p>The PDF button on the History, Statistics and Reports cards opens a print preview of what the card shows. Check it page by page, then print it or save it as a PDF.</p>
         <ul>
-          <li>The chart on a clean white page in print colours, whatever theme you use.</li>
-          <li>The report's name and dates at the top, and the data behind the chart on the following pages.</li>
-          <li>Landscape Letter or A4 paper, to suit your region.</li>
-          <li>Made on your PC, nothing is uploaded. Like a CSV export, the file isn't encrypted, so keep it somewhere safe.</li>
+          <li>White pages in print colours, whatever theme you use.</li>
+          <li>Optional raw readings and a glossary of terms, on landscape Letter or A4 paper.</li>
+          <li>The same footer on every page: when it was made, a reminder that it's for information only, and a link and QR code to this website.</li>
+          <li>If part of the history was damaged or couldn't be read, the first page says so.</li>
+          <li>Made on your PC, nothing is uploaded. A saved PDF isn't encrypted and contains health information, so keep it somewhere safe and share it only with the people you choose.</li>
         </ul>
       </div>
     </div>
@@ -329,7 +351,7 @@
     <h2>See it in action</h2>
     <p class="sub">Screenshots with demo data. GlucoWin comes in 13 languages and 15 themes.</p>
     <div class="shots">
-      <figure class="shot wide"><img src="panel.png" alt="GlucoWin Dashboard with the current reading, statistics, history chart and reports" loading="lazy"><figcaption>The Dashboard: current reading, statistics, history and reports.</figcaption></figure>
+      <figure class="shot wide"><img src="panel.png" alt="GlucoWin Dashboard with the current reading, statistics, history chart and reports" loading="lazy"><figcaption>The Dashboard: current reading, statistics, history, reports and the Doctor Visit Report button.</figcaption></figure>
       <figure class="shot"><img src="personas.png" alt="Dashboard following several people" loading="lazy"><figcaption>Follow several people: choose the person on the Dashboard and everything on it follows them.</figcaption></figure>
       <figure class="shot"><img src="tema-mecha.png" alt="GlucoWin with the Neon Mecha theme" loading="lazy"><figcaption>Themes, like Neon Mecha.</figcaption></figure>
       <figure class="shot"><img src="overlay.png" alt="Overlay settings page" loading="lazy"><figcaption>Make the overlay yours.</figcaption></figure>
@@ -443,6 +465,32 @@
       <details>
         <summary>My statistics changed a little after updating</summary>
         <p>Since version 2.10.5, in-range shares are shares of <b>time</b> instead of counts of readings: each reading stands for the time until the next one, and long gaps count as "no data". Values exactly on a limit and days when the clocks change are also handled more precisely. So figures for the same dates can differ a little from what an older version showed. Version 2.10.6 adds a few refinements: coverage (used for the GMI's 70 % rule) is marked as <i>estimated</i>, averages in mmol/L are converted before rounding, so a mean can show 0.1 higher, and the glucose profile counts a single night as one day. Your readings and settings are not changed. These figures are for information only; your CGM app, receiver or meter stays the reference.</p>
+      </details>
+
+      <h3 class="faq-group" id="help-visit">Doctor Visit Report</h3>
+      <details>
+        <summary>How do I prepare a report for my appointment?</summary>
+        <ol>
+          <li>If you follow several people, choose the person in <b>Person:</b> at the top of the Dashboard. The report is for that person only.</li>
+          <li>Click <b>Doctor Visit Report</b> at the top right of the Dashboard.</li>
+          <li>Choose the <b>Report period</b>: 7, 14, 30 or 90 days, or <b>Custom dates</b>.</li>
+          <li>Choose the <b>Report sections</b>: statistics summary (with the previous-period comparison), history graph and daily patterns (AGP).</li>
+          <li>If you like, add the <b>Raw readings</b> and the <b>Glossary of terms</b>, a name (one person) or <b>Hide person's name</b> (several people), and the paper size.</li>
+          <li>Check the preview page by page, then click <b>Print…</b> or <b>Save PDF…</b>.</li>
+        </ol>
+        <p>The report is a summary to talk over with your care team. Its figures are estimates and haven't been clinically validated; your CGM app, receiver or meter stays the reference.</p>
+      </details>
+      <details>
+        <summary>Why does my report have so many pages?</summary>
+        <p>Usually because <b>Raw readings</b> is ticked: it lists every reading. 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. The preview shows the page count before you print. Untick <b>Raw readings</b>, choose a shorter period, or choose the pages to print in Windows' print dialog.</p>
+      </details>
+      <details>
+        <summary>Is a saved or printed report private?</summary>
+        <p>GlucoWin never sends a report anywhere: it's only printed, or saved where you choose. But a report contains health information, and a name if there is one, and a saved PDF isn't encrypted. Keep it somewhere only you can open, share it only with the people you choose, and collect printed pages from a shared printer straight away. When you follow several people, check the person shown in the preview, and use <b>Hide person's name</b> if the name shouldn't be on the pages or in the file name.</p>
+      </details>
+      <details>
+        <summary>What does the warning on the first page of a report mean?</summary>
+        <p>It appears when part of that person's stored history was damaged or couldn't be read, or when GlucoWin can't check whether readings are missing. The figures in the report may then be incomplete. The status of the history is shown in <b>General → Data</b>.</p>
       </details>
 
       <h3 class="faq-group">Still stuck?</h3>
