@@ -30,6 +30,15 @@ namespace GlucoPC
         readonly System.Windows.Forms.Timer rebuild = new System.Windows.Forms.Timer(), watch = new System.Windows.Forms.Timer();
         CancellationTokenSource job;
         bool stale, closing;
+        // VR-02: every change of options is a new revision at once; output only for the revision on screen
+        int revision;
+        bool pending = true;
+        string builtName;
+
+        /// <summary>VR-02/05: Windows' own dialogs and the printer, behind a narrow boundary (tests replace them).</summary>
+        internal Func<ExportDoc, string, string> AskSaveFile;
+        internal Action<string, bool> Say;
+        internal IPrintHost Printer = new WinPrintHost();
 
         // controls
         readonly Panel side = new Panel(), bar = new Panel();
@@ -37,7 +46,7 @@ namespace GlucoPC
         readonly PreviewBox preview = new PreviewBox();
         ComboBox period, paper;
         DateTimePicker startPick, endPick;
-        Label periodDates, periodError, pagesLabel, status, pageLabel, personLabel;
+        Label periodDates, periodError, pagesLabel, status, pageLabel, personLabel, warnLabel;
         TextBox nameBox;
         CheckBox hideName, cStats, cCompare, cHistory, cAgp, cRaw, cGloss;
         Button prev, next, cancel, print, save;
@@ -46,6 +55,8 @@ namespace GlucoPC
         public ExportDialog(ExportTarget target, Func<ExportOptions, ExportDoc> build, Func<ExportTarget> current)
         {
             this.target = target; this.build = build; this.current = current;
+            AskSaveFile = DefaultAskSaveFile;
+            Say = (text, warn) => MessageBox.Show(this, text, "GlucoWin", MessageBoxButtons.OK, warn ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
             opt.Letter = ReportPdf.Letter(System.Globalization.CultureInfo.CurrentCulture);
             opt.CustomEnd = DateTime.Today; opt.CustomStart = DateTime.Today.AddDays(-13);
             Text = Title(target.Kind);
@@ -69,7 +80,7 @@ namespace GlucoPC
             Controls.Add(preview); Controls.Add(side); Controls.Add(bar);
             CancelButton = cancel;
             rebuild.Interval = 150;
-            rebuild.Tick += delegate { rebuild.Stop(); Rebuild(); };
+            rebuild.Tick += delegate { FlushPending(); };
             watch.Interval = 1000;
             watch.Tick += delegate { CheckStale(); };
             Load += delegate { Theme.DarkTitle(this); Rebuild(); watch.Start(); };
@@ -131,6 +142,9 @@ namespace GlucoPC
                 personLabel.AccessibleName = personLabel.Text;
                 flow.Controls.Add(personLabel);
             }
+            // VR-03: the selected history's warning, as the report shows it
+            warnLabel = new Label { AutoSize = true, Font = Theme.Bold, ForeColor = Color.FromArgb(229, 57, 53), Visible = false, Margin = new Padding(0, Theme.S(12), 0, 0) };
+            flow.Controls.Add(warnLabel);
 
             flow.Controls.Add(Head(I18n.T("Periodo del informe")));
             if (target.Kind == ExportKind.Visit)
@@ -224,8 +238,8 @@ namespace GlucoPC
             print = TermsDialog.Btn(I18n.T("Imprimir…"), false);
             save = TermsDialog.Btn(I18n.T("Guardar PDF…"), true);
             cancel.Click += delegate { if (job != null) job.Cancel(); else Close(); };
-            print.Click += delegate { Print(); };
-            save.Click += delegate { SavePdf(); };
+            print.Click += delegate { RequestPrint(); };
+            save.Click += delegate { RequestSave(); };
             foreach (var tip in new[] { Tuple.Create((Control)prev, I18n.T("Página anterior")), Tuple.Create((Control)next, I18n.T("Página siguiente")) })
                 new ToolTip().SetToolTip(tip.Item1, tip.Item2);
             bar.Controls.AddRange(new Control[] { prev, pageLabel, next, status, cancel, print, save });
@@ -283,24 +297,57 @@ namespace GlucoPC
         {
             if (e.KeyCode == Keys.PageDown || (e.KeyCode == Keys.Right && preview.Focused)) { Go(page + 1); e.Handled = true; }
             else if (e.KeyCode == Keys.PageUp || (e.KeyCode == Keys.Left && preview.Focused)) { Go(page - 1); e.Handled = true; }
-            else if (e.Control && e.KeyCode == Keys.P) { Print(); e.Handled = true; }
-            else if (e.Control && e.KeyCode == Keys.S) { SavePdf(); e.Handled = true; }
+            else if (e.Control && e.KeyCode == Keys.P) { RequestPrint(); e.Handled = true; }
+            else if (e.Control && e.KeyCode == Keys.S) { RequestSave(); e.Handled = true; }
             base.OnKeyDown(e);
         }
 
         // ------------------------------------------------------------------ revisions
 
+        /// <summary>VR-02: a change makes the shown revision old at once: Print and Save PDF are refused (buttons and keys)
+        /// until the new revision is built. A change that removes the name from the report (hidden, or the field emptied)
+        /// is built at once, so the old name does not stay on screen.</summary>
         void Changed()
         {
             if (job != null || closing) return;
-            rebuild.Stop(); rebuild.Start();
+            revision++;
+            pending = true;
+            rebuild.Stop();
+            if (builtName != "" && ShownName() == "") { FlushPending(); return; }
+            rebuild.Start();
+            Refresh2();
         }
+
+        /// <summary>The name the next revision prints ("" = none).</summary>
+        string ShownName() { return target.Multi ? (opt.HideName ? "" : target.PersonName ?? "") : (opt.Name ?? "").Trim(); }
+
+        /// <summary>Builds the revision for the current options now (the timer's own work).</summary>
+        internal void FlushPending()
+        {
+            rebuild.Stop();
+            Rebuild();
+        }
+
+        /// <summary>A change is waiting to be built (output is refused).</summary>
+        internal bool Pending { get { return pending; } }
+
+        /// <summary>VR-02: the one rule for Print and Save PDF, by button or key: the revision on screen is the current one, it
+        /// was built without error, has pages, and the Dashboard still shows what it is for.</summary>
+        internal bool CanOutput()
+        {
+            return !pending && !closing && job == null && !stale && doc != null && doc.Revision == revision && doc.Error == null && doc.Count > 0;
+        }
+
+        internal void RequestPrint() { if (CanOutput()) Print(); }
+        internal void RequestSave() { if (CanOutput()) SavePdf(); }
 
         /// <summary>A new revision from a new snapshot; the page stays where it was when it still exists.</summary>
         void Rebuild()
         {
             if (closing || job != null) return;
             if (cCompare != null) cCompare.Enabled = opt.Stats;
+            int rev = revision;
+            string name = ShownName();
             ExportDoc d;
             var old = Cursor.Current; Cursor.Current = Cursors.WaitCursor;
             try { d = build(opt.Clone()); }
@@ -310,8 +357,11 @@ namespace GlucoPC
                 d = null;
             }
             finally { Cursor.Current = old; }
+            if (d != null) d.Revision = rev;
             if (doc != null && doc != d) doc.Dispose();
             doc = d;
+            pending = false;
+            builtName = name;
             if (d != null && d.Stale != null) MarkStale(d.Stale);
             if (doc == null || doc.Count == 0) page = 0; else page = Math.Max(0, Math.Min(page, doc.Count - 1));
             DropShown();
@@ -320,17 +370,21 @@ namespace GlucoPC
 
         void Refresh2()
         {
-            bool ok = doc != null && doc.Error == null && doc.Count > 0 && !stale;
+            bool ok = CanOutput();
             if (periodDates != null) periodDates.Text = doc != null && doc.Period != null ? doc.PeriodText : "";
-            string err = doc == null ? I18n.T("No se pudo preparar la vista previa.") : stale ? StaleText : doc.Error;
+            string err = doc == null ? (pending ? null : I18n.T("No se pudo preparar la vista previa.")) : stale ? StaleText : doc.Error;
             periodError.Text = err ?? ""; periodError.Visible = err != null;
+            var w = doc != null && doc.Data != null ? doc.Data.Warning : null;
+            warnLabel.Text = w != null && w.Kind != ExportWarningKind.None ? w.Text : "";
+            warnLabel.Visible = warnLabel.Text != "";
             int n = doc != null && doc.Error == null ? doc.Count : 0;
             pagesLabel.Text = I18n.T("{0} páginas de vista previa · Imprimir o PDF", n);
             pageLabel.Text = n == 0 ? I18n.T("Página {0} de {1}", 0, 0) : I18n.T("Página {0} de {1}", page + 1, n);
             preview.AccessibleName = I18n.T("Vista previa de impresión") + ", " + pageLabel.Text;
-            prev.Enabled = ok && page > 0;
-            next.Enabled = ok && page < n - 1;
-            print.Enabled = save.Enabled = ok && job == null;
+            bool view = doc != null && doc.Error == null && !stale;
+            prev.Enabled = view && page > 0;
+            next.Enabled = view && page < n - 1;
+            print.Enabled = save.Enabled = ok;
             Arrange();
         }
 
@@ -409,24 +463,26 @@ namespace GlucoPC
                 string why = ExportTarget.Changed(doc.Data.Target, current());
                 if (why != null) MarkStale(why);
             }
-            if (stale) MessageBox.Show(this, StaleText, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (stale) Say(StaleText, true);
             return stale;
         }
 
         // ------------------------------------------------------------------ Save PDF
 
+        string DefaultAskSaveFile(ExportDoc d, string suggested)
+        {
+            using (var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = I18n.T("Guardar una copia SIN CIFRAR del informe"), FileName = suggested, OverwritePrompt = true })
+                return dlg.ShowDialog(this) == DialogResult.OK ? dlg.FileName : null;
+        }
+
         async void SavePdf()
         {
-            if (job != null || doc == null || doc.Error != null || doc.Count == 0 || stale) return;
+            if (!CanOutput()) return;
             if (Revalidate()) return;
             var d = doc;
-            string file;
-            using (var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = I18n.T("Guardar una copia SIN CIFRAR del informe"), FileName = d.FileName(), OverwritePrompt = true })
-            {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                file = dlg.FileName;
-            }
-            if (Revalidate() || d != doc) return;
+            string file = AskSaveFile(d, d.FileName());
+            if (file == null) return;
+            if (Revalidate() || d != doc || !CanOutput()) return;
             job = new CancellationTokenSource();
             var token = job.Token;
             side.Enabled = false;
@@ -445,16 +501,16 @@ namespace GlucoPC
                     SafeExport.Write(file, pdf);
                     Log.I("Vista previa exportada a PDF: " + d.Kind + ", " + total + " páginas");
                     status.Text = "";
-                    MessageBox.Show(this, I18n.T("Informe exportado a:\n{0}", file), "GlucoWin");
+                    Say(I18n.T("Informe exportado a:\n{0}", file), false);
                 }
                 else status.Text = I18n.T("Cancelado. No se guardó nada.");
             }
             catch (OperationCanceledException) { if (!IsDisposed) status.Text = I18n.T("Cancelado. No se guardó nada."); }
-            catch (ExportRefusedException ex) { MessageBox.Show(this, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (ExportRefusedException ex) { Say(ex.UserMessage, true); }
             catch (Exception ex)
             {
                 Log.E("Export preview PDF: " + ex.GetType().Name);
-                if (!IsDisposed) MessageBox.Show(this, I18n.T("No se pudo exportar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (!IsDisposed) Say(I18n.T("No se pudo exportar: ") + ex.Message, true);
             }
             finally
             {
@@ -465,66 +521,51 @@ namespace GlucoPC
 
         // ------------------------------------------------------------------ Print
 
+        internal const string PrintFailKey = "No se pudo usar la impresora y no se imprimió nada. Puedes usar Guardar PDF para guardar el informe e imprimirlo después.";
+        internal const string PrintPartialKey = "La impresión falló mientras se enviaba a la impresora. Puede que algunas páginas ya se hayan impreso: revisa la impresora antes de volver a intentarlo. También puedes usar Guardar PDF.";
+        internal const string NoPrinterKey = "No hay ninguna impresora instalada. Usa Guardar PDF para guardar el informe.";
+
+        /// <summary>VR-05: every step with the printer (finding one, its settings and paper, Windows' dialog, a printer changed
+        /// there, drawing and sending the pages) is guarded: a failure gives a translated message with Save PDF as the way
+        /// out, never a crash or a success message, and never a second job. Everything is disposed on every path.</summary>
         void Print()
         {
-            if (job != null || doc == null || doc.Error != null || doc.Count == 0 || stale) return;
-            if (PrinterSettings.InstalledPrinters.Count == 0)
-            {
-                MessageBox.Show(this, I18n.T("No hay ninguna impresora instalada. Usa Guardar PDF para guardar el informe."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+            if (!CanOutput()) return;
             if (Revalidate()) return;
             var d = doc;
-            using (var pd = new PrintDocument())
-            using (var dlg = new PrintDialog { Document = pd, UseEXDialog = true, AllowSomePages = true, AllowSelection = false, AllowCurrentPage = true })
+            IPrintJob pj = null;
+            string stage = "discovery";
+            bool sending = false;
+            try
             {
-                pd.DocumentName = d.FileName();
-                pd.DefaultPageSettings.Landscape = true;
-                foreach (PaperSize ps in pd.PrinterSettings.PaperSizes)
-                    if (ps.Kind == (d.Geo.Letter ? PaperKind.Letter : PaperKind.A4)) { pd.DefaultPageSettings.PaperSize = ps; break; }
-                pd.PrinterSettings.MinimumPage = 1; pd.PrinterSettings.MaximumPage = d.Count;
-                pd.PrinterSettings.FromPage = 1; pd.PrinterSettings.ToPage = d.Count;
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                if (Revalidate() || d != doc) return;
-                int first = 0, last = d.Count - 1;
-                if (pd.PrinterSettings.PrintRange == PrintRange.SomePages) { first = Math.Max(0, pd.PrinterSettings.FromPage - 1); last = Math.Min(d.Count - 1, pd.PrinterSettings.ToPage - 1); }
-                else if (pd.PrinterSettings.PrintRange == PrintRange.CurrentPage) first = last = page;
+                if (!Printer.AnyPrinter()) { Say(I18n.T(NoPrinterKey), false); return; }
+                stage = "setup";
+                pj = Printer.Prepare(d.Geo.Letter, d.JobName());
+                stage = "dialog";
+                int first, last;
+                if (!pj.Ask(this, d.Count, page, out first, out last)) return;
+                if (Revalidate() || d != doc || !CanOutput()) return;
+                first = Math.Max(0, first); last = Math.Min(d.Count - 1, last);
                 if (first > last) return;
-                int at = first;
-                pd.BeginPrint += (s, e) => { at = first; if (stale) e.Cancel = true; };
-                pd.PrintPage += (s, e) =>
-                {
-                    if (stale) { e.Cancel = true; return; }
-                    List<PdfLink> links;
-                    using (var bmp = Locked(d, at, out links))
-                    {
-                        var g = e.Graphics;
-                        // the page picture already has its half-inch margins: fit it on the whole sheet, centred
-                        var pb = e.PageBounds;
-                        float hx = e.PageSettings.HardMarginX, hy = e.PageSettings.HardMarginY;
-                        float sw = pb.Width, sh = pb.Height;
-                        float sc = Math.Min(sw / (bmp.Width * 100f / PageGeo.Dpi), sh / (bmp.Height * 100f / PageGeo.Dpi));
-                        float dw = bmp.Width * 100f / PageGeo.Dpi * sc, dh = bmp.Height * 100f / PageGeo.Dpi * sc;
-                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        g.DrawImage(bmp, new RectangleF((sw - dw) / 2 - hx, (sh - dh) / 2 - hy, dw, dh));
-                    }
-                    at++;
-                    e.HasMorePages = at <= last;
-                };
-                try
-                {
-                    pd.Print();
-                    Log.I("Vista previa enviada a imprimir: " + d.Kind + ", " + (last - first + 1) + " páginas");
-                }
-                catch (Exception ex)
-                {
-                    Log.E("Print preview: " + ex.GetType().Name);
-                    MessageBox.Show(this, I18n.T("No se pudo imprimir: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                // VR-03: the warning on the first data page that is printed (a range may skip the report's first page)
+                int warnAt = -1;
+                for (int i = first; i <= last; i++) if (d.Pages[i].Kind != "glossary") { warnAt = i; break; }
+                stage = "submit";
+                sending = true;
+                pj.Submit(first, last, i => { List<PdfLink> links; lock (d) return d.Render(i, out links, i == warnAt); }, () => stale);
+                Log.I("Vista previa enviada a imprimir: " + d.Kind + ", " + (last - first + 1) + " páginas");
+            }
+            catch (Exception ex)
+            {
+                Log.E("Print preview (" + stage + "): " + ex.GetType().Name);
+                if (!IsDisposed) Say(I18n.T(sending ? PrintPartialKey : PrintFailKey), true);
+            }
+            finally
+            {
+                if (pj != null) try { pj.Dispose(); } catch (Exception ex) { Log.E("Print preview (dispose): " + ex.GetType().Name); }
+                if (!IsDisposed) Refresh2();
             }
         }
-
-        static Bitmap Locked(ExportDoc d, int i, out List<PdfLink> links) { lock (d) return d.Render(i, out links); }
 
         // ------------------------------------------------------------------ closing
 
@@ -558,6 +599,95 @@ namespace GlucoPC
             protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
             protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
             protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || base.IsInputKey(k); }
+        }
+    }
+
+    /// <summary>VR-05: the printer as the print preview uses it (tests replace it).</summary>
+    interface IPrintHost
+    {
+        /// <summary>Any printer installed.</summary>
+        bool AnyPrinter();
+        /// <summary>A print job for the default printer: landscape, the report's paper, the job's queue title.</summary>
+        IPrintJob Prepare(bool letter, string jobName);
+    }
+
+    interface IPrintJob : IDisposable
+    {
+        /// <summary>Windows' print dialog; false when cancelled. first..last are 0-based pages.</summary>
+        bool Ask(IWin32Window owner, int count, int current, out int first, out int last);
+        /// <summary>Draws and sends pages first..last (render gives each page's picture; the caller disposes nothing).</summary>
+        void Submit(int first, int last, Func<int, Bitmap> render, Func<bool> cancelled);
+    }
+
+    sealed class WinPrintHost : IPrintHost
+    {
+        public bool AnyPrinter() { return PrinterSettings.InstalledPrinters.Count > 0; }
+        public IPrintJob Prepare(bool letter, string jobName) { return new WinPrintJob(letter, jobName); }
+    }
+
+    sealed class WinPrintJob : IPrintJob
+    {
+        readonly PrintDocument pd = new PrintDocument();
+        PrintDialog dlg;
+        readonly bool letter;
+
+        public WinPrintJob(bool letter, string jobName)
+        {
+            this.letter = letter;
+            try { pd.DocumentName = jobName; Paper(); }
+            catch { pd.Dispose(); throw; }
+        }
+
+        /// <summary>Landscape and the report's paper on the chosen printer (again after the user picks another one).</summary>
+        void Paper()
+        {
+            pd.DefaultPageSettings.Landscape = true;
+            foreach (PaperSize ps in pd.PrinterSettings.PaperSizes)
+                if (ps.Kind == (letter ? PaperKind.Letter : PaperKind.A4)) { pd.DefaultPageSettings.PaperSize = ps; break; }
+        }
+
+        public bool Ask(IWin32Window owner, int count, int current, out int first, out int last)
+        {
+            first = 0; last = count - 1;
+            dlg = new PrintDialog { Document = pd, UseEXDialog = true, AllowSomePages = true, AllowSelection = false, AllowCurrentPage = true };
+            pd.PrinterSettings.MinimumPage = 1; pd.PrinterSettings.MaximumPage = count;
+            pd.PrinterSettings.FromPage = 1; pd.PrinterSettings.ToPage = count;
+            if (dlg.ShowDialog(owner) != DialogResult.OK) return false;
+            Paper();
+            if (pd.PrinterSettings.PrintRange == PrintRange.SomePages) { first = pd.PrinterSettings.FromPage - 1; last = pd.PrinterSettings.ToPage - 1; }
+            else if (pd.PrinterSettings.PrintRange == PrintRange.CurrentPage) first = last = current;
+            return true;
+        }
+
+        public void Submit(int first, int last, Func<int, Bitmap> render, Func<bool> cancelled)
+        {
+            int at = first;
+            pd.BeginPrint += (s, e) => { at = first; if (cancelled()) e.Cancel = true; };
+            pd.PrintPage += (s, e) =>
+            {
+                if (cancelled()) { e.Cancel = true; return; }
+                using (var bmp = render(at))
+                {
+                    var g = e.Graphics;
+                    // the page picture already has its half-inch margins: fit it on the whole sheet, centred
+                    var pb = e.PageBounds;
+                    float hx = e.PageSettings.HardMarginX, hy = e.PageSettings.HardMarginY;
+                    float sw = pb.Width, sh = pb.Height;
+                    float sc = Math.Min(sw / (bmp.Width * 100f / PageGeo.Dpi), sh / (bmp.Height * 100f / PageGeo.Dpi));
+                    float dw = bmp.Width * 100f / PageGeo.Dpi * sc, dh = bmp.Height * 100f / PageGeo.Dpi * sc;
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(bmp, new RectangleF((sw - dw) / 2 - hx, (sh - dh) / 2 - hy, dw, dh));
+                }
+                at++;
+                e.HasMorePages = at <= last;
+            };
+            pd.Print();
+        }
+
+        public void Dispose()
+        {
+            if (dlg != null) { dlg.Dispose(); dlg = null; }
+            pd.Dispose();
         }
     }
 }

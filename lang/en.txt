@@ -946,3 +946,9 @@
 971|{0} days
 972|{0} preview pages · Print or PDF
 973|The person, the history or the Dashboard selection changed. Close this window and open it again to export the current data.
+974|Warning: readings may be missing from this history. Part of it was damaged or could not be read, so the results in this report may be incomplete.
+975|Warning: GlucoWin could not check whether readings are missing from this history. The results in this report might be incomplete.
+976|The name is too long to fit on the report pages. Shorten it to print or save the PDF.
+977|The person's name is too long to fit on the report pages. Tick "Hide person’s name" to print or save the PDF.
+978|The printer could not be used and nothing was printed. You can use Save PDF to save the report and print it later.
+979|Printing failed while the report was being sent to the printer. Some pages may already have printed: check the printer before trying again. You can also use Save PDF.

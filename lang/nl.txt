@@ -944,3 +944,9 @@
 971|{0} dagen
 972|{0} voorbeeldpagina's · Afdrukken of PDF
 973|De persoon, de geschiedenis of de selectie op het dashboard is gewijzigd. Sluit dit venster en open het opnieuw om de huidige gegevens te exporteren.
+974|Let op: in deze geschiedenis ontbreken mogelijk metingen. Een deel was beschadigd of kon niet worden gelezen, dus de resultaten in dit rapport kunnen onvolledig zijn.
+975|Let op: er kon niet worden gecontroleerd of er metingen ontbreken in deze geschiedenis. De resultaten in dit rapport kunnen onvolledig zijn.
+976|De naam is te lang voor de pagina's van het rapport. Maak hem korter om af te drukken of de pdf op te slaan.
+977|De naam van de persoon is te lang voor de pagina's van het rapport. Vink 'Naam van de persoon verbergen' aan om af te drukken of de pdf op te slaan.
+978|De printer kon niet worden gebruikt en er is niets afgedrukt. Met PDF opslaan kun je het rapport opslaan en later afdrukken.
+979|Het afdrukken is mislukt tijdens het verzenden naar de printer. Mogelijk zijn er al pagina's afgedrukt: controleer de printer voordat je het opnieuw probeert. Je kunt ook PDF opslaan gebruiken.

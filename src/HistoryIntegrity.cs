@@ -164,6 +164,29 @@ namespace GlucoPC
             catch { return false; }
         }
 
+        public enum Verdict { Clean, Incomplete, Unverified }
+
+        /// <summary>VR-03: what a report may say about one history (by its file stem): Incomplete when something is known to be
+        /// missing and not acknowledged (an unacknowledged event, or a recovery copy no event explains, as Open counts them);
+        /// Unverified when that cannot be established (integrity.json unreadable, malformed, too large, held or refused; the
+        /// folder cannot be listed); Clean otherwise. Strictly read-only: nothing is repaired, replaced or acknowledged, and
+        /// the cached summary is not used. Not the automatic-binding rule (ProvenClean), which is stricter on purpose.</summary>
+        public static Verdict Check(string stem)
+        {
+            if (stem == null || !StemRx.IsMatch(stem)) return Verdict.Unverified;
+            try
+            {
+                Doc d;
+                lock (lk) if (!ReadStrict(out d)) return Verdict.Unverified;
+                var e = d == null ? null : d.Histories.FirstOrDefault(x => x.Stem == stem);
+                bool open = e != null && e.Events.Any(x => !x.Acknowledged);
+                var named = new HashSet<string>(e == null ? Enumerable.Empty<string>() : e.Events.Where(x => x.Archive != null).Select(x => x.Archive), StringComparer.Ordinal);
+                var copies = ScanArchives(stem);
+                return open || copies.Any(a => !named.Contains(a)) ? Verdict.Incomplete : Verdict.Clean;
+            }
+            catch { return Verdict.Unverified; }
+        }
+
         /// <summary>true and d null: there is no integrity.json; true and d set: it is valid; false: it could not be read
         /// or is not valid. Throws for a path or link that is refused. Caller holds lk.</summary>
         static bool ReadStrict(out Doc d)

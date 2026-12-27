@@ -47,34 +47,16 @@ namespace GlucoPC
                 doc.Plan();
                 return doc;
             }
+            // VR-03: the selected history's own warning, checked now and kept with this snapshot
+            var warn = ExportWarning.For(t.Store);
             switch (t.Kind)
             {
                 case ExportKind.Visit:
-                    doc.Period = ExportPeriods.Visit(o, today, now, out err);
-                    if (doc.Period == null) { doc.Data = ExportData.Capture(t, S, now, now, now, localNow, ci, zone, name); break; }
-                    doc.PrevPeriod = doc.Period.Previous();
-                    long endDay = Gl.FromDate(doc.Period.EndDate.AddDays(1));
-                    doc.Data = ExportData.Capture(t, S, doc.PrevPeriod.From - Calc.ContextMs, Math.Max(doc.Period.To, endDay) + Calc.ContextMs, now, localNow, ci, zone, name);
-                    doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
-                    doc.Prev = ExportFigures.Compute(doc.Data, doc.PrevPeriod);
-                    doc.Comparison = ExportFigures.Compare(doc.Prev, doc.Cur, doc.Data.Mmol, ci);
-                    doc.Agp = Calc.Agp(doc.Data.Range(doc.Period.From, endDay - 1), doc.Period.From, endDay);
-                    break;
+                    return ExportBuild.Visit(t, S, o, today, now, localNow, ci, zone, name, warn);
                 case ExportKind.History:
-                {
-                    long from = ChartFrom(now);
-                    doc.Period = ExportPeriods.Back(from, now);
-                    doc.Data = ExportData.Capture(t, S, from - Calc.ContextMs, now, now, localNow, ci, zone, name);
-                    break;
-                }
+                    return ExportBuild.Span(ExportKind.History, t, S, o, ChartFrom(now), now, localNow, ci, zone, name, warn);
                 case ExportKind.Statistics:
-                {
-                    long from = Calc.StatsWindowStart(S.StatsHours, now, ViewStore.FirstTime);
-                    doc.Period = ExportPeriods.Back(from, now);
-                    doc.Data = ExportData.Capture(t, S, from - Calc.ContextMs, now, now, localNow, ci, zone, name);
-                    doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
-                    break;
-                }
+                    return ExportBuild.Span(ExportKind.Statistics, t, S, o, Calc.StatsWindowStart(S.StatsHours, now, ViewStore.FirstTime), now, localNow, ci, zone, name, warn);
                 case ExportKind.Report:
                 {
                     var rs = ReportSnapshot.Capture(ViewStore, S, dayStart, dayEnd, now, localNow, ci, zone);
@@ -86,7 +68,7 @@ namespace GlucoPC
                         doc.ReportView = DayView;
                         doc.ReportName = DayViewName(DayView);
                         doc.ReportTag = DayViewTags[DayView];
-                        doc.Data = ExportData.FromReport(t, rs, name);
+                        doc.Data = ExportData.FromReport(t, rs, name, warn);
                         doc.Period = ExportPeriods.Dates(dayStart, dayEnd, now);
                         if (doc.ReportBody == null) err = I18n.T("No hay lecturas para exportar.");
                     }
@@ -94,10 +76,7 @@ namespace GlucoPC
                     break;
                 }
             }
-            doc.Error = err;
-            if (err == null && doc.Period != null) doc.RawRows = doc.Data.Range(doc.Period.From, Math.Min(doc.Period.Last, doc.Data.To));
-            doc.Plan();
-            return doc;
+            return ExportBuild.Finish(doc, err);
         }
 
         /// <summary>Opens the print preview for a card or the Doctor Visit Report, for the person shown now.</summary>

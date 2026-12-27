@@ -946,3 +946,9 @@
 971|{0} araw
 972|{0} pahina ng preview · I-print o PDF
 973|Nagbago ang tao, ang history o ang pinili sa Dashboard. Isara ang window na ito at buksan ulit para i-export ang kasalukuyang data.
+974|Babala: maaaring may kulang na reading sa history na ito. May bahagi nitong sira o hindi nabasa, kaya maaaring kulang ang mga resulta ng report na ito.
+975|Babala: hindi masuri kung may kulang na reading sa history na ito. Maaaring kulang ang mga resulta ng report na ito.
+976|Masyadong mahaba ang pangalan para magkasya sa mga pahina ng report. Paikliin ito para makapag-print o makapag-save ng PDF.
+977|Masyadong mahaba ang pangalan ng tao para magkasya sa mga pahina ng report. I-tick ang "Itago ang pangalan ng tao" para makapag-print o makapag-save ng PDF.
+978|Hindi magamit ang printer at walang na-print. Puwede mong gamitin ang I-save ang PDF para i-save ang report at i-print ito mamaya.
+979|Pumalya ang pag-print habang ipinapadala ang report sa printer. Maaaring may mga pahinang na-print na: tingnan muna ang printer bago subukan ulit. Puwede mo ring gamitin ang I-save ang PDF.

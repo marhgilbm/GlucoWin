@@ -958,3 +958,9 @@
 971|{0} días
 972|{0} páginas de vista previa · Imprimir o PDF
 973|La persona, el historial o la selección del panel cambiaron. Cierra esta ventana y vuelve a abrirla para exportar los datos actuales.
+974|Aviso: puede que falten lecturas en este historial. Una parte estaba dañada o no se pudo leer, así que los resultados de este informe pueden estar incompletos.
+975|Aviso: no se pudo comprobar si faltan lecturas en este historial. Los resultados de este informe podrían estar incompletos.
+976|El nombre es demasiado largo para caber en las páginas del informe. Acórtalo para poder imprimir o guardar el PDF.
+977|El nombre de la persona es demasiado largo para caber en las páginas del informe. Marca «Ocultar el nombre de la persona» para poder imprimir o guardar el PDF.
+978|No se pudo usar la impresora y no se imprimió nada. Puedes usar Guardar PDF para guardar el informe e imprimirlo después.
+979|La impresión falló mientras se enviaba a la impresora. Puede que algunas páginas ya se hayan impreso: revisa la impresora antes de volver a intentarlo. También puedes usar Guardar PDF.

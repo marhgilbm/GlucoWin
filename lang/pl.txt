@@ -944,3 +944,9 @@
 971|{0} dni
 972|{0} stron podglądu · Drukuj lub PDF
 973|Zmieniła się osoba, historia lub wybór na panelu. Zamknij to okno i otwórz je ponownie, aby wyeksportować aktualne dane.
+974|Uwaga: w tej historii może brakować odczytów. Część była uszkodzona lub nie dało się jej odczytać, więc wyniki w tym raporcie mogą być niepełne.
+975|Uwaga: nie udało się sprawdzić, czy w tej historii brakuje odczytów. Wyniki w tym raporcie mogą być niepełne.
+976|Imię jest za długie, aby zmieścić się na stronach raportu. Skróć je, aby wydrukować lub zapisać PDF.
+977|Imię osoby jest za długie, aby zmieścić się na stronach raportu. Zaznacz „Ukryj imię osoby”, aby wydrukować lub zapisać PDF.
+978|Nie można było użyć drukarki i nic nie zostało wydrukowane. Możesz użyć opcji Zapisz PDF, aby zapisać raport i wydrukować go później.
+979|Drukowanie nie powiodło się podczas wysyłania do drukarki. Niektóre strony mogły już zostać wydrukowane: sprawdź drukarkę przed ponowną próbą. Możesz też użyć opcji Zapisz PDF.

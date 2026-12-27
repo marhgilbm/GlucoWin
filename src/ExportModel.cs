@@ -107,29 +107,33 @@ namespace GlucoPC
         public readonly string Key;
         /// <summary>The name printed on the report ("" = none: no name and no separator).</summary>
         public readonly string Name;
+        /// <summary>VR-03: what was known about this history's completeness when the snapshot was taken (never null).</summary>
+        public readonly ExportWarning Warning;
         readonly List<GlucoseValue> vals;
 
-        ExportData(ExportTarget t, List<GlucoseValue> v, string storeKey, long from, long to, long first, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, AppSettings s, string name)
+        ExportData(ExportTarget t, List<GlucoseValue> v, string storeKey, long from, long to, long first, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, AppSettings s, string name, ExportWarning warn)
         {
             Target = t; vals = v; From = from; To = to; FirstTime = first; Now = now; LocalNow = localNow; Culture = ci; Zone = zone; Settings = s; Name = name ?? "";
+            Warning = warn ?? ExportWarning.None;
             Key = "export#" + Interlocked.Increment(ref seq) + "|" + storeKey;
         }
 
-        /// <summary>Copies the readings with from &lt;= Time &lt;= to (sorted, cleaned of exact duplicates by the store).</summary>
-        public static ExportData Capture(ExportTarget t, AppSettings s, long from, long to, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name)
+        /// <summary>Copies the readings with from &lt;= Time &lt;= to (sorted, cleaned of exact duplicates by the store), with the
+        /// history's warning as checked at that moment.</summary>
+        public static ExportData Capture(ExportTarget t, AppSettings s, long from, long to, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn = null)
         {
             string key;
             var v = t.Store.CopyRange(from, to, out key);
             v.Sort((a, b) => a.Time.CompareTo(b.Time));
-            return new ExportData(t, v, key, from, to, t.Store.FirstTime, now, localNow, ci, zone, s.CopyForReport(), name);
+            return new ExportData(t, v, key, from, to, t.Store.FirstTime, now, localNow, ci, zone, s.CopyForReport(), name, warn);
         }
 
         /// <summary>The Reports card's export: the same readings, clock, zone, culture and settings as the report's own snapshot (one
         /// copy for the graph, its table and the raw pages).</summary>
-        public static ExportData FromReport(ExportTarget t, ReportSnapshot rs, string name)
+        public static ExportData FromReport(ExportTarget t, ReportSnapshot rs, string name, ExportWarning warn = null)
         {
             var v = rs.Range(rs.From, rs.To);
-            return new ExportData(t, v, rs.Key, rs.From, rs.To, t.Store.FirstTime, rs.Now, rs.LocalNow, rs.Culture, rs.Zone, rs.Settings.CopyForReport(), name);
+            return new ExportData(t, v, rs.Key, rs.From, rs.To, t.Store.FirstTime, rs.Now, rs.LocalNow, rs.Culture, rs.Zone, rs.Settings.CopyForReport(), name, warn);
         }
 
         /// <summary>The readings with a &lt;= Time &lt;= b, as new objects. Anything outside the copy throws: a report never
@@ -366,7 +370,120 @@ namespace GlucoPC
                 l.Add(new Term(I18n.T("Episodio bajo o alto"), I18n.T("Al menos 15 minutos seguidos por debajo o por encima del rango objetivo.")));
             if (o.Raw)
                 l.Add(new Term(I18n.T("Lecturas"), I18n.T("Cada valor de glucosa guardado, con su hora local, sin promedios.")));
-            return l;
+            return Alphabetical(l);
+        }
+
+        /// <summary>The terms in alphabetical order of their name in the report's language (that language's own rules; case
+        /// and accents only break ties).</summary>
+        public static List<Term> Alphabetical(List<Term> l)
+        {
+            CultureInfo ci;
+            try { ci = CultureInfo.GetCultureInfo(I18n.Lang ?? "es"); } catch (CultureNotFoundException) { ci = CultureInfo.InvariantCulture; }
+            var cmp = StringComparer.Create(ci, false);
+            return l.OrderBy(t => t.Name, cmp).ToList();
+        }
+    }
+
+    // ====================================================================== VR-03: the selected history's warning
+
+    enum ExportWarningKind { None, Incomplete, Unverified }
+
+    /// <summary>What a report says about its own history's completeness, fixed when its snapshot is taken: nothing, readings
+    /// known to be missing (an unacknowledged gap, an unexplained recovery copy, or a history file that cannot be read), or
+    /// completeness that could not be checked (integrity.json or the folder could not be read). Never another person's
+    /// state; never a name, path or code in the text. Read-only: nothing is written, repaired or acknowledged.</summary>
+    sealed class ExportWarning
+    {
+        public readonly ExportWarningKind Kind;
+        /// <summary>The translated sentence printed on the report ("" for None).</summary>
+        public readonly string Text;
+        ExportWarning(ExportWarningKind k, string text) { Kind = k; Text = text ?? ""; }
+
+        public static readonly ExportWarning None = new ExportWarning(ExportWarningKind.None, "");
+
+        internal const string IncompleteKey = "Aviso: puede que falten lecturas en este historial. Una parte estaba dañada o no se pudo leer, así que los resultados de este informe pueden estar incompletos.";
+        internal const string UnverifiedKey = "Aviso: no se pudo comprobar si faltan lecturas en este historial. Los resultados de este informe podrían estar incompletos.";
+
+        public static ExportWarning Of(ExportWarningKind k)
+        {
+            switch (k)
+            {
+                case ExportWarningKind.Incomplete: return new ExportWarning(k, I18n.T(IncompleteKey));
+                case ExportWarningKind.Unverified: return new ExportWarning(k, I18n.T(UnverifiedKey));
+                default: return None;
+            }
+        }
+
+        /// <summary>The warning for this store's own history, found by its file stem (the store's identity: a main history with
+        /// its own file is checked under that file, never under a display name).</summary>
+        public static ExportWarning For(DataStore store)
+        {
+            if (store == null) return Of(ExportWarningKind.Unverified);
+            var st = store.Status;
+            if (st != null && st.Problem && st.Reason == "unreadable") return Of(ExportWarningKind.Incomplete);
+            switch (HistoryIntegrity.Check(store.StatusName))
+            {
+                case HistoryIntegrity.Verdict.Incomplete: return Of(ExportWarningKind.Incomplete);
+                case HistoryIntegrity.Verdict.Unverified: return Of(ExportWarningKind.Unverified);
+                default: return None;
+            }
+        }
+    }
+
+    // ====================================================================== the production builder
+
+    /// <summary>Builds preview revisions from a snapshot. MainForm.BuildExport uses it for the Doctor Visit Report and the
+    /// History and Statistics cards (tests use the same code).</summary>
+    static class ExportBuild
+    {
+        /// <summary>A Doctor Visit Report revision. VR-01: every figure, graph and row of the period uses the period's own
+        /// local days, [From, To) (To = now when today is not over): the summary, the AGP and the raw readings. The extra
+        /// context around them is used only by the calculations that need it.</summary>
+        public static ExportDoc Visit(ExportTarget t, AppSettings s, ExportOptions o, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn)
+        {
+            var doc = new ExportDoc { Kind = ExportKind.Visit, Options = o.Clone() };
+            string err;
+            doc.Period = ExportPeriods.Visit(o, today, now, out err);
+            if (doc.Period == null)
+            {
+                doc.Data = ExportData.Capture(t, s, now, now, now, localNow, ci, zone, name, warn);
+                return Finish(doc, err);
+            }
+            doc.PrevPeriod = doc.Period.Previous();
+            doc.Data = ExportData.Capture(t, s, doc.PrevPeriod.From - Calc.ContextMs, doc.Period.To + Calc.ContextMs, now, localNow, ci, zone, name, warn);
+            doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
+            doc.Prev = ExportFigures.Compute(doc.Data, doc.PrevPeriod);
+            doc.Comparison = ExportFigures.Compare(doc.Prev, doc.Cur, doc.Data.Mmol, ci);
+            doc.Agp = Calc.Agp(PeriodRows(doc.Data, doc.Period), doc.Period.From, doc.Period.To);
+            return Finish(doc, null);
+        }
+
+        /// <summary>The History or Statistics card's revision: the span back from now that the card shows.</summary>
+        public static ExportDoc Span(ExportKind kind, ExportTarget t, AppSettings s, ExportOptions o, long from, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn)
+        {
+            var doc = new ExportDoc { Kind = kind, Options = o.Clone() };
+            doc.Period = ExportPeriods.Back(from, now);
+            doc.Data = ExportData.Capture(t, s, from - Calc.ContextMs, now, now, localNow, ci, zone, name, warn);
+            if (kind == ExportKind.Statistics) doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
+            return Finish(doc, null);
+        }
+
+        /// <summary>The readings that belong to the period: From up to its last instant, inside the snapshot; none for an empty
+        /// period.</summary>
+        public static List<GlucoseValue> PeriodRows(ExportData d, ExportPeriod p)
+        {
+            long last = Math.Min(p.Last, d.To);
+            if (p.To <= p.From || last < p.From) return new List<GlucoseValue>();
+            return d.Range(p.From, last);
+        }
+
+        /// <summary>Sets the error, the raw rows (the period's own readings) and lays out the pages.</summary>
+        public static ExportDoc Finish(ExportDoc doc, string err)
+        {
+            doc.Error = err;
+            if (err == null && doc.Period != null) doc.RawRows = PeriodRows(doc.Data, doc.Period);
+            doc.Plan();
+            return doc;
         }
     }
 }

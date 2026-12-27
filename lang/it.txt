@@ -944,3 +944,9 @@
 971|{0} giorni
 972|{0} pagine di anteprima · Stampa o PDF
 973|La persona, lo storico o la selezione della dashboard sono cambiati. Chiudi questa finestra e riaprila per esportare i dati attuali.
+974|Attenzione: in questo storico potrebbero mancare delle letture. Una parte era danneggiata o illeggibile, quindi i risultati di questo report potrebbero essere incompleti.
+975|Attenzione: non è stato possibile verificare se in questo storico mancano letture. I risultati di questo report potrebbero essere incompleti.
+976|Il nome è troppo lungo per stare nelle pagine del report. Accorcialo per stampare o salvare il PDF.
+977|Il nome della persona è troppo lungo per stare nelle pagine del report. Seleziona «Nascondi il nome della persona» per stampare o salvare il PDF.
+978|Non è stato possibile usare la stampante e non è stato stampato nulla. Puoi usare Salva PDF per salvare il report e stamparlo più tardi.
+979|La stampa non è riuscita durante l'invio alla stampante. Alcune pagine potrebbero essere già state stampate: controlla la stampante prima di riprovare. Puoi anche usare Salva PDF.

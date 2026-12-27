@@ -60,7 +60,7 @@ namespace GlucoPC
     /// <summary>One preview revision: the pages a fixed snapshot and fixed options give. The preview, the PDF and the
     /// printout all draw these pages with Render, so they always agree. Drawing is local and bounded: one page at a time,
     /// from figures worked out when the revision was made.</summary>
-    sealed class ExportDoc
+    sealed class ExportDoc : IDisposable
     {
         public ExportKind Kind;
         public ExportOptions Options;
@@ -89,8 +89,11 @@ namespace GlucoPC
         public string PeriodText, TargetText;
         /// <summary>Why the preview is out of date (a short code), or null.</summary>
         public string Stale;
+        /// <summary>VR-02: the dialog's options revision this document was built for (output only from the current one).</summary>
+        public int Revision;
         readonly object renderLock = new object();
         int bylineH = -1;
+        bool compareApart;
 
         public int Count { get { return Pages.Count; } }
 
@@ -100,6 +103,7 @@ namespace GlucoPC
         public void Plan()
         {
             Pages.Clear();
+            compareApart = false;
             Geo = new PageGeo(Options.Letter);
             var ci = Data.Culture;
             TargetText = I18n.T("Objetivo {0}", Gl.FmtEdge(Data.TargetMin, Data.Mmol) + "\u2013" + Gl.FmtEdge(Data.TargetMax, Data.Mmol) + " " + Gl.Unit(Data.Mmol));
@@ -112,6 +116,12 @@ namespace GlucoPC
                 case ExportKind.Visit:
                     if (!Options.AnySection) { Error = I18n.T("Elige al menos una sección: resumen de estadísticas, gráfico del historial o patrones diarios (AGP)."); return; }
                     if (Options.Stats) Add("stats", I18n.T("Estadísticas"));
+                    // VR-04: when the summary and the comparison do not both fit under the header, the comparison gets its own page
+                    if (Options.Stats && Options.CompareOn && Need("stats") > Geo.ContentBottom - BodyTop(false))
+                    {
+                        compareApart = true;
+                        Add("compare", I18n.T("Comparar con el periodo anterior"));
+                    }
                     if (Options.History) Add("history", I18n.T("Historial"));
                     if (Options.Agp) Add("agp", I18n.T("Patrones diarios (AGP)"));
                     break;
@@ -137,6 +147,74 @@ namespace GlucoPC
                 Gloss = new GlossaryLayout(ExportGlossary.For(Kind, Options, ReportView, Data.Mmol), Geo, BodyTop(true));
                 for (int i = 0; i < Gloss.Count; i++) Pages.Add(new PageSpec { Kind = "glossary", Part = i, Parts = Gloss.Count, Title = I18n.T("Glosario") });
             }
+            // VR-04: the header (title, name, period, warning) must leave each page room for its content. A name too long for
+            // that blocks this revision with a way out (shorten it, or hide it); it is never cut, replaced or squeezed.
+            if (!Fits())
+            {
+                Pages.Clear();
+                Error = Data.Target != null && Data.Target.Multi ? I18n.T(NameHideKey) : I18n.T(NameShortenKey);
+            }
+        }
+
+        internal const string NameShortenKey = "El nombre es demasiado largo para caber en las páginas del informe. Acórtalo para poder imprimir o guardar el PDF.";
+        internal const string NameHideKey = "El nombre de la persona es demasiado largo para caber en las páginas del informe. Marca «Ocultar el nombre de la persona» para poder imprimir o guardar el PDF.";
+
+        /// <summary>Every planned page has the room its content needs under the header.</summary>
+        bool Fits()
+        {
+            if (Raw != null && !Raw.Fits) return false;
+            if (Table != null && !Table.Fits) return false;
+            int avail = Geo.ContentBottom - BodyTop(false);
+            foreach (var k in Pages.Select(p => p.Kind).Distinct())
+                if (k != "glossary" && k != "raw" && k != "table" && avail < Need(k)) return false;
+            return true;
+        }
+
+        /// <summary>The smallest plotting area a graph may get (2 inches at 150 dpi): axes, labels and lines stay readable.</summary>
+        public const int MinPlot = 300;
+
+        /// <summary>The room (px) a page kind's content needs below the header: the statistics as laid out, a graph's heading
+        /// and caption around MinPlot, a table's or the raw readings' heading and minimum rows.</summary>
+        public int Need(string kind)
+        {
+            switch (kind)
+            {
+                case "raw": return Raw != null ? Raw.Need : 0;
+                case "table": return Table != null ? Table.Need : 0;
+                case "glossary": return 0;
+                case "report": return MinPlot;
+            }
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp))
+            using (var fh = PagePaint.F(13f, true)) using (var f = PagePaint.F(10f))
+            {
+                switch (kind)
+                {
+                    case "stats": return (int)Math.Ceiling(DrawStats(g, new Rectangle(PageGeo.Margin, 0, Geo.ContentW, 100000)));
+                    case "compare": return (int)Math.Ceiling(DrawComparePage(g, new Rectangle(PageGeo.Margin, 0, Geo.ContentW, 100000)));
+                    case "history": return (int)Math.Ceiling(fh.GetHeight(g) + 20 + f.GetHeight(g) * 2 + 8 + 10) + MinPlot;
+                    case "agp": return (int)Math.Ceiling(fh.GetHeight(g) + 20 + f.GetHeight(g) * 3 + 8 + 10) + MinPlot;
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>The first page with data (not the glossary), where the history warning is shown; -1 when none.</summary>
+        public int FirstDataPage { get { return Pages.FindIndex(p => p.Kind != "glossary"); } }
+
+        /// <summary>Where a page's parts are (for checks): title, byline, warning (empty when not on this page), body, footer.</summary>
+        public sealed class PageBox { public Rectangle Title, Byline, Warning, Body; public int FootTop; }
+
+        public PageBox Bounds(int i, bool warnHere)
+        {
+            bool gl = Pages[i].Kind == "glossary";
+            var b = new PageBox { FootTop = Geo.FootTop };
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp)) using (var ft = PagePaint.F(20f, true))
+                b.Title = new Rectangle(PageGeo.Margin, TitleY, Geo.ContentW, (int)Math.Ceiling(ft.GetHeight(g)));
+            if (!gl) b.Byline = new Rectangle(PageGeo.Margin, BylineY, Geo.ContentW, BylineHeight());
+            if (!gl && warnHere && WarnHeight() > 0) b.Warning = WarnRect();
+            int top = BodyTop(gl);
+            b.Body = new Rectangle(PageGeo.Margin, top, Geo.ContentW, Geo.ContentBottom - top);
+            return b;
         }
 
         void Add(string kind, string title) { Pages.Add(new PageSpec { Kind = kind, Part = 0, Parts = 1, Title = title }); }
@@ -149,7 +227,41 @@ namespace GlucoPC
         public int BodyTop(bool glossary)
         {
             if (glossary) return BylineY + 6;
-            return BylineY + BylineHeight() + 22;
+            int w = WarnHeight();
+            // VR-03: the warning's room is kept on every data page, so the pages are the same whichever one shows it
+            return BylineY + BylineHeight() + 22 + (w > 0 ? w + 18 : 0);
+        }
+
+        // ------------------------------------------------------------------ VR-03: the selected history's warning
+
+        int warnH = -1;
+        const int WarnPad = 14, WarnBar = 8;
+
+        /// <summary>The warning box's height (0 when the history has nothing to warn about).</summary>
+        int WarnHeight()
+        {
+            if (warnH >= 0) return warnH;
+            var w = Data == null ? null : Data.Warning;
+            if (w == null || w.Kind == ExportWarningKind.None) return warnH = 0;
+            using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp)) using (var f = PagePaint.F(11f, true))
+                warnH = (int)Math.Ceiling(g.MeasureString(w.Text, f, Geo.ContentW - WarnBar - 2 * WarnPad, PagePaint.Typo).Height) + 2 * WarnPad;
+            return warnH;
+        }
+
+        Rectangle WarnRect() { return new Rectangle(PageGeo.Margin, BylineY + BylineHeight() + 18, Geo.ContentW, WarnHeight()); }
+
+        void DrawWarning(Graphics g)
+        {
+            var r = WarnRect();
+            using (var bg = new SolidBrush(Color.FromArgb(255, 244, 229)))
+            using (var bar = new SolidBrush(PagePaint.VeryHigh))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            using (var f = PagePaint.F(11f, true))
+            {
+                g.FillRectangle(bg, r);
+                g.FillRectangle(bar, r.Left, r.Top, WarnBar, r.Height);
+                g.DrawString(Data.Warning.Text, f, ink, new RectangleF(r.Left + WarnBar + WarnPad, r.Top + WarnPad, r.Width - WarnBar - 2 * WarnPad, r.Height - WarnPad), PagePaint.Typo);
+            }
         }
 
         /// <summary>The name shown, the period and the target: one line, or the name on its own line(s) above the rest when it
@@ -223,10 +335,17 @@ namespace GlucoPC
         /// The caller disposes the picture.</summary>
         public Bitmap Render(int i, out List<PdfLink> links)
         {
-            lock (renderLock) return RenderPage(i, out links);
+            lock (renderLock) return RenderPage(i, out links, i == FirstDataPage);
         }
 
-        Bitmap RenderPage(int i, out List<PdfLink> links)
+        /// <summary>Page i, with the history warning on it when warnHere (a printout of some pages shows it on its first data
+        /// page too).</summary>
+        public Bitmap Render(int i, out List<PdfLink> links, bool warnHere)
+        {
+            lock (renderLock) return RenderPage(i, out links, warnHere);
+        }
+
+        Bitmap RenderPage(int i, out List<PdfLink> links, bool warnHere)
         {
             var p = Pages[i];
             var bmp = new Bitmap(Geo.W, Geo.H, PixelFormat.Format24bppRgb);
@@ -240,11 +359,13 @@ namespace GlucoPC
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     DrawHeader(g, p, i);
                     if (p.Kind != "glossary") DrawByline(g, true);
+                    if (p.Kind != "glossary" && warnHere && WarnHeight() > 0) DrawWarning(g);
                     int top = BodyTop(p.Kind == "glossary");
                     var body = new Rectangle(PageGeo.Margin, top, Geo.ContentW, Geo.ContentBottom - top);
                     switch (p.Kind)
                     {
                         case "stats": DrawStats(g, body); break;
+                        case "compare": DrawComparePage(g, body); break;
                         case "history": DrawHistory(g, body); break;
                         case "agp": DrawAgp(g, body); break;
                         case "report": DrawReportBody(g, body); break;
@@ -318,7 +439,8 @@ namespace GlucoPC
 
         // ------------------------------------------------------------------ Statistics
 
-        void DrawStats(Graphics g, Rectangle body)
+        /// <summary>Draws the statistics page and returns the lowest point it reached (its notes included).</summary>
+        float DrawStats(Graphics g, Rectangle body)
         {
             var ci = Data.Culture;
             bool mmol = Data.Mmol;
@@ -337,8 +459,8 @@ namespace GlucoPC
                 {
                     g.DrawString(I18n.T("No hay lecturas en este periodo."), f, dim, body.Left, y, PagePaint.Typo);
                     y += f.GetHeight(g) + 10;
-                    if (Kind == ExportKind.Visit && Options.CompareOn) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
-                    return;
+                    if (Kind == ExportKind.Visit && Options.CompareOn && !compareApart) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+                    return y;
                 }
                 // tiles: in range, average, GMI, variability, coverage
                 var tiles = new[]
@@ -403,15 +525,30 @@ namespace GlucoPC
                     g.DrawString(string.Join("   \u00b7   ", parts), f, ink, new RectangleF(body.Left, y, body.Width, f.GetHeight(g) * 2 + 2), PagePaint.Typo);
                     y += f.GetHeight(g) + 22;
                 }
-                if (Kind == ExportKind.Visit && Options.CompareOn) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+                if (Kind == ExportKind.Visit && Options.CompareOn && !compareApart) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
                 // notes: what the figures rest on
                 var notes = new List<string>();
                 if (Period != null && Period.Partial) notes.Add(I18n.T("El periodo termina ahora: hoy aún no ha terminado."));
                 if (Kind == ExportKind.Visit && Options.CompareOn) notes.Add(I18n.T("pp = puntos porcentuales."));
                 notes.Add(I18n.T("El GMI es una estimación, distinta de la HbA1c de laboratorio."));
                 notes.Add(I18n.T(MainForm.CoverageNote));
-                g.DrawString(string.Join(" ", notes), fs, dim, new RectangleF(body.Left, y, body.Width, Math.Max(0, body.Bottom - y)), PagePaint.Typo);
+                string all = string.Join(" ", notes);
+                g.DrawString(all, fs, dim, new RectangleF(body.Left, y, body.Width, Math.Max(0, body.Bottom - y)), PagePaint.Typo);
+                return y + g.MeasureString(all, fs, body.Width, PagePaint.Typo).Height;
             }
+        }
+
+        /// <summary>VR-04: the comparison on its own page (when it does not fit under the summary); returns the lowest point drawn.</summary>
+        float DrawComparePage(Graphics g, Rectangle body)
+        {
+            float y = body.Top;
+            using (var fh = PagePaint.F(13f, true))
+            using (var f = PagePaint.F(11f))
+            using (var fs = PagePaint.F(9.5f))
+            using (var ink = new SolidBrush(PagePaint.Ink))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+                DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+            return y;
         }
 
         void DrawComparison(Graphics g, Rectangle body, ref float y, Font fh, Font f, Font fs, Brush ink, Brush dim)
@@ -585,7 +722,28 @@ namespace GlucoPC
             var inv = CultureInfo.InvariantCulture;
             string dates = Period == null ? "" : Period.StartDate == Period.EndDate ? Period.EndDate.ToString("yyyy-MM-dd", inv)
                 : Period.StartDate.ToString("yyyy-MM-dd", inv) + "_" + Period.EndDate.ToString("yyyy-MM-dd", inv);
-            return "GlucoWin" + MainForm.FileTag(Data.Name) + "-" + what + (dates == "" ? "" : "-" + dates) + ".pdf";
+            return "GlucoWin" + ShortTag(MainForm.FileTag(Data.Name)) + "-" + what + (dates == "" ? "" : "-" + dates) + ".pdf";
+        }
+
+        /// <summary>VR-04: at most this many characters of the name go into a suggested file name (the report itself shows
+        /// the whole name), so a long name never makes a file name Windows cannot use.</summary>
+        public const int MaxFileNameChars = 40;
+
+        static string ShortTag(string tag)
+        {
+            if (string.IsNullOrEmpty(tag)) return "";
+            var si = new StringInfo(tag.Substring(1));
+            return si.LengthInTextElements <= MaxFileNameChars ? tag : "-" + si.SubstringByTextElements(0, MaxFileNameChars).Trim();
+        }
+
+        /// <summary>VR-02/04: the print job's title in the Windows print queue: what it is and its dates, never a name (queues
+        /// can be seen by others), always short.</summary>
+        public string JobName()
+        {
+            string f = FileName();
+            string tag = ShortTag(MainForm.FileTag(Data.Name));
+            if (tag != "") f = "GlucoWin" + f.Substring(("GlucoWin" + tag).Length);
+            return f.EndsWith(".pdf", StringComparison.Ordinal) ? f.Substring(0, f.Length - 4) : f;
         }
         public string ReportTag;
 
@@ -636,9 +794,20 @@ namespace GlucoPC
                 blockW = Math.Max(timeW + valW, (int)Math.Ceiling(dw) + 2 * Pad);
             }
             Blocks = Math.Max(1, (geo.ContentW + Gap) / (blockW + Gap));
-            LinesPerBlock = Math.Max(3, (geo.ContentBottom - top - infoH - rowH) / rowH);
-            Flow();
+            // VR-04: the lines that really fit under the page header. Too few is "does not fit": nothing is laid out (the
+            // revision is blocked), never rows forced into no room.
+            int fit = (geo.ContentBottom - top - infoH - rowH) / rowH;
+            Fits = fit >= MinLines;
+            LinesPerBlock = Math.Max(0, fit);
+            if (Fits) Flow();
         }
+
+        /// <summary>Fewest lines a block must hold (a date line and readings) for the raw readings to be usable.</summary>
+        public const int MinLines = 6;
+        /// <summary>At least MinLines lines fit under the page header (otherwise no page is laid out).</summary>
+        public bool Fits { get; private set; }
+        /// <summary>The room the table needs under the page header: its information line, the heading row and MinLines lines.</summary>
+        public int Need { get { return infoH + rowH * (1 + MinLines); } }
 
         bool Ambiguous(long t) { return data.Zone.IsAmbiguousTime(data.Local(t)); }
 
@@ -770,10 +939,20 @@ namespace GlucoPC
             if (sum > usable) { for (int c = 0; c < cols; c++) colW[c] = Math.Max(30, colW[c] * usable / sum); sum = colW.Sum(); }
             tableW = sum;
             Blocks = Math.Max(1, (usable + Gap) / (tableW + Gap));
-            rowsPerBlock = Math.Max(1, (geo.ContentBottom - top - rowH) / rowH);
+            // VR-04: the rows that really fit under the page header; too few is "does not fit" (never forced into no room)
+            int fit = (geo.ContentBottom - top - rowH) / rowH;
+            Fits = fit >= MinRows;
+            rowsPerBlock = Math.Max(1, fit);
             int data = table.Count - 1;
-            Count = data <= 0 ? 0 : (data + RowsPerPage - 1) / RowsPerPage;
+            Count = !Fits || data <= 0 ? 0 : (data + RowsPerPage - 1) / RowsPerPage;
         }
+
+        /// <summary>Fewest table rows a page block must hold (under its heading row) for the table to be usable.</summary>
+        public const int MinRows = 3;
+        /// <summary>At least MinRows rows fit under the page header.</summary>
+        public bool Fits { get; private set; }
+        /// <summary>The room the table needs under the page header: the heading row and MinRows rows.</summary>
+        public int Need { get { return rowH * (1 + MinRows); } }
 
         public void Draw(Graphics g, int p)
         {

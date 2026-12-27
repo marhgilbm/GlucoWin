@@ -944,3 +944,9 @@
 971|{0} Tage
 972|{0} Vorschauseiten · Drucken oder PDF
 973|Die Person, der Verlauf oder die Auswahl im Dashboard hat sich geändert. Schließe dieses Fenster und öffne es erneut, um die aktuellen Daten zu exportieren.
+974|Hinweis: In diesem Verlauf fehlen möglicherweise Messwerte. Ein Teil war beschädigt oder konnte nicht gelesen werden, daher können die Ergebnisse dieses Berichts unvollständig sein.
+975|Hinweis: Es konnte nicht geprüft werden, ob in diesem Verlauf Messwerte fehlen. Die Ergebnisse dieses Berichts könnten unvollständig sein.
+976|Der Name ist zu lang für die Berichtsseiten. Kürze ihn, um zu drucken oder das PDF zu speichern.
+977|Der Name der Person ist zu lang für die Berichtsseiten. Aktiviere „Namen der Person ausblenden“, um zu drucken oder das PDF zu speichern.
+978|Der Drucker konnte nicht verwendet werden, es wurde nichts gedruckt. Mit „PDF speichern“ kannst du den Bericht speichern und später drucken.
+979|Beim Senden an den Drucker ist der Druck fehlgeschlagen. Möglicherweise wurden schon einige Seiten gedruckt: Prüfe den Drucker, bevor du es erneut versuchst. Du kannst auch „PDF speichern“ verwenden.

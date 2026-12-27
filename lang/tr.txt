@@ -944,3 +944,9 @@
 971|{0} gün
 972|{0} önizleme sayfası · Yazdır veya PDF
 973|Kişi, geçmiş veya paneldeki seçim değişti. Güncel verileri dışa aktarmak için bu pencereyi kapatıp yeniden açın.
+974|Uyarı: Bu geçmişte eksik ölçümler olabilir. Bir kısmı bozuk veya okunamadığı için bu raporun sonuçları eksik olabilir.
+975|Uyarı: Bu geçmişte eksik ölçüm olup olmadığı kontrol edilemedi. Bu raporun sonuçları eksik olabilir.
+976|Ad, rapor sayfalarına sığmayacak kadar uzun. Yazdırmak veya PDF'yi kaydetmek için kısaltın.
+977|Kişinin adı rapor sayfalarına sığmayacak kadar uzun. Yazdırmak veya PDF'yi kaydetmek için "Kişinin adını gizle" seçeneğini işaretleyin.
+978|Yazıcı kullanılamadı ve hiçbir şey yazdırılmadı. Raporu kaydetmek ve daha sonra yazdırmak için PDF'yi kaydet seçeneğini kullanabilirsiniz.
+979|Yazıcıya gönderilirken yazdırma başarısız oldu. Bazı sayfalar zaten yazdırılmış olabilir: tekrar denemeden önce yazıcıyı kontrol edin. PDF'yi kaydet seçeneğini de kullanabilirsiniz.
