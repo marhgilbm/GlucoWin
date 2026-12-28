@@ -881,7 +881,7 @@
 906|The percentage of the time with data when glucose was within the target range.
 907|The range chosen on the Dashboard card.
 908|The time with glucose above the upper limit or below the lower limit, including very high and very low values.
-909|Choose at least one section: statistics summary, history graph or daily patterns (AGP).
+909|Choose at least one report section to continue.
 910|Choose the start and end dates.
 911|Choose a period of 7, 14, 30 or 90 days, or custom dates.
 912|Choose a start date in the year 2000 or later.
@@ -966,3 +966,5 @@
 991|Couldn't check which paper this printer takes. Choose another printer, or cancel and save a PDF.
 992|This printer has no {0} paper. Choose another printer, or cancel to change the paper in the preview or save a PDF.
 993|Include data
+994|There are no readings in this period for this chart.
+995|There is not enough data for this chart in this period.

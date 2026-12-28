@@ -2326,7 +2326,7 @@ namespace GlucoPC
             if (key == hourKey) return;
             var sum = new double[24];
             var cnt = new int[24];
-            foreach (var v in RRange(Gl.FromDate(dayStart), Gl.FromDate(dayEnd.AddDays(1)) - 1))
+            foreach (var v in DayRangeValues()) // VC-02: the dates shown, never past the report's cutoff
             {
                 int hr = Gl.Local(v.Time).Hour;
                 sum[hr] += v.Mgdl; cnt[hr]++;
@@ -2859,7 +2859,7 @@ namespace GlucoPC
             // ReportCalc, the path the CSV export uses too.
             int days = (int)(dayEnd - dayStart).TotalDays + 1;
             long a = Calc.DayWindowStart(dayStart), z = Calc.DayWindowEnd(dayEnd);
-            gmiDays = ReportCalc.GmiByDay(RRange(a - Calc.ContextMs, Math.Min(z + Calc.ContextMs, now)), dayStart, days, now, ReportCalc.CoverageCadenceMs);
+            gmiDays = ReportCalc.GmiByDay(RRange(a - Calc.ContextMs, Math.Min(Math.Min(z + Calc.ContextMs, now), RHorizon())), dayStart, days, now, ReportCalc.CoverageCadenceMs);
             gmiVals = gmiDays.Gmi; gmiAvg = gmiDays.Mean; gmiCov = gmiDays.Coverage; gmiPartial = gmiDays.Partial;
             gmiKey = key;
         }

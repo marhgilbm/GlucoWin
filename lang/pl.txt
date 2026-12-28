@@ -879,7 +879,7 @@
 906|Procent czasu z danymi, w którym glukoza była w zakresie docelowym.
 907|Zakres wybrany na karcie panelu.
 908|Czas, w którym glukoza była powyżej górnej lub poniżej dolnej granicy, łącznie z wartościami bardzo wysokimi i bardzo niskimi.
-909|Wybierz co najmniej jedną sekcję: podsumowanie statystyk, wykres historii lub wzorce dobowe (AGP).
+909|Wybierz co najmniej jedną sekcję raportu, aby kontynuować.
 910|Wybierz datę początkową i końcową.
 911|Wybierz okres 7, 14, 30 lub 90 dni albo własne daty.
 912|Wybierz datę początkową od roku 2000.
@@ -964,3 +964,5 @@
 991|Nie udało się sprawdzić papieru tej drukarki. Wybierz inną drukarkę albo anuluj i zapisz PDF.
 992|Ta drukarka nie ma papieru {0}. Wybierz inną drukarkę albo anuluj, aby zmienić papier w podglądzie lub zapisać PDF.
 993|Dołącz dane
+994|Brak odczytów w tym okresie dla tego wykresu.
+995|Za mało danych w tym okresie dla tego wykresu.

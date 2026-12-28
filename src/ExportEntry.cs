@@ -71,7 +71,7 @@ namespace GlucoPC
 
         /// <summary>EP-03: the Reports card's dates and picture for ExportBuild.Report (on the UI thread: nothing paints while
         /// its dates point at the export's).</summary>
-        sealed class CardForExport : IReportCard
+        internal sealed class CardForExport : IReportCard
         {
             readonly MainForm f;
             public CardForExport(MainForm f) { this.f = f; }

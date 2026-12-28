@@ -879,7 +879,7 @@
 906|La percentuale del tempo con dati in cui il glucosio era nell'intervallo obiettivo.
 907|L'intervallo scelto nella scheda della dashboard.
 908|Il tempo con il glucosio sopra il limite superiore o sotto quello inferiore, compresi i valori molto alti e molto bassi.
-909|Scegli almeno una sezione: riepilogo statistiche, grafico dello storico o andamenti giornalieri (AGP).
+909|Scegli almeno una sezione del report per continuare.
 910|Scegli la data di inizio e quella di fine.
 911|Scegli un periodo di 7, 14, 30 o 90 giorni, oppure date personalizzate.
 912|Scegli una data di inizio dal 2000 in poi.
@@ -964,3 +964,5 @@
 991|Impossibile verificare la carta di questa stampante. Scegli un'altra stampante, oppure annulla e salva un PDF.
 992|Questa stampante non ha carta {0}. Scegli un'altra stampante, oppure annulla per cambiare la carta nell'anteprima o salvare un PDF.
 993|Includi i dati
+994|Nessuna lettura in questo periodo per questo grafico.
+995|Dati insufficienti per questo grafico in questo periodo.

@@ -879,7 +879,7 @@
 906|Le pourcentage du temps avec des données où le glucose était dans la plage cible.
 907|La plage choisie sur la carte du tableau de bord.
 908|Le temps où le glucose était au-dessus de la limite haute ou sous la limite basse, valeurs très hautes et très basses comprises.
-909|Choisis au moins une section : résumé des statistiques, graphique de l'historique ou profils quotidiens (AGP).
+909|Choisis au moins une section du rapport pour continuer.
 910|Choisis la date de début et la date de fin.
 911|Choisis une période de 7, 14, 30 ou 90 jours, ou des dates personnalisées.
 912|Choisis une date de début à partir de l'an 2000.
@@ -964,3 +964,5 @@
 991|Impossible de vérifier le papier de cette imprimante. Choisissez une autre imprimante, ou annulez et enregistrez un PDF.
 992|Cette imprimante n'a pas de papier {0}. Choisissez une autre imprimante, ou annulez pour changer le papier dans l'aperçu ou enregistrer un PDF.
 993|Inclure les données
+994|Aucune mesure sur cette période pour ce graphique.
+995|Pas assez de données sur cette période pour ce graphique.

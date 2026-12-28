@@ -881,7 +881,7 @@
 906|Ang porsiyento ng oras na may data kung kailan nasa loob ng target range ang glucose.
 907|Ang saklaw na pinili sa card ng Dashboard.
 908|Ang oras na ang glucose ay nasa itaas ng upper limit o nasa ibaba ng lower limit, kasama ang napakataas at napakababang value.
-909|Pumili ng kahit isang seksyon: buod ng estadistika, graph ng history o pang-araw-araw na pattern (AGP).
+909|Pumili ng kahit isang seksyon ng ulat para magpatuloy.
 910|Piliin ang petsa ng simula at ng katapusan.
 911|Pumili ng panahong 7, 14, 30 o 90 araw, o sariling mga petsa.
 912|Pumili ng petsa ng simula mula taong 2000 pataas.
@@ -966,3 +966,5 @@
 991|Hindi ma-check kung anong papel ang kaya ng printer na ito. Pumili ng ibang printer, o i-cancel at mag-save ng PDF.
 992|Walang {0} na papel ang printer na ito. Pumili ng ibang printer, o i-cancel para palitan ang papel sa preview o mag-save ng PDF.
 993|Isama ang data
+994|Walang reading sa panahong ito para sa chart na ito.
+995|Kulang ang data para sa chart na ito sa panahong ito.

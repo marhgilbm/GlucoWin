@@ -1027,10 +1027,15 @@ namespace GlucoPC
         /// for is still the one shown (GW-CALC-18).</summary>
         public long Id { get { return storeId; } }
 
+        static int copyCount;
+        /// <summary>Tests only: how many copies of a history CopyRange has made (VC-01: one per preview revision).</summary>
+        internal static int CopyCount { get { return System.Threading.Volatile.Read(ref copyCount); } }
+
         /// <summary>GW-CALC-18: the readings with from &lt;= Time &lt;= to as new objects, and the key they belong to, read under one
         /// lock, so the copy and its key always match and later changes to the store never reach the copy.</summary>
         public List<GlucoseValue> CopyRange(long from, long to, out string key)
         {
+            System.Threading.Interlocked.Increment(ref copyCount);
             lock (lck)
             {
                 int i = LowerBound(from), j = to == long.MaxValue ? vals.Count : LowerBound(to + 1);

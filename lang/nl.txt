@@ -879,7 +879,7 @@
 906|Het percentage van de tijd met gegevens waarin de glucose binnen het streefbereik lag.
 907|Het bereik dat op de dashboardkaart is gekozen.
 908|De tijd waarin de glucose boven de bovengrens of onder de ondergrens lag, inclusief zeer hoge en zeer lage waarden.
-909|Kies minstens één onderdeel: statistiekoverzicht, geschiedenisgrafiek of dagpatronen (AGP).
+909|Kies minstens één rapportonderdeel om door te gaan.
 910|Kies de begin- en einddatum.
 911|Kies een periode van 7, 14, 30 of 90 dagen, of eigen datums.
 912|Kies een begindatum vanaf het jaar 2000.
@@ -964,3 +964,5 @@
 991|Kon niet controleren welk papier deze printer gebruikt. Kies een andere printer, of annuleer en sla een pdf op.
 992|Deze printer heeft geen {0}-papier. Kies een andere printer, of annuleer om het papier in het voorbeeld te wijzigen of een pdf op te slaan.
 993|Gegevens opnemen
+994|Geen metingen in deze periode voor deze grafiek.
+995|Niet genoeg gegevens in deze periode voor deze grafiek.

@@ -26,9 +26,12 @@ namespace GlucoPC
             Txt(g, s, Theme.Base, Theme.Dim, rc.X + rc.Width / 2 - TextW(s, Theme.Base) / 2, rc.Y + rc.Height / 2 - Theme.S(10));
         }
 
+        /// <summary>The readings of the dates shown, [first midnight, midnight after the last), and never at or after the
+        /// report's cutoff (VC-02).</summary>
         List<GlucoseValue> DayRangeValues()
         {
-            return RRange(Gl.FromDate(dayStart), Gl.FromDate(dayEnd.AddDays(1)) - 1);
+            long from = Gl.FromDate(dayStart), to = Math.Min(Gl.FromDate(dayEnd.AddDays(1)), RCutoff());
+            return to > from ? RRange(from, to - 1) : new List<GlucoseValue>();
         }
 
         /// <summary>Key for a report's cache: the dates, the store's key (it changes with every change to the readings and
@@ -298,7 +301,7 @@ namespace GlucoPC
             if (key == evKey && evLowN != null) return;
             int days = (int)(dayEnd - dayStart).TotalDays + 1;
             long from = Gl.FromDate(dayStart.AddDays(-1)), to = Gl.FromDate(dayEnd.AddDays(2));
-            var e = Calc.EpisodesByDay(RRange(from, Math.Min(to, now)), dayStart, days, S.TargetMin, S.TargetMax, now, ReportCalc.CoverageCadenceMs);
+            var e = Calc.EpisodesByDay(RRange(from, Math.Min(Math.Min(to, now), RHorizon())), dayStart, days, S.TargetMin, S.TargetMax, now, ReportCalc.CoverageCadenceMs);
             evLowN = e.LowN; evHighN = e.HighN; evLowMs = e.LowMs; evHighMs = e.HighMs; evClipped = e.Clipped; evOngoing = e.Ongoing;
             evKey = key;
         }
@@ -698,7 +701,8 @@ namespace GlucoPC
             long from = Gl.FromDate(dayStart), to = Gl.FromDate(dayEnd.AddDays(1)), now = RNow();
             string key = DayDataKey() + "|" + (to > now ? now / 60000 : 0) + "|" + ReportCalc.CoverageCadenceMs;
             if (key == tirHourKey && key == wdKey && tirHour != null && wdTime != null) return;
-            var ctx = RRange(from - Calc.ContextMs, Math.Min(to + Calc.ContextMs, now));
+            to = Math.Min(to, RCutoff()); // VC-02
+            var ctx = RRange(from - Calc.ContextMs, Math.Min(Math.Min(to + Calc.ContextMs, now), RHorizon()));
             tirHour = Calc.TimeByLocalHour(ctx, from, to, now, S.TargetMin, S.TargetMax, ReportCalc.CoverageCadenceMs);
             var byDay = Calc.TimeByWeekday(ctx, from, to, now, S.TargetMin, S.TargetMax, ReportCalc.CoverageCadenceMs);
             wdTime = new Calc.TimeBands[7]; wdSum = new double[7]; wdN = new int[7];
@@ -755,6 +759,13 @@ namespace GlucoPC
         /// <summary>The name for the PDF header: the one captured with the data while a PDF is built, otherwise the person shown.</summary>
         string RPersonName { get { var r = Snap; return r != null ? r.PersonName : ViewName; } }
         long RNow() { var r = Snap; return r != null ? r.Now : Gl.Now(); }
+        /// <summary>VC-02: the end of the readings a report may count, exclusive: the Doctor Visit Report's period end while
+        /// it draws a chart, otherwise none (long.MaxValue).</summary>
+        long RCutoff() { var r = Snap; return r != null ? r.Cutoff : long.MaxValue; }
+        /// <summary>VC-02: the last instant whose readings a report may read at all, context included: when the cutoff falls
+        /// inside the dates (today, partial) nothing after it exists for the report; when it is midnight after the last date,
+        /// the readings after it stay usable as context (an episode running past the end).</summary>
+        long RHorizon() { long c = RCutoff(); return c < Gl.FromDate(dayEnd.AddDays(1)) ? c - 1 : long.MaxValue; }
         DateTime RToday { get { var r = Snap; return r != null ? r.Today : DateTime.Today; } }
         DateTime RLocalNow { get { var r = Snap; return r != null ? r.LocalNow : DateTime.Now; } }
 

@@ -879,7 +879,7 @@
 906|Verinin olduğu sürede glukozun hedef aralıkta olduğu zamanın yüzdesi.
 907|Panel kartında seçilen aralık.
 908|Glukozun üst sınırın üstünde veya alt sınırın altında olduğu süre; çok yüksek ve çok düşük değerler dahil.
-909|En az bir bölüm seçin: istatistik özeti, geçmiş grafiği veya günlük örüntüler (AGP).
+909|Devam etmek için en az bir rapor bölümü seçin.
 910|Başlangıç ve bitiş tarihlerini seçin.
 911|7, 14, 30 veya 90 günlük bir dönem ya da özel tarihler seçin.
 912|2000 yılı veya sonrasından bir başlangıç tarihi seçin.
@@ -964,3 +964,5 @@
 991|Bu yazıcının hangi kâğıdı desteklediği denetlenemedi. Başka bir yazıcı seçin ya da iptal edip PDF kaydedin.
 992|Bu yazıcıda {0} kâğıt yok. Başka bir yazıcı seçin ya da önizlemede kâğıdı değiştirmek veya PDF kaydetmek için iptal edin.
 993|Verileri ekle
+994|Bu dönemde bu grafik için okuma yok.
+995|Bu dönemde bu grafik için yeterli veri yok.

@@ -68,6 +68,8 @@ namespace GlucoPC
         /// <summary>The chart's data (heading row first) when Include data is ticked, else null; laid out in Grid.</summary>
         public List<string[]> Table;
         public GridLayout Grid;
+        /// <summary>VC-04: why the chart could not be drawn for this period (its page says so; no picture, no table), else null.</summary>
+        public string Reason;
     }
 
     /// <summary>One preview revision: the pages a fixed snapshot and fixed options give. The preview, the PDF and the
@@ -129,7 +131,7 @@ namespace GlucoPC
             switch (Kind)
             {
                 case ExportKind.Visit:
-                    if (!Options.AnySection) { Error = I18n.T("Elige al menos una sección: resumen de estadísticas, gráfico del historial o patrones diarios (AGP)."); return; }
+                    if (!Options.AnySection) { Error = I18n.T("Elige al menos una sección del informe para continuar."); return; }
                     if (Options.Stats) Add("stats", I18n.T("Estadísticas"));
                     // VR-04: when the summary and the comparison do not both fit under the header, the comparison gets its own page
                     if (Options.Stats && Options.CompareOn && Need("stats") > Geo.ContentBottom - BodyTop(false))
@@ -394,7 +396,10 @@ namespace GlucoPC
                         case "compare": DrawComparePage(g, body); break;
                         case "history": DrawHistory(g, body); break;
                         case "agp": DrawAgp(g, body); break;
-                        case "report": DrawReportBody(g, body, p.Chart >= 0 ? Charts[p.Chart].Body : ReportBody); break;
+                        case "report":
+                            if (p.Chart >= 0 && Charts[p.Chart].Body == null) DrawUnavailable(g, body, Charts[p.Chart].Reason);
+                            else DrawReportBody(g, body, p.Chart >= 0 ? Charts[p.Chart].Body : ReportBody);
+                            break;
                         case "table": (p.Chart >= 0 ? Charts[p.Chart].Grid : Table).Draw(g, p.Part); break;
                         case "raw": Raw.Draw(g, p.Part); break;
                         case "glossary": Gloss.Draw(g, p.Part); break;
@@ -713,6 +718,15 @@ namespace GlucoPC
         }
 
         // ------------------------------------------------------------------ Reports card graph
+
+        /// <summary>VC-04: a ticked chart that cannot be drawn for this period: its page says why, in the middle of the body.</summary>
+        void DrawUnavailable(Graphics g, Rectangle body, string reason)
+        {
+            using (var f = PagePaint.F(13f))
+            using (var dim = new SolidBrush(PagePaint.Dim))
+            using (var sf = new StringFormat(PagePaint.Typo) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                g.DrawString(reason ?? I18n.T("No hay datos suficientes para este gráfico en este periodo."), f, dim, new RectangleF(body.Left, body.Top, body.Width, body.Height * 0.6f), sf);
+        }
 
         void DrawReportBody(Graphics g, Rectangle body, Bitmap pic)
         {

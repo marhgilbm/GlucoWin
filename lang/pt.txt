@@ -879,7 +879,7 @@
 906|A percentagem do tempo com dados em que a glicose esteve dentro do intervalo-alvo.
 907|O intervalo escolhido no cartão do painel.
 908|O tempo com a glicose acima do limite superior ou abaixo do inferior, incluindo os valores muito altos ou muito baixos.
-909|Escolhe pelo menos uma secção: resumo das estatísticas, gráfico do histórico ou padrões diários (AGP).
+909|Escolhe pelo menos uma secção do relatório para continuar.
 910|Escolhe a data de início e a de fim.
 911|Escolhe um período de 7, 14, 30 ou 90 dias, ou datas personalizadas.
 912|Escolhe uma data de início a partir do ano 2000.
@@ -964,3 +964,5 @@
 991|Não foi possível verificar o papel desta impressora. Escolha outra impressora, ou cancele e guarde um PDF.
 992|Esta impressora não tem papel {0}. Escolha outra impressora, ou cancele para mudar o papel na pré-visualização ou guardar um PDF.
 993|Incluir os dados
+994|Não há leituras neste período para este gráfico.
+995|Não há dados suficientes neste período para este gráfico.

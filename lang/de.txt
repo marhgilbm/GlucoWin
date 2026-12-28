@@ -879,7 +879,7 @@
 906|Der Anteil der Zeit mit Daten, in der die Glukose im Zielbereich lag, in Prozent.
 907|Der auf der Dashboard-Karte gewählte Zeitraum.
 908|Die Zeit, in der die Glukose über der oberen oder unter der unteren Grenze lag, einschließlich sehr hoher und sehr niedriger Werte.
-909|Wähle mindestens einen Abschnitt: Statistikübersicht, Verlaufsdiagramm oder Tagesmuster (AGP).
+909|Wähle mindestens einen Berichtsabschnitt, um fortzufahren.
 910|Wähle das Start- und das Enddatum.
 911|Wähle einen Zeitraum von 7, 14, 30 oder 90 Tagen oder eigene Daten.
 912|Wähle ein Startdatum ab dem Jahr 2000.
@@ -964,3 +964,5 @@
 991|Das Papier dieses Druckers konnte nicht geprüft werden. Wähle einen anderen Drucker oder brich ab und speichere ein PDF.
 992|Dieser Drucker hat kein {0}-Papier. Wähle einen anderen Drucker oder brich ab, um das Papier in der Vorschau zu ändern oder ein PDF zu speichern.
 993|Daten einbeziehen
+994|Für dieses Diagramm gibt es in diesem Zeitraum keine Messwerte.
+995|Für dieses Diagramm gibt es in diesem Zeitraum nicht genug Daten.

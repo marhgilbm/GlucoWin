@@ -134,11 +134,13 @@ namespace GlucoPC
         /// <summary>VR-03: what was known about this history's completeness when the snapshot was taken (never null).</summary>
         public readonly ExportWarning Warning;
         readonly List<GlucoseValue> vals;
+        readonly string storeKey;
 
         ExportData(ExportTarget t, List<GlucoseValue> v, string storeKey, long from, long to, long first, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, AppSettings s, string name, ExportWarning warn)
         {
             Target = t; vals = v; From = from; To = to; FirstTime = first; Now = now; LocalNow = localNow; Culture = ci; Zone = zone; Settings = s; Name = name ?? "";
             Warning = warn ?? ExportWarning.None;
+            this.storeKey = storeKey;
             Key = "export#" + Interlocked.Increment(ref seq) + "|" + storeKey;
         }
 
@@ -151,6 +153,10 @@ namespace GlucoPC
             v.Sort((a, b) => a.Time.CompareTo(b.Time));
             return new ExportData(t, v, key, from, to, t.Store.FirstTime, now, localNow, ci, zone, s.CopyForReport(), name, warn);
         }
+
+        /// <summary>VC-01: the Reports charts' view of this same copy (no second read of the store), with the clock, zone,
+        /// culture and settings of this revision.</summary>
+        public ReportSnapshot ForReport() { return ReportSnapshot.Over(vals, storeKey, From, To, Now, LocalNow, Culture, Zone, Settings); }
 
         /// <summary>The Reports card's export: the same readings, clock, zone, culture and settings as the report's own snapshot (one
         /// copy for the graph, its table and the raw pages).</summary>
@@ -516,6 +522,10 @@ namespace GlucoPC
     /// History and Statistics cards (tests use the same code).</summary>
     static class ExportBuild
     {
+        /// <summary>Tests only (never set by GlucoWin): called right after a Doctor Visit Report revision copied the history,
+        /// before any section is computed, so a test can change the live history at that exact point (VC-01).</summary>
+        internal static Action AfterCapture;
+
         /// <summary>A Doctor Visit Report revision. VR-01: every figure, graph and row of the period uses the period's own
         /// local days, [From, To) (To = now when today is not over): the summary, the AGP and the raw readings. The extra
         /// context around them is used only by the calculations that need it.</summary>
@@ -530,14 +540,24 @@ namespace GlucoPC
                 return Finish(doc, err);
             }
             doc.PrevPeriod = doc.Period.Previous();
-            doc.Data = ExportData.Capture(t, s, doc.PrevPeriod.From - Calc.ContextMs, doc.Period.To + Calc.ContextMs, now, localNow, ci, zone, name, warn);
+            // VC-01: one copy for every section of this revision: the comparison period and the edges the summary needs, and
+            // what the Reports charts read (GMI's 14 days before the start, episodes past the end), whichever reaches further
+            long from = doc.PrevPeriod.From - Calc.ContextMs, to = doc.Period.To + Calc.ContextMs;
+            if (ExportOptions.VisitViews.Any(o.HasView))
+            {
+                long rf, rt;
+                ReportSnapshot.Bounds(doc.Period.StartDate, doc.Period.EndDate, zone, out rf, out rt);
+                from = Math.Min(from, rf); to = Math.Max(to, rt);
+            }
+            doc.Data = ExportData.Capture(t, s, from, to, now, localNow, ci, zone, name, warn);
+            if (AfterCapture != null) AfterCapture();
             doc.Cur = ExportFigures.Compute(doc.Data, doc.Period);
             doc.Prev = ExportFigures.Compute(doc.Data, doc.PrevPeriod);
             doc.Comparison = ExportFigures.Compare(doc.Prev, doc.Cur, doc.Data.Mmol, ci);
             doc.Agp = Calc.Agp(PeriodRows(doc.Data, doc.Period), doc.Period.From, doc.Period.To);
             if (card != null && ExportOptions.VisitViews.Any(o.HasView))
             {
-                try { doc.Charts = VisitCharts(t, s, o, doc.Period, today, now, localNow, ci, zone, card); }
+                try { doc.Charts = VisitCharts(doc.Data, o, doc.Period, today, card); }
                 catch { doc.Dispose(); throw; }
             }
             return Finish(doc, null);
@@ -547,7 +567,7 @@ namespace GlucoPC
         /// from one snapshot, in the offered order. The card's view and dates point at each chart for one picture and are always
         /// put back, also after an error (then the pictures already drawn are released). A view with nothing to draw is left
         /// out.</summary>
-        static List<VisitChart> VisitCharts(ExportTarget t, AppSettings s, ExportOptions o, ExportPeriod p, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, IReportCard card)
+        static List<VisitChart> VisitCharts(ExportData data, ExportOptions o, ExportPeriod p, DateTime today, IReportCard card)
         {
             var charts = new List<VisitChart>();
             DateTime keepStart = card.Start, keepEnd = card.End; bool keepFollows = card.FollowsToday; int keepView = card.View;
@@ -556,7 +576,8 @@ namespace GlucoPC
             try
             {
                 card.Start = p.StartDate; card.End = p.EndDate; card.FollowsToday = p.EndDate == today.Date;
-                rs = ReportSnapshot.Capture(t.Store, s, p.StartDate, p.EndDate, now, localNow, ci, zone);
+                rs = data.ForReport();
+                rs.Cutoff = p.To; // VC-02: nothing at or after the period's end is counted (today: the capture time)
                 foreach (int v in ExportOptions.VisitViews)
                 {
                     if (!o.HasView(v)) continue;
@@ -565,6 +586,8 @@ namespace GlucoPC
                     var body = card.Body(rs, out table);
                     // the chart's own table (as the Reports card exports it) only when its data is asked for
                     if (body != null) charts.Add(new VisitChart { View = v, Name = card.ViewName, Body = body, Table = o.HasData(v) && table != null && table.Count > 1 ? table : null });
+                    // VC-04: nothing to draw is never left out silently: the chart keeps its page, which says why (no table)
+                    else charts.Add(new VisitChart { View = v, Name = card.ViewName, Reason = Unavailable(data, p, v) });
                 }
                 done = true;
                 return charts;
@@ -573,8 +596,17 @@ namespace GlucoPC
             {
                 if (rs != null) rs.Clear();
                 card.View = keepView; card.Start = keepStart; card.End = keepEnd; card.FollowsToday = keepFollows;
-                if (!done) foreach (var c in charts) c.Body.Dispose();
+                if (!done) foreach (var c in charts) if (c.Body != null) c.Body.Dispose();
             }
+        }
+
+        /// <summary>VC-04: why a Reports chart has nothing to draw for the period: a target range it cannot use (the charts by
+        /// range), no readings in the period, or too little to draw from.</summary>
+        static string Unavailable(ExportData data, ExportPeriod p, int view)
+        {
+            if ((view == 6 || view == 7 || view == 8) && !Stats.TargetsValid(data.TargetMin, data.TargetMax)) return I18n.T("Rango objetivo no válido");
+            if (PeriodRows(data, p).Count == 0) return I18n.T("No hay lecturas en este periodo para este gráfico.");
+            return I18n.T("No hay datos suficientes para este gráfico en este periodo.");
         }
 
         /// <summary>The History or Statistics card's revision: the span back from now that the card shows.</summary>

@@ -53,6 +53,10 @@ namespace GlucoPC
         public readonly AppSettings Settings;
         /// <summary>The name of the person whose history this is, for the PDF header ("" = none shown).</summary>
         public string PersonName = "";
+        /// <summary>VC-02: the end of the readings this report may count, exclusive (the Doctor Visit Report: its period's end,
+        /// today at the capture time); long.MaxValue for the Reports card's own export. Readings after it are never counted;
+        /// before it, the readings after the last date stay usable as calculation context.</summary>
+        public long Cutoff = long.MaxValue;
         List<GlucoseValue> vals;
 
         ReportSnapshot(List<GlucoseValue> v, string storeKey, long from, long to, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, AppSettings s)
@@ -65,18 +69,31 @@ namespace GlucoPC
         /// after end (lows and highs), each with Calc.ContextMs more for the spans at the edges.</summary>
         public static ReportSnapshot Capture(DataStore store, AppSettings s, DateTime start, DateTime end, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone)
         {
-            var keep = Gl.Zone;
             long from, to;
+            Bounds(start, end, zone, out from, out to);
+            string key;
+            var v = store.CopyRange(from, to, out key);
+            return new ReportSnapshot(v, key, from, to, now, localNow, ci, zone, s.CopyForReport());
+        }
+
+        /// <summary>What a report for start..end reads (see Capture), in the zone it is built in.</summary>
+        public static void Bounds(DateTime start, DateTime end, TimeZoneInfo zone, out long from, out long to)
+        {
+            var keep = Gl.Zone;
             try
             {
-                Gl.Zone = zone; // the bounds in the zone the report is built in
+                Gl.Zone = zone;
                 from = Calc.DayWindowStart(start.Date.AddDays(-1)) - Calc.ContextMs;
                 to = Gl.FromDate(end.Date.AddDays(3)) + Calc.ContextMs;
             }
             finally { Gl.Zone = keep; }
-            string key;
-            var v = store.CopyRange(from, to, out key);
-            return new ReportSnapshot(v, key, from, to, now, localNow, ci, zone, s.CopyForReport());
+        }
+
+        /// <summary>VC-01: a report over readings already copied (the Doctor Visit Report's one copy): the same list, key,
+        /// clock, zone, culture and settings, nothing read from the store again. The copy must cover what Bounds asks for.</summary>
+        internal static ReportSnapshot Over(List<GlucoseValue> copy, string storeKey, long from, long to, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, AppSettings settings)
+        {
+            return new ReportSnapshot(copy, storeKey, from, to, now, localNow, ci, zone, settings);
         }
 
         /// <summary>The readings with a &lt;= Time &lt;= b, like DataStore.Range, as new objects. Asking for anything outside
