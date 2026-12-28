@@ -42,7 +42,7 @@ Informa de problemas e ideas en [Issues](../../issues). No incluyas contraseñas
 - 🩸 **Siempre a la vista**: un pequeño overlay muestra tu glucosa, la tendencia y la hora encima de juegos, vídeos y trabajo, sin tener que coger el móvil.
 - 🔔 **Alarmas que se notan**: bajadas, subidas, cambios rápidos y falta de datos, con sonido, animaciones llamativas en el overlay, o ambas cosas.
 - 📊 **Un Panel completo**: historial de hasta un año o más, tiempo en rango, media por hora, GMI y variabilidad, todas las lecturas por día o por intervalo de fechas, y las cifras exactas al pasar el ratón.
-- 🩺 **Informe para la consulta médica**: un botón del Panel prepara un informe para tu cita, de los últimos 7, 14, 30 o 90 días o de las fechas que elijas: estadísticas comparadas con el periodo anterior, el gráfico del historial y, si quieres, los patrones diarios (AGP), tus lecturas y un glosario. Revisa cada página y luego imprímelo o guárdalo en PDF, en papel Carta o A4. [Cómo hacerlo](#-preparar-una-consulta-médica)
+- 🩺 **Informe para la consulta médica**: un botón del Panel prepara un informe para tu cita, de los últimos 7, 14, 30 o 90 días o de las fechas que elijas: estadísticas comparadas con el periodo anterior, el gráfico del historial y los patrones diarios (AGP) y, si quieres, hasta siete gráficos más con sus datos, tus lecturas y un glosario. Revisa cada página y luego imprímelo o guárdalo en PDF, en papel Carta o A4. [Cómo hacerlo](#-preparar-una-consulta-médica)
 - 🖨️ **Imprime o guarda cualquier tarjeta**: Historial, Estadísticas e Informes abren la misma vista previa de impresión, lista para imprimir o guardar en PDF. Elige ahí el periodo, uno predefinido o tus propias fechas de inicio y fin, sin cambiar el Panel. Los informes se imprimen siempre en horizontal.
 - 📡 **Funciona con tu sensor**: FreeStyle Libre (LibreLinkUp), Dexcom Share, Medtrum y Nightscout (también Juggluco y xDrip+).
 - 👨‍👩‍👧 **Sigue a varias personas**: cada una con su cuenta, su historial y sus alarmas. Elige a una persona en el Panel para ver sus lecturas, estadísticas e informes, y ve a todas a la vez en el overlay.
@@ -111,15 +111,19 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 | 📶 **Rango diario** | Una barra por día de la lectura más baja a la más alta, en los colores del rango, con una marca en la media. |
 | 📊 **Distribución** | Un histograma de tus lecturas por valor, con tu rango objetivo sombreado. |
 
-**Informe para la consulta médica e impresión** (nuevo en 2.10.10, mejorado en 2.10.11)
+**Informe para la consulta médica e impresión** (nuevo en 2.10.10, mejorado en 2.10.11 y 2.10.12)
 
 | | |
 |---|---|
 | 🩺 **Informe para la consulta médica** | El botón **Informe para la consulta médica**, arriba en el Panel, prepara un informe para tu cita, con una vista previa de cada página antes de imprimirlo o guardarlo. |
 | 📅 **Periodo del informe** | Los últimos 7, 14, 30 o 90 días, o fechas personalizadas. |
 | ↔️ **Comparar con el periodo anterior** | Media, tiempo en rango, por debajo y por encima del rango y cobertura de datos, junto a los mismos días justo antes. |
-| 🧩 **Elige las secciones** | Resumen de estadísticas, Gráfico del historial y Patrones diarios (AGP), cada una activada o no. |
+| 🧩 **Elige las secciones** | Resumen de estadísticas (con Comparar con el periodo anterior), Gráfico del historial y Patrones diarios (AGP) vienen marcados; desmarca los que no necesites. |
+| 📊 **Siete gráficos más** (nuevo en 2.10.12) | Añade cualquier gráfico de la tarjeta Informes: **GMI por día**, **Bajas y altas por día**, **En rango por hora del día**, **Por día de la semana**, **Media por hora del día**, **Rango diario** y **Distribución**. Vienen sin marcar. |
+| 🔢 **Incluir los datos** (nuevo en 2.10.12) | Debajo de cada uno de esos gráficos, **Incluir los datos** añade las cifras del gráfico en una tabla en la página siguiente, por ejemplo una fila por día o una por hora. Las 24 filas de las tablas por hora caben en una página. |
+| 🕳️ **Los huecos se ven como huecos** (nuevo en 2.10.12) | En la tabla de bajas y altas, un día sin ninguna lectura muestra guiones y **Sin datos**, para no confundirlo con un día sin bajas ni altas. Un gráfico sin lecturas en el periodo lo dice en su página. Todas las secciones de un informe usan la misma copia de tus lecturas, hasta el mismo momento, así que sus cifras coinciden. |
 | 📋 **Páginas opcionales** | Tus lecturas registradas en columnas compactas, y un glosario de los términos usados, en orden alfabético. |
+| ☑️ **Opciones fáciles de leer** (nuevo en 2.10.12) | Las opciones que aún no se pueden cambiar, como **Incluir los datos** con su gráfico sin marcar, se leen bien en los temas oscuros. |
 | 👤 **Nombre en el informe** | Con una persona, escribe un nombre solo para este informe, o déjalo vacío. Con varias personas, el informe lleva automáticamente el nombre de la persona elegida en el Panel; marca **Ocultar el nombre de la persona** para quitarlo de las páginas y del nombre del archivo. |
 | 🖨️ **Imprimir o guardar** | **Imprimir…** abre la ventana Imprimir de GlucoWin: elige la impresora, todas las páginas, la página actual o un intervalo, y el número de copias. Los informes se imprimen siempre en horizontal, en Carta o A4, y GlucoWin comprueba antes que la impresora tiene ese papel. Los nombres largos de impresora se acortan por el medio, para distinguir bien impresoras con nombres parecidos. O pulsa **Guardar PDF…**. |
 | 📄 **PDF desde Historial y Estadísticas** | El botón PDF de las tarjetas Historial y Estadísticas abre la misma vista previa para el rango de esa tarjeta, y el de la tarjeta Informes hace lo mismo con el informe que se ve. |
@@ -258,11 +262,11 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 |---|---|
 | ![GlucoWin con el tema Neón Mecha](docs/readme/shot-theme.png) | ![Apariencia: colores, fuentes y fondos](docs/readme/shot-appearance.png) |
 
-**Informe para la consulta médica** (datos de ejemplo ficticios, en inglés; [PDF de ejemplo completo](docs/sample-visit-report.pdf))
+**Informe para la consulta médica** (datos de ejemplo ficticios, en inglés; [PDF de ejemplo completo](docs/sample-visit-report.pdf), 8 páginas: las secciones de siempre más dos gráficos con sus datos y el glosario)
 
 | La ventana del informe | Página 1, guardada en PDF |
 |---|---|
-| ![Informe para la consulta médica: el periodo, las secciones, las páginas opcionales y el papel a la izquierda, una vista previa de la página 1 a la derecha, y los botones Imprimir y Guardar PDF](docs/readme/shot-visit-report.png) | ![Página 1 de un informe para la consulta médica: estadísticas de 7 días, tiempo en los rangos y comparación con los 7 días anteriores, con el pie y el código QR](docs/readme/visit-page.png) |
+| ![Informe para la consulta médica: las secciones a la izquierda, con dos de los siete gráficos opcionales y sus casillas Incluir los datos marcados, y una vista previa de la tabla de datos En rango por hora del día a la derecha, con los botones Imprimir y Guardar PDF](docs/readme/shot-visit-report.png) | ![Página 1 de un informe para la consulta médica: estadísticas de 7 días, tiempo en los rangos y comparación con los 7 días anteriores, con el pie y el código QR](docs/readme/visit-page.png) |
 
 **Imprimir o guardar cualquier tarjeta** (datos de ejemplo ficticios; interfaz en inglés)
 
@@ -287,8 +291,8 @@ El **Informe para la consulta médica** reúne en pocas páginas impresas las ci
 1. **Elige la persona** (solo si sigues a varias personas): elígela en **Persona:**, arriba en el Panel. El informe es solo de esa persona y lleva su nombre.
 2. **Abre el informe**: pulsa **Informe para la consulta médica**, arriba a la derecha del Panel. Se abre una vista previa de la primera página.
 3. **Elige el periodo** en **Periodo del informe**: 7, 14, 30 o 90 días, o **Fechas personalizadas**, y pulsa **Fecha de inicio** y **Fecha de fin** para elegirlas en el calendario (o usa las flechas, Re Pág y Av Pág, e Intro). Si el periodo termina hoy, hoy cuenta como un día parcial.
-4. **Elige las secciones**: **Resumen de estadísticas** (con **Comparar con el periodo anterior**), **Gráfico del historial** y **Patrones diarios (AGP)**.
-5. **Páginas opcionales**: **Lecturas registradas** lista cada lectura en columnas compactas, y **Glosario de términos** explica cada cifra. Las lecturas pueden añadir muchas páginas: 14 días de un sensor que mide cada 5 minutos son unas 4000 lecturas, unas 25 páginas más. La vista previa muestra el número de páginas antes de imprimir.
+4. **Elige las secciones**: **Resumen de estadísticas** (con **Comparar con el periodo anterior**), **Gráfico del historial** y **Patrones diarios (AGP)** vienen marcados. Para un **informe corto**, déjalo así: unas 3 páginas. Para un **informe más completo**, marca alguno de los siete gráficos extra (**GMI por día**, **Bajas y altas por día**, **En rango por hora del día**, **Por día de la semana**, **Media por hora del día**, **Rango diario**, **Distribución**), y marca **Incluir los datos** debajo de un gráfico para añadir sus cifras en una tabla. **Incluir los datos** solo se puede marcar con su gráfico marcado.
+5. **Páginas opcionales**: **Lecturas registradas** lista cada lectura en columnas compactas, y **Glosario de términos** explica cada cifra. **Incluir los datos** es distinto: muestra solo las cifras de un gráfico, por ejemplo una fila por día, mientras que **Lecturas registradas** lista cada lectura. Las lecturas pueden añadir muchas páginas: 14 días de un sensor que mide cada 5 minutos son unas 4000 lecturas, unas 25 páginas más. Cada gráfico extra añade una página, y sus datos al menos otra. La vista previa muestra el número de páginas antes de imprimir.
 6. **Nombre y papel**: con una persona, escribe un nombre en **Nombre en el informe (opcional)** o déjalo vacío; con varias personas, marca **Ocultar el nombre de la persona** si no debe aparecer en las páginas ni en el nombre del archivo. Elige **Carta** o **A4**.
 7. **Revisa la vista previa** página a página con ‹ ›, y pulsa **Guardar PDF…**, o **Imprimir…** para abrir la ventana Imprimir de GlucoWin: elige la impresora, las páginas (todas, la actual o un intervalo) y el número de copias, y pulsa **Imprimir**. Los informes se imprimen siempre en horizontal. Si la impresora no tiene el papel elegido, GlucoWin te lo dice antes de imprimir: elige otra impresora, cambia el papel en la vista previa o guarda un PDF.
 

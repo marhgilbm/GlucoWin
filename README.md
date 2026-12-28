@@ -42,7 +42,7 @@ Report problems and ideas in [Issues](../../issues). Please leave out passwords,
 - 🩸 **Always on screen**: a small overlay shows your glucose, trend and time on top of games, videos and work, so you never need to pick up your phone.
 - 🔔 **Alarms you'll notice**: lows, highs, fast changes and no data, with sound, eye-catching overlay animations, or both.
 - 📊 **A full Dashboard**: history up to a year or more, time in range, average by hour, GMI and variability, every reading by day or date range, and the exact numbers when you hover.
-- 🩺 **Doctor Visit Report**: one button on the Dashboard prepares a report for your appointment, for the last 7, 14, 30 or 90 days or dates you pick: statistics compared with the previous period, the history graph, optional daily patterns (AGP), your readings and a glossary. Preview every page, then print it or save it as a PDF, on Letter or A4 paper. [How to](#-preparing-for-a-doctors-appointment)
+- 🩺 **Doctor Visit Report**: one button on the Dashboard prepares a report for your appointment, for the last 7, 14, 30 or 90 days or dates you pick: statistics compared with the previous period, the history graph and daily patterns (AGP), plus, if you want them, up to seven more charts with their data, your readings and a glossary. Preview every page, then print it or save it as a PDF, on Letter or A4 paper. [How to](#-preparing-for-a-doctors-appointment)
 - 🖨️ **Print or save any card**: History, Statistics and Reports open the same print preview, ready to print or save as a PDF. Choose the period there, a preset or your own start and end dates, without changing the Dashboard. Reports always print in landscape.
 - 📡 **Works with your sensor**: FreeStyle Libre (LibreLinkUp), Dexcom Share, Medtrum and Nightscout (also Juggluco and xDrip+).
 - 👨‍👩‍👧 **Follow several people**: each with their own account, history and alarms. Pick a person on the Dashboard to see their readings, statistics and reports, and see everyone at once on the overlay.
@@ -112,15 +112,19 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 | 📶 **Daily range** | Each day's lowest-to-highest bar, coloured by range, with a mark at the average. |
 | 📊 **Distribution** | A histogram of your readings by value, with your target range shaded. |
 
-**Doctor Visit Report and printing** (new in 2.10.10, improved in 2.10.11)
+**Doctor Visit Report and printing** (new in 2.10.10, improved in 2.10.11 and 2.10.12)
 
 | | |
 |---|---|
 | 🩺 **Doctor Visit Report** | The **Doctor Visit Report** button at the top of the Dashboard prepares a report for your appointment, with a preview of every page before you print or save it. |
 | 📅 **Report period** | The last 7, 14, 30 or 90 days, or custom dates. |
 | ↔️ **Compare previous period** | Average, time in range, below and above range and data coverage, beside the same number of days just before. |
-| 🧩 **Choose the sections** | Statistics summary, History graph and Daily patterns (AGP), each on or off. |
+| 🧩 **Choose the sections** | Statistics summary (with Compare previous period), History graph and Daily patterns (AGP) are ticked to start; untick any you don't need. |
+| 📊 **Seven more charts** (new in 2.10.12) | Add any chart from the Reports card: **GMI by day**, **Lows and highs by day**, **In range by hour of day**, **By day of the week**, **Average by hour of day**, **Daily range** and **Distribution**. They start unticked. |
+| 🔢 **Include data** (new in 2.10.12) | Under each of those charts, **Include data** adds the figures behind it as a table on the next page, for example one row per day or one row per hour. The 24 rows of the hourly tables fit on one page. |
+| 🕳️ **Gaps shown as gaps** (new in 2.10.12) | In the lows and highs table, a day without any readings shows dashes and **No data**, so it isn't mistaken for a day with no lows or highs. A chart with no readings in the period says so on its page. Every section of a report uses the same copy of your readings, up to the same moment, so their figures agree. |
 | 📋 **Optional pages** | Your raw readings in compact columns, and a glossary of the terms used, in alphabetical order. |
+| ☑️ **Easy-to-read options** (new in 2.10.12) | Options you can't change yet, such as **Include data** while its chart is unticked, stay readable in dark themes. |
 | 👤 **Name on the report** | With one person, type a name for this report only, or leave it empty. With several people, the person chosen on the Dashboard is named automatically; tick **Hide person's name** to leave it off the pages and out of the file name. |
 | 🖨️ **Print or save** | **Print…** opens GlucoWin's Print window: choose the printer, all pages, the current page or a range, and the number of copies. Reports always print in landscape, on Letter or A4, and GlucoWin checks first that the printer has that paper. Long printer names are shortened in the middle, so printers with similar names stay easy to tell apart. Or click **Save PDF…**. |
 | 📄 **PDF from History and Statistics** | The PDF button on the History and Statistics cards opens the same preview for that card's range, and the Reports card's PDF button does the same for the report shown. |
@@ -259,11 +263,11 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 |---|---|
 | ![GlucoWin with the Neon Mecha theme](docs/readme/shot-theme.png) | ![Appearance: colours, fonts and backgrounds](docs/readme/shot-appearance.png) |
 
-**Doctor Visit Report** (fictional sample data; [whole sample PDF](docs/sample-visit-report.pdf))
+**Doctor Visit Report** (fictional sample data; [whole sample PDF](docs/sample-visit-report.pdf), 8 pages: the default sections plus two charts with their data and the glossary)
 
 | The report window | Page 1, saved as PDF |
 |---|---|
-| ![Doctor Visit Report: the report period, sections, optional pages and paper on the left, a preview of page 1 on the right, and Print and Save PDF buttons](docs/readme/shot-visit-report.png) | ![Page 1 of a Doctor Visit Report: statistics for 7 days, time in ranges and a comparison with the previous 7 days, with the footer and QR code](docs/readme/visit-page.png) |
+| ![Doctor Visit Report: the report sections on the left, with two of the seven optional charts and their Include data boxes ticked, and a preview of the In range by hour of day data table on the right, with Print and Save PDF buttons](docs/readme/shot-visit-report.png) | ![Page 1 of a Doctor Visit Report: statistics for 7 days, time in ranges and a comparison with the previous 7 days, with the footer and QR code](docs/readme/visit-page.png) |
 
 **Print or save any card** (fictional sample data)
 
@@ -288,8 +292,8 @@ The **Doctor Visit Report** puts the figures your care team usually asks about o
 1. **Choose the person** (only if you follow several people): pick them in **Person:** at the top of the Dashboard. The report is for that person only, and names them.
 2. **Open the report**: click **Doctor Visit Report** at the top right of the Dashboard. A preview of the first page opens.
 3. **Choose the period** in **Report period**: 7, 14, 30 or 90 days, or **Custom dates**, then click **Start date** and **End date** to pick them in the calendar (or use the arrow keys, Page Up and Page Down, and Enter). When the period ends today, today counts as a partial day.
-4. **Choose the sections**: **Statistics summary** (with **Compare previous period**), **History graph** and **Daily patterns (AGP)**.
-5. **Optional pages**: **Raw readings** lists every reading in compact columns, and **Glossary of terms** explains each figure. Raw readings can add many pages: 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. The preview shows the page count before you print.
+4. **Choose the sections**: **Statistics summary** (with **Compare previous period**), **History graph** and **Daily patterns (AGP)** are ticked to start. For a **short report**, leave it at that: about 3 pages. For a **fuller report**, tick any of the seven extra charts (**GMI by day**, **Lows and highs by day**, **In range by hour of day**, **By day of the week**, **Average by hour of day**, **Daily range**, **Distribution**), and tick **Include data** under a chart to add its figures as a table. **Include data** can only be ticked once its chart is ticked.
+5. **Optional pages**: **Raw readings** lists every reading in compact columns, and **Glossary of terms** explains each figure. **Include data** is different: it shows only the figures behind one chart, such as one row per day, while **Raw readings** lists every reading. Raw readings can add many pages: 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. Each extra chart adds a page, and its data at least one more. The preview shows the page count before you print.
 6. **Name and paper**: with one person, type a name in **Name on report (optional)** or leave it empty; with several people, tick **Hide person's name** if it shouldn't be on the pages or in the file name. Choose **Letter** or **A4**.
 7. **Check the preview** page by page with ‹ ›, then click **Save PDF…**, or **Print…** to open GlucoWin's Print window: choose the printer, the pages (all, the current page or a range) and the number of copies, and click **Print**. Reports always print in landscape. If the printer doesn't have the paper you chose, GlucoWin says so before printing: choose another printer, change the paper in the preview, or save a PDF instead.
 

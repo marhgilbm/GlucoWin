@@ -12,7 +12,7 @@ Al abrirlo por primera vez, GlucoWin te pide leer y aceptar sus Términos y cond
 3. Junto al reloj de Windows tienes el icono de GlucoWin:
    - Clic: abre el modo ajuste.
    - Clic derecho: abre el menú rápido.
-4. Para una cita médica: en el Panel, pulsa **Informe para la consulta médica**, elige el periodo (o tus propias fechas) y las secciones, y pulsa **Imprimir…** o **Guardar PDF…**. Los informes se imprimen siempre en horizontal. El PDF guardado no está cifrado: guárdalo en un lugar seguro.
+4. Para una cita médica: en el Panel, pulsa **Informe para la consulta médica**, elige el periodo (o tus propias fechas) y las secciones (puedes añadir hasta siete gráficos más y, debajo de cada uno, **Incluir los datos** para añadir sus cifras en una tabla), y pulsa **Imprimir…** o **Guardar PDF…**. Los informes se imprimen siempre en horizontal. El PDF guardado no está cifrado: guárdalo en un lugar seguro.
 
 Para quitarlo: Configuración de Windows > Aplicaciones > Aplicaciones instaladas > GlucoWin > Desinstalar.
 
