@@ -19,7 +19,7 @@
 <p align="center">
 <a href="../../releases/latest"><b>⬇ Descargar GlucoWin (beta pública)</b></a>
 <br><sub><a href="#-beta-pública-límites-conocidos">Límites conocidos</a> · <a href="https://glucowin.macuha.com/terms/">Términos y condiciones (en inglés)</a> · <a href="https://glucowin.macuha.com/privacy/">Política de privacidad (en inglés)</a> · <a href="../../issues">Ayuda y comentarios</a></sub>
-<br><sub>⚠ Sin firma digital: Windows o tu antivirus pueden avisarte. <a href="#si-windows-o-tu-antivirus-avisan">Qué hacer</a> · 🛡 <a href="https://www.virustotal.com/gui/url/1bccfa249907ecdd3ec806c432aa6ddd241c477536ab7107c034c8fb2d2dcb39/detection">Análisis de URL en VirusTotal</a></sub>
+<br><sub>⚠ Sin firma digital: Windows o tu antivirus pueden avisarte. <a href="#si-windows-o-tu-antivirus-avisan">Qué hacer</a> · 🛡 <a href="https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection">Análisis de URL en VirusTotal</a></sub>
 </p>
 
 <p align="center"><img src="docs/demo.gif" width="640" alt="El overlay de GlucoWin: el número de glucosa se anima cuando la glucosa está alta"></p>
@@ -391,7 +391,7 @@ Nunca desactives el antivirus, ni añadas una excepción para toda una carpeta, 
 
 Ninguna de ellas demuestra por sí sola que un archivo no tenga malware.
 
-🛡 **Análisis de URL en VirusTotal:** [resultados del enlace de descarga](https://www.virustotal.com/gui/url/1bccfa249907ecdd3ec806c432aa6ddd241c477536ab7107c034c8fb2d2dcb39/detection). Es un análisis del **enlace** (URL), tal como estaba en la fecha del análisis, no de un archivo concreto, y cada versión nueva es un archivo nuevo. Para comprobar el archivo que tienes, busca su SHA-256 o súbelo en [virustotal.com](https://www.virustotal.com).
+🛡 **Análisis de URL en VirusTotal:** [resultados del enlace de descarga](https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection). Es un análisis del **enlace** (URL), tal como estaba en la fecha del análisis, no de un archivo concreto, y cada versión nueva es un archivo nuevo. Para comprobar el archivo que tienes, busca su SHA-256 o súbelo en [virustotal.com](https://www.virustotal.com).
 
 ### Actualizar a una versión nueva
 
