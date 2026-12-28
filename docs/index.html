@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Only the page's own files and the two scripts below may run. After editing a script, update its sha256 here: the test Test_H5_G09_WebsiteContentSecurityPolicy prints the new value. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gReS/ov13+rWjvibYWwKXjPvnpztLxIjkaJw6gpLuMk=' 'sha256-YasgPGWqgIcbTDSoxStHLWW5NqyKBdAoXvLTIQrKAvE='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gReS/ov13+rWjvibYWwKXjPvnpztLxIjkaJw6gpLuMk=' 'sha256-JESSEZ2+kEqCZIrf1LxqXqXhirfCXjoEqDfHMYdOtgk='; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
 <title>GlucoWin: your glucose, always in sight</title>
 <meta name="description" content="GlucoWin is a free, open-source Windows app that keeps your glucose on screen. Works with FreeStyle Libre, Dexcom, Medtrum and Nightscout.">
@@ -769,6 +769,8 @@
     links.addEventListener("click", function (e) { if (e.target.closest("a") && links.classList.contains("open")) menu(false, false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && links.classList.contains("open")) menu(false, true); });
     document.addEventListener("click", function (e) { if (links.classList.contains("open") && !e.target.closest("nav")) menu(false, false); });
+    // Tab or Shift+Tab out of the open menu closes it; focus stays where the visitor moved it
+    $("nav").addEventListener("focusout", function (e) { if (links.classList.contains("open") && e.relatedTarget && !e.relatedTarget.closest("nav")) menu(false, false); });
     window.addEventListener("resize", function () { if (window.innerWidth > 900 && links.classList.contains("open")) menu(false, false); });
 
     // report explorer and screenshot tour: one item at a time, with buttons to choose
@@ -808,13 +810,17 @@
     dlg.addEventListener("close", function () { zimg.removeAttribute("src"); if (opener) opener.focus(); });
 
     // copy the website link
-    var url = "https://glucowin.macuha.com/", status = $("#copy-status");
+    // on narrow screens the button's text is hidden, so the icon also turns into a tick while "Copied" shows
+    var url = "https://glucowin.macuha.com/", status = $("#copy-status"), tick = '<path d="M20 6 9 17l-5-5" />';
     function copied(b, ok) {
-      var label = b.querySelector("span");
+      var label = b.querySelector("span"), icon = b.querySelector("svg");
+      if (!b.copyIcon) b.copyIcon = icon.innerHTML;
+      clearTimeout(b.copyTimer);
       label.textContent = ok ? "Copied" : "Copy link";
+      icon.innerHTML = ok ? tick : b.copyIcon;
       status.textContent = ok ? "Link copied: " + url : "Couldn’t copy automatically. The link is " + url;
       if (!ok) window.prompt("Copy the GlucoWin website link", url);
-      setTimeout(function () { label.textContent = "Copy link"; }, 2500);
+      b.copyTimer = setTimeout(function () { label.textContent = "Copy link"; icon.innerHTML = b.copyIcon; }, 2500);
     }
     function fallback() {
       var t = document.createElement("textarea"); t.value = url; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
