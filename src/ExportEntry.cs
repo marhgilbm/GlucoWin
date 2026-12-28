@@ -55,7 +55,8 @@ namespace GlucoPC
             switch (t.Kind)
             {
                 case ExportKind.Visit:
-                    return ExportBuild.Visit(t, S, o, today, now, localNow, ci, zone, name, warn);
+                    // the ticked Reports charts are drawn by the Reports card over the visit's days; the card keeps its own
+                    return ExportBuild.Visit(t, S, o, today, now, localNow, ci, zone, name, warn, new CardForExport(this));
                 case ExportKind.History:
                 case ExportKind.Statistics:
                     // EP-01: custom dates are whole local days; otherwise the range back from now, as the card's own rule
@@ -77,6 +78,7 @@ namespace GlucoPC
             public DateTime Start { get { return f.dayStart; } set { f.dayStart = value; } }
             public DateTime End { get { return f.dayEnd; } set { f.dayEnd = value; } }
             public bool FollowsToday { get { return f.dayFollowsToday; } set { f.dayFollowsToday = value; } }
+            public int View { get { return f.exportView; } set { f.exportView = value; } }
             public string ViewName { get { return DayViewName(f.DayView); } }
             public string ViewTag { get { return DayViewTags[f.DayView]; } }
             public System.Drawing.Bitmap Body(ReportSnapshot rs, out List<string[]> table) { return f.ReportBodyImage(rs, out table); }

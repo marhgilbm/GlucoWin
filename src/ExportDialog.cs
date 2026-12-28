@@ -220,12 +220,18 @@ namespace GlucoPC
             if (target.Kind == ExportKind.Visit)
             {
                 flow.Controls.Add(Head(I18n.T("Secciones del informe")));
-                cStats = Check(I18n.T("Resumen de estadísticas"), true, v => { opt.Stats = v; cCompare.Enabled = v; });
-                cCompare = Check(I18n.T("Comparar con el periodo anterior"), true, v => opt.Compare = v);
+                cStats = Check(I18n.T("Resumen de estadísticas"), opt.Stats, v => { opt.Stats = v; cCompare.Enabled = v; });
+                cCompare = Check(I18n.T("Comparar con el periodo anterior"), opt.Compare, v => opt.Compare = v);
                 cCompare.Margin = new Padding(Theme.S(20), Theme.S(4), 0, 0);
-                cHistory = Check(I18n.T("Gráfico del historial"), true, v => opt.History = v);
-                cAgp = Check(I18n.T("Patrones diarios (AGP)"), false, v => opt.Agp = v);
+                cHistory = Check(I18n.T("Gráfico del historial"), opt.History, v => opt.History = v);
+                cAgp = Check(I18n.T("Patrones diarios (AGP)"), opt.Agp, v => opt.Agp = v);
                 flow.Controls.AddRange(new Control[] { cStats, cCompare, cHistory, cAgp });
+                // the Reports card's other charts, each on its own page, none ticked at first
+                foreach (int view in ExportOptions.VisitViews)
+                {
+                    int v0 = view;
+                    flow.Controls.Add(Check(MainForm.DayViewName(v0), opt.HasView(v0), on => opt.SetView(v0, on)));
+                }
             }
 
             if (target.Multi)

@@ -2416,11 +2416,15 @@ namespace GlucoPC
         {
             get
             {
+                if (exportView >= 0) return exportView; // drawing a chart for the Doctor Visit Report
                 int v = S.DayReport >= 0 && S.DayReport < DayViewNames.Length ? S.DayReport : S.DayHourMode ? 4 : S.DayTirMode ? 3 : S.DayGmiMode ? 2 : S.DayRangeMode ? 1 : 0;
                 return v == RemovedView ? 9 : v; // "In range by day" was replaced by "Daily range"
             }
         }
         const int RemovedView = 3;
+        /// <summary>The view drawn for an export instead of the card's own (-1: none). Set only for one picture, on the UI
+        /// thread, and always put back; never saved.</summary>
+        int exportView = -1;
         /// <summary>A start and an end date are picked (every view but readings by day).</summary>
         bool RangeMode { get { return DayView != 0; } }
         bool GmiMode { get { return DayView == 2; } }
@@ -2473,7 +2477,7 @@ namespace GlucoPC
 
         static readonly string[] DayViewNames = { "Lecturas por día", "Lecturas por intervalo de fechas", "GMI por día", "En rango por día", "Media por hora del día",
             "Perfil de glucosa (AGP)", "Bajas y altas por día", "En rango por hora del día", "Por día de la semana", "Rango diario", "Distribución" };
-        static string DayViewName(int view) { return I18n.T(DayViewNames[view]); }
+        internal static string DayViewName(int view) { return I18n.T(DayViewNames[view]); }
         /// <summary>Position of a view in the (alphabetical) drop-down.</summary>
         int DayItem(int view) { for (int i = 0; i < dayMode.Items.Count; i++) if (((UiItem)dayMode.Items[i]).Key == view.ToString()) return i; return 0; }
 

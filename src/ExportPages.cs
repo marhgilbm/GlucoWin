@@ -55,6 +55,16 @@ namespace GlucoPC
         public string Kind; // stats, history, agp, report, table, raw, glossary
         public int Part, Parts;
         public string Title;
+        /// <summary>A Doctor Visit Report chart page: its picture in ExportDoc.Charts (-1: the Reports card export's own).</summary>
+        public int Chart = -1;
+    }
+
+    /// <summary>A Reports card chart on the Doctor Visit Report: its view, its name and the card's picture of it.</summary>
+    sealed class VisitChart
+    {
+        public int View;
+        public string Name;
+        public Bitmap Body;
     }
 
     /// <summary>One preview revision: the pages a fixed snapshot and fixed options give. The preview, the PDF and the
@@ -80,6 +90,8 @@ namespace GlucoPC
         public int ReportView = -1;
         public Bitmap ReportBody;
         public List<string[]> ReportTable;
+        /// <summary>Doctor Visit Report: the Reports charts ticked, in order (null when none).</summary>
+        public List<VisitChart> Charts;
         public RawLayout Raw;
         public GridLayout Table;
         public GlossaryLayout Gloss;
@@ -124,6 +136,8 @@ namespace GlucoPC
                     }
                     if (Options.History) Add("history", I18n.T("Historial"));
                     if (Options.Agp) Add("agp", I18n.T("Patrones diarios (AGP)"));
+                    if (Charts != null)
+                        for (int c = 0; c < Charts.Count; c++) Pages.Add(new PageSpec { Kind = "report", Part = 0, Parts = 1, Title = Charts[c].Name, Chart = c });
                     break;
                 case ExportKind.History: Add("history", I18n.T("Historial")); break;
                 case ExportKind.Statistics: Add("stats", I18n.T("Estadísticas")); break;
@@ -368,7 +382,7 @@ namespace GlucoPC
                         case "compare": DrawComparePage(g, body); break;
                         case "history": DrawHistory(g, body); break;
                         case "agp": DrawAgp(g, body); break;
-                        case "report": DrawReportBody(g, body); break;
+                        case "report": DrawReportBody(g, body, p.Chart >= 0 ? Charts[p.Chart].Body : ReportBody); break;
                         case "table": Table.Draw(g, p.Part); break;
                         case "raw": Raw.Draw(g, p.Part); break;
                         case "glossary": Gloss.Draw(g, p.Part); break;
@@ -688,13 +702,13 @@ namespace GlucoPC
 
         // ------------------------------------------------------------------ Reports card graph
 
-        void DrawReportBody(Graphics g, Rectangle body)
+        void DrawReportBody(Graphics g, Rectangle body, Bitmap pic)
         {
-            if (ReportBody == null) return;
-            float s = Math.Min((float)body.Width / ReportBody.Width, (float)body.Height / ReportBody.Height);
-            float w = ReportBody.Width * s, h = ReportBody.Height * s;
+            if (pic == null) return;
+            float s = Math.Min((float)body.Width / pic.Width, (float)body.Height / pic.Height);
+            float w = pic.Width * s, h = pic.Height * s;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.DrawImage(ReportBody, new RectangleF(body.Left + (body.Width - w) / 2, body.Top, w, h));
+            g.DrawImage(pic, new RectangleF(body.Left + (body.Width - w) / 2, body.Top, w, h));
         }
 
         // ------------------------------------------------------------------ output
@@ -750,6 +764,7 @@ namespace GlucoPC
         public void Dispose()
         {
             if (ReportBody != null) { ReportBody.Dispose(); ReportBody = null; }
+            if (Charts != null) { foreach (var c in Charts) if (c.Body != null) c.Body.Dispose(); Charts = null; }
         }
     }
 

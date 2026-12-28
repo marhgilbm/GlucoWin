@@ -230,7 +230,7 @@ namespace GlucoPC.Tests
         static void Test_V21010_SectionsAndAppendices()
         {
             var o = new ExportOptions();
-            Ok(o.Stats && o.Compare && o.History && !o.Agp, "sections: Statistics, Compare and History on, AGP off");
+            Ok(o.Stats && o.Compare && o.History && o.Agp, "sections: Statistics, Compare, History and AGP on");
             Ok(!o.Raw && !o.Glossary, "optional pages: both off at first");
             o.Stats = false;
             Ok(!o.CompareOn, "sections: Compare needs Statistics");
@@ -239,7 +239,7 @@ namespace GlucoPC.Tests
                 var st = V21010Store(new DateTime(2026, 11, 29), new DateTime(2026, 12, 26, 12, 0, 0), i => 90 + (i * 7) % 120);
                 var s = V21010Settings(false);
                 var d = V21010Visit(st, s, new ExportOptions(), now, new DateTime(2026, 12, 26), "");
-                Eq("stats,history", string.Join(",", V21010PageTitles(d)), "sections: default pages in order");
+                Eq("stats,history,agp", string.Join(",", V21010PageTitles(d)), "sections: default pages in order");
                 var all = new ExportOptions { Agp = true, Raw = true, Glossary = true };
                 d = V21010Visit(st, s, all, now, new DateTime(2026, 12, 26), "");
                 var kinds = V21010PageTitles(d);
@@ -253,7 +253,7 @@ namespace GlucoPC.Tests
                 Ok(d.Error != null && d.Count == 0, "sections: at least one primary section required");
 
                 // glossary: only the terms used
-                var gStats = ExportGlossary.For(ExportKind.Visit, new ExportOptions(), -1, false).Select(t => t.Name).ToList();
+                var gStats = ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = false }, -1, false).Select(t => t.Name).ToList();
                 Ok(gStats.Contains("GMI") == false && gStats.Contains(I18n.T("Indicador de gestión de la glucosa (GMI)")), "glossary: GMI with the summary");
                 Ok(gStats.Contains(I18n.T("Puntos porcentuales (pp)")), "glossary: pp with the comparison");
                 Ok(!gStats.Contains(I18n.T("Perfil de glucosa (AGP)")), "glossary: no AGP when it isn't shown");
@@ -471,7 +471,7 @@ namespace GlucoPC.Tests
                 catch (OperationCanceledException) { cancelled = true; }
                 Ok(cancelled && res == null && drawn == 2, "pdf: a cancelled build stops and returns nothing");
                 // an error revision has nothing to save
-                var bad = V21010Visit(st, V21010Settings(false), new ExportOptions { Stats = false, History = false }, now, new DateTime(2026, 12, 26), "");
+                var bad = V21010Visit(st, V21010Settings(false), new ExportOptions { Stats = false, History = false, Agp = false }, now, new DateTime(2026, 12, 26), "");
                 Ok(bad.Pdf(CancellationToken.None, null) == null, "pdf: nothing from a revision with an error");
             });
             string dlg = V21010Src("ExportDialog.cs");

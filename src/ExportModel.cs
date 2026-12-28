@@ -29,7 +29,15 @@ namespace GlucoPC
         public bool HideName;
         /// <summary>Doctor Visit Report sections: Statistics summary, Compare previous period (needs Statistics), History graph,
         /// Daily patterns (AGP).</summary>
-        public bool Stats = true, Compare = true, History = true, Agp;
+        public bool Stats = true, Compare = true, History = true, Agp = true;
+        /// <summary>Doctor Visit Report: the Reports card's charts that can be added, in the order offered and printed: GMI by
+        /// day, lows and highs by day, in range by hour of day, by day of the week, average by hour of day, daily range,
+        /// distribution. Not the reading lists (the Recorded readings pages) nor AGP (its own section).</summary>
+        public static readonly int[] VisitViews = { 2, 6, 7, 8, 4, 9, 10 };
+        /// <summary>The charts ticked, one bit per Reports card view; none at first.</summary>
+        public int Views;
+        public bool HasView(int view) { return view >= 0 && view < 31 && (Views & (1 << view)) != 0; }
+        public void SetView(int view, bool on) { if (view < 0 || view >= 31) return; if (on) Views |= 1 << view; else Views &= ~(1 << view); }
         /// <summary>Optional pages, on every export, both off at first.</summary>
         public bool Raw, Glossary;
         /// <summary>Paper: Letter (true) or A4.</summary>
@@ -38,7 +46,7 @@ namespace GlucoPC
         /// <summary>The comparison is shown only with the Statistics summary.</summary>
         public bool CompareOn { get { return Stats && Compare; } }
         /// <summary>At least one primary section (Doctor Visit Report).</summary>
-        public bool AnySection { get { return Stats || History || Agp; } }
+        public bool AnySection { get { return Stats || History || Agp || VisitViews.Any(HasView); } }
     }
 
     /// <summary>Who and what the export is for: the person (by their stable ID and their history's identity and generation,
@@ -403,6 +411,8 @@ namespace GlucoPC
             bool stats = kind == ExportKind.Statistics || (kind == ExportKind.Visit && o.Stats);
             bool compare = kind == ExportKind.Visit && o.CompareOn;
             bool agp = (kind == ExportKind.Visit && o.Agp) || (kind == ExportKind.Report && reportView == 5);
+            // a Reports chart: the Reports card's own export of it, or a chart ticked on the Doctor Visit Report
+            Func<int, bool> shows = v => (kind == ExportKind.Report && reportView == v) || (kind == ExportKind.Visit && o.HasView(v));
             var l = new List<Term>
             {
                 new Term(I18n.T("MCG"), I18n.T("Monitorización continua de glucosa. Un sensor registra lecturas de glucosa a lo largo del día.")),
@@ -410,28 +420,28 @@ namespace GlucoPC
                      : new Term("mg/dL", I18n.T("Miligramos por decilitro, la unidad de glucosa usada en este informe.")),
                 new Term(I18n.T("Rango objetivo"), I18n.T("Los límites inferior y superior de glucosa que se muestran en el informe."))
             };
-            if (stats || (kind == ExportKind.Report && (reportView == 3 || reportView == 7 || reportView == 8 || reportView == 9 || reportView == 10)))
+            if (stats || shows(3) || shows(7) || shows(8) || shows(9) || shows(10))
             {
                 l.Add(new Term(I18n.T("Tiempo en rango (TIR)"), I18n.T("El porcentaje del tiempo con datos en que la glucosa estuvo dentro del rango objetivo.")));
                 l.Add(new Term(I18n.T("Por encima y por debajo del rango"), I18n.T("El tiempo con la glucosa por encima del límite superior o por debajo del inferior, incluidos los valores muy altos o muy bajos.")));
                 l.Add(new Term(I18n.T("Muy bajo y muy alto"), I18n.T("Por debajo de 54 mg/dL (3,0 mmol/L) y por encima de 250 mg/dL (13,9 mmol/L).")));
             }
-            if (stats || (kind == ExportKind.Report && (reportView == 4 || reportView == 8 || reportView == 9)))
+            if (stats || shows(4) || shows(8) || shows(9))
                 l.Add(new Term(I18n.T("Glucosa media"), I18n.T("La media de las lecturas de glucosa del periodo elegido.")));
-            if (stats || (kind == ExportKind.Report && reportView == 2))
+            if (stats || shows(2))
                 l.Add(new Term(I18n.T("Indicador de gestión de la glucosa (GMI)"), I18n.T("Una estimación a partir de la glucosa media del sensor. Puede ser distinta de un resultado de HbA1c de laboratorio.")));
             if (stats)
             {
                 l.Add(new Term(I18n.T("Variabilidad (CV)"), I18n.T("Coeficiente de variación: la desviación estándar dividida por la media, en porcentaje.")));
                 l.Add(new Term(I18n.T("Desviación estándar (DE)"), I18n.T("Cuánto se alejan las lecturas de la media, en la unidad de glucosa.")));
             }
-            if (stats || (kind == ExportKind.Report && (reportView == 2 || reportView == 7 || reportView == 8)))
+            if (stats || shows(2) || shows(7) || shows(8))
                 l.Add(new Term(I18n.T("Cobertura de datos"), I18n.T("La parte del periodo con lecturas de glucosa. Se estima a partir del espaciado entre las lecturas guardadas.")));
             if (compare)
                 l.Add(new Term(I18n.T("Puntos porcentuales (pp)"), I18n.T("La diferencia entre dos porcentajes. Pasar del 68 % al 76 % es un aumento de 8 puntos porcentuales.")));
             if (agp)
                 l.Add(new Term(I18n.T("Perfil de glucosa (AGP)"), I18n.T("Todas las lecturas del periodo sobre un solo día de 24 horas: la línea es la mediana y las bandas contienen el 50 % y el 90 % centrales de las lecturas.")));
-            if (kind == ExportKind.Report && reportView == 6)
+            if (shows(6))
                 l.Add(new Term(I18n.T("Episodio bajo o alto"), I18n.T("Al menos 15 minutos seguidos por debajo o por encima del rango objetivo.")));
             if (o.Raw)
                 l.Add(new Term(I18n.T("Lecturas"), I18n.T("Cada valor de glucosa guardado, con su hora local, sin promedios.")));
@@ -504,7 +514,7 @@ namespace GlucoPC
         /// <summary>A Doctor Visit Report revision. VR-01: every figure, graph and row of the period uses the period's own
         /// local days, [From, To) (To = now when today is not over): the summary, the AGP and the raw readings. The extra
         /// context around them is used only by the calculations that need it.</summary>
-        public static ExportDoc Visit(ExportTarget t, AppSettings s, ExportOptions o, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn)
+        public static ExportDoc Visit(ExportTarget t, AppSettings s, ExportOptions o, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, string name, ExportWarning warn, IReportCard card = null)
         {
             var doc = new ExportDoc { Kind = ExportKind.Visit, Options = o.Clone() };
             string err;
@@ -520,7 +530,45 @@ namespace GlucoPC
             doc.Prev = ExportFigures.Compute(doc.Data, doc.PrevPeriod);
             doc.Comparison = ExportFigures.Compare(doc.Prev, doc.Cur, doc.Data.Mmol, ci);
             doc.Agp = Calc.Agp(PeriodRows(doc.Data, doc.Period), doc.Period.From, doc.Period.To);
+            if (card != null && ExportOptions.VisitViews.Any(o.HasView))
+            {
+                try { doc.Charts = VisitCharts(t, s, o, doc.Period, today, now, localNow, ci, zone, card); }
+                catch { doc.Dispose(); throw; }
+            }
             return Finish(doc, null);
+        }
+
+        /// <summary>The Reports card's charts ticked for the Doctor Visit Report, drawn by the card over the visit's own days
+        /// from one snapshot, in the offered order. The card's view and dates point at each chart for one picture and are always
+        /// put back, also after an error (then the pictures already drawn are released). A view with nothing to draw is left
+        /// out.</summary>
+        static List<VisitChart> VisitCharts(ExportTarget t, AppSettings s, ExportOptions o, ExportPeriod p, DateTime today, long now, DateTime localNow, CultureInfo ci, TimeZoneInfo zone, IReportCard card)
+        {
+            var charts = new List<VisitChart>();
+            DateTime keepStart = card.Start, keepEnd = card.End; bool keepFollows = card.FollowsToday; int keepView = card.View;
+            ReportSnapshot rs = null;
+            bool done = false;
+            try
+            {
+                card.Start = p.StartDate; card.End = p.EndDate; card.FollowsToday = p.EndDate == today.Date;
+                rs = ReportSnapshot.Capture(t.Store, s, p.StartDate, p.EndDate, now, localNow, ci, zone);
+                foreach (int v in ExportOptions.VisitViews)
+                {
+                    if (!o.HasView(v)) continue;
+                    card.View = v;
+                    List<string[]> table;
+                    var body = card.Body(rs, out table);
+                    if (body != null) charts.Add(new VisitChart { View = v, Name = card.ViewName, Body = body });
+                }
+                done = true;
+                return charts;
+            }
+            finally
+            {
+                if (rs != null) rs.Clear();
+                card.View = keepView; card.Start = keepStart; card.End = keepEnd; card.FollowsToday = keepFollows;
+                if (!done) foreach (var c in charts) c.Body.Dispose();
+            }
         }
 
         /// <summary>The History or Statistics card's revision: the span back from now that the card shows.</summary>
@@ -615,6 +663,8 @@ namespace GlucoPC
         DateTime Start { get; set; }
         DateTime End { get; set; }
         bool FollowsToday { get; set; }
+        /// <summary>The view drawn for an export (-1: the card's own view, as the Dashboard shows it).</summary>
+        int View { get; set; }
         string ViewName { get; }
         string ViewTag { get; }
         System.Drawing.Bitmap Body(ReportSnapshot rs, out List<string[]> table);

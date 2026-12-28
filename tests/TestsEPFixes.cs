@@ -190,6 +190,7 @@ namespace GlucoPC.Tests
             public DateTime Start { get; set; }
             public DateTime End { get; set; }
             public bool FollowsToday { get; set; }
+            public int View { get; set; }
             public string ViewName { get { return "In range by day"; } }
             public string ViewTag { get { return "in-range-by-day"; } }
             public int Bodies; public DateTime SeenStart, SeenEnd; public bool Fail;
