@@ -96,27 +96,64 @@ function Page($d, [string]$depth, [bool]$isCurrent, $versions) {
         "<li><a href=`"$depth$($d.kind)/v$($_.version)/`">Version $($_.version)</a> ($vd)" + $(if ($_.current) { ", current" } else { "" }) + "</li>"
     }) -join "`n"
     $other = if ($d.kind -eq "terms") { "<a href=`"${depth}privacy/`">Privacy Policy</a>" } else { "<a href=`"${depth}terms/`">Terms and Conditions</a>" }
-    # The page's one script (light or dark before the page draws) and a Content-Security-Policy (G09) that lets only
-    # that exact script run: no other script, no outside files, no forms.
-    $themeJs = "`n  (function () {`n    var saved = null; try { saved = localStorage.getItem(`"theme`"); } catch (e) {}`n    var light = saved ? saved === `"light`" : window.matchMedia(`"(prefers-color-scheme: light)`").matches;`n    if (light) document.documentElement.setAttribute(`"data-theme`", `"light`");`n  })();`n"
+    # The page's one script and a Content-Security-Policy (G09) that lets only that exact script run: no other
+    # script, no outside files, no forms. The site is dark unless the visitor chose light on it (the saved "theme"
+    # is shared with the homepage); the computer's or browser's colour setting is never used.
+    $themeJs = @'
+
+  (function () {
+    var d = document.documentElement, t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    d.setAttribute("data-theme", t === "light" ? "light" : "dark");
+    document.addEventListener("DOMContentLoaded", function () {
+      var b = document.getElementById("theme");
+      if (!b) return;
+      function show() {
+        var l = d.getAttribute("data-theme") === "light" ? "Switch to dark theme" : "Switch to light theme";
+        b.setAttribute("aria-label", l); b.title = l;
+      }
+      b.addEventListener("click", function () {
+        var next = d.getAttribute("data-theme") === "light" ? "dark" : "light";
+        d.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+        show();
+      });
+      b.hidden = false;
+      show();
+    });
+  })();
+
+'@
+    $themeJs = $themeJs.Replace("`r`n", "`n")
     $jsHash = [Convert]::ToBase64String([Security.Cryptography.SHA256]::Create().ComputeHash($u.GetBytes($themeJs)))
+    $sun = '<svg class="sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+    $moon = '<svg class="moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>'
     return @"
 <!DOCTYPE html>
-<html lang="$($d.language)">
+<html lang="$($d.language)" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-$jsHash'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-$jsHash'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
 $robots<title>$title (version $($d.version))</title>
 <link rel="canonical" href="$canonical">
 <link rel="icon" type="image/png" href="${depth}logo.png">
 <script>$themeJs</script>
 <style>
-  :root { --bg: #0d121c; --card: #18212f; --border: #263244; --text: #e8edf4; --dim: #9aa8bb; --cyan: #06b6d4; color-scheme: dark; }
-  :root[data-theme="light"] { --bg: #f5f7fb; --card: #ffffff; --border: #d5deea; --text: #0f1a2b; --dim: #4b5b72; --cyan: #0b7f99; color-scheme: light; }
+  @font-face { font-family: Manrope; src: url(${depth}fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+  :root { --bg: #0a1016; --card: #111a23; --border: #23323c; --text: #f5f9fb; --dim: #acbbc8; --cyan: #56e7ba; color-scheme: dark; background: var(--bg); }
+  :root[data-theme="light"] { --bg: #fbfdfc; --card: #ffffff; --border: #dce6e6; --text: #10212d; --dim: #506475; --cyan: #00755d; color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
-  a { color: var(--cyan); } code { font-size: .92em; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 17px/1.65 Manrope, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  a { color: var(--cyan); text-underline-offset: 3px; } code { font-size: .92em; }
+  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
+  #theme { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; }
+  #theme[hidden] { display: none; }
+  #theme:hover { border-color: var(--cyan); }
+  #theme svg { width: 20px; height: 20px; }
+  #theme .moon, :root[data-theme="light"] #theme .sun { display: none; }
+  :root[data-theme="light"] #theme .moon { display: block; }
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px; }
   nav { border-bottom: 1px solid var(--border); }
   nav .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; min-height: 60px; }
@@ -138,6 +175,7 @@ $robots<title>$title (version $($d.version))</title>
 <nav><div class="wrap">
   <a class="brand" href="$depth"><img src="${depth}logo.png" alt="" width="30" height="30">GlucoWin <span class="beta">PUBLIC BETA</span></a>
   <div class="links"><a href="$depth">Home</a><a href="${depth}terms/">Terms</a><a href="${depth}privacy/">Privacy</a><a href="https://github.com/marhgilbm/GlucoWin/releases/latest">Download</a></div>
+  <button id="theme" type="button" aria-label="Switch to light theme" title="Switch to light theme" hidden>$sun$moon</button>
 </div></nav>
 <main class="wrap" data-sha256="$hash">
 $draft<div class="meta">
