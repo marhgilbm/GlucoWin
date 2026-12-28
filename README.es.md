@@ -1,534 +1,132 @@
-<p align="center"><img src="docs/logo.png" width="128" alt="GlucoWin"></p>
+<p align="center"><img src="docs/logo.png" width="96" alt="Logo de GlucoWin"></p>
 
-<h1 align="center">GlucoWin <sup>Beta pública</sup></h1>
+<h1 align="center">GlucoWin</h1>
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
 
-<p align="center"><b>Tu glucosa siempre a la vista en el PC con Windows.</b></p>
-<p align="center">🌐 <a href="https://glucowin.macuha.com/"><b>Sitio web: glucowin.macuha.com</b></a> (en inglés)</p>
+<p align="center"><b>Tu glucosa, siempre a la vista.</b></p>
+<p align="center">GlucoWin es un complemento para Windows para quienes usan un MCG: tu última lectura se queda en pantalla en un pequeño overlay, encima del trabajo, los vídeos y los juegos.</p>
+<p align="center">Windows 10 y 11 · Gratis y de código abierto · <a href="LICENSE">Licencia MIT</a> · Beta pública</p>
 
-> [!NOTE]
-> **GlucoWin es un fork de [Jaam196/GlucoPC](https://github.com/Jaam196/GlucoPC)**, el GlucoPC original creado por Jaam196. Todo el mérito de la aplicación original es de ese proyecto. Este fork también se llamaba GlucoPC hasta la versión 2.8.0, cuando pasó a llamarse GlucoWin para que no se confunda con el original (consulta [Si vienes de GlucoPC](#si-vienes-de-glucopc)).
->
-> Este fork lo mantiene por separado [marhgilbm](https://github.com/marhgilbm). Añade correcciones de seguridad, un instalador integrado con actualizaciones automáticas, un Panel rediseñado con nuevos gráficos y estadísticas, historial durante el tiempo que quieras, exportación a CSV y PDF, traducción al filipino y más: consulta **[Novedades de este fork](#novedades-de-este-fork)**. Las correcciones de seguridad y del instalador también se han ofrecido al proyecto original en la [pull request #3](https://github.com/Jaam196/GlucoPC/pull/3).
->
-> Las descargas de esta página son las versiones propias de este fork. Para la versión original, consulta [las versiones del proyecto original](https://github.com/Jaam196/GlucoPC/releases).
+## 🧪 Beta pública: límites conocidos
 
 > [!WARNING]
 > **GlucoWin está en beta pública.** Las lecturas pueden llegar tarde o faltar, y las alertas pueden fallar. Sigue usando la app oficial de tu MCG o tu receptor. No dependas de GlucoWin para decisiones de tratamiento ni para alertas de emergencia.
 
-<p align="center">
-<a href="../../releases/latest"><b>⬇ Descargar GlucoWin (beta pública)</b></a>
-<br><sub><a href="#-beta-pública-límites-conocidos">Límites conocidos</a> · <a href="https://glucowin.macuha.com/terms/">Términos y condiciones (en inglés)</a> · <a href="https://glucowin.macuha.com/privacy/">Política de privacidad (en inglés)</a> · <a href="../../issues">Ayuda y comentarios</a></sub>
-<br><sub>⚠ Sin firma digital: Windows o tu antivirus pueden avisarte. <a href="#si-windows-o-tu-antivirus-avisan">Qué hacer</a> · 🛡 <a href="https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection">Análisis de URL en VirusTotal</a></sub>
-</p>
+Los informes son estimaciones, no resultados de laboratorio, y la ayuda se da en la medida de lo posible, sin servicio de emergencias. Lee los [límites conocidos](docs/KNOWN_LIMITATIONS.es.md) antes de confiar en él.
+
+<p align="center"><a href="https://github.com/marhgilbm/GlucoWin/releases/latest/download/GlucoWin.exe"><b>⬇ Descargar para Windows</b></a> · <a href="https://glucowin.macuha.com/">Sitio web (en inglés)</a> · <a href="https://github.com/marhgilbm/GlucoWin/releases/latest">Notas de la versión</a></p>
+<p align="center"><sub>Sin firma de código de Windows, así que Windows puede avisarte: <a href="#si-windows-o-tu-antivirus-avisan">qué hacer</a> · <a href="docs/VERIFY_DOWNLOAD.es.md">comprobar una descarga</a> · 🛡 <a href="https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection">Análisis de URL en VirusTotal</a></sub></p>
 
 <p align="center"><a href="https://glucowin.macuha.com/"><img src="docs/readme/hero.png" width="640" alt="El Panel de GlucoWin con el overlay mostrando 109 mg/dL, bajando, y un minigráfico"></a></p>
 
-## 🧪 Beta pública: límites conocidos
+## 📡 Fuentes de datos compatibles
 
-GlucoWin aún está en desarrollo y se mantiene en el tiempo libre del mantenedor.
+GlucoWin lee tu glucosa del servicio al que tu sensor ya envía los datos. No se conecta al sensor directamente.
 
-- **Las lecturas pueden llegar tarde o faltar.** Dependen de tu conexión, de tu PC y de los servicios de glucosa, que pueden cambiar o bloquear su conexión sin aviso.
-- **Las alertas pueden fallar.** Dependen del sonido, las notificaciones, la suspensión y la energía de Windows. Mantén activadas las alarmas de tu app oficial o tu receptor, sobre todo de noche.
-- **Los informes son estimaciones,** no resultados de laboratorio.
-- **La impresión** se ha comprobado con la impresora integrada de Windows *Microsoft Print to PDF*, no con todas las impresoras. Revisa la vista previa y la primera página impresa.
-- **La ayuda se da en la medida de lo posible,** sin plazos de respuesta ni servicio de emergencias. En una emergencia, llama a los servicios de emergencia de tu zona.
-- **Antes de usarlo,** GlucoWin te pide leer y aceptar sus [Términos y condiciones](https://glucowin.macuha.com/terms/) (en inglés; ver también la [Política de privacidad](https://glucowin.macuha.com/privacy/)). No se inicia nada hasta que aceptas.
+| Tu sensor o app | Qué elegir en GlucoWin |
+|---|---|
+| FreeStyle Libre 1, 2, 3 | **LibreLinkUp**, con una cuenta de seguidor de LibreLinkUp |
+| Dexcom G6, G7, ONE | **Dexcom Share**, con la cuenta de Dexcom de quien lleva el sensor |
+| Medtrum | **Medtrum EasyFollow**, con una cuenta de seguidor de EasyFollow |
+| Nightscout | **Nightscout / Juggluco / xDrip+**, con la dirección y el API secret de tu sitio |
 
-Informa de problemas e ideas en [Issues](../../issues). No incluyas contraseñas, datos personales, lecturas de glucosa ni capturas con información de salud. Para problemas de seguridad, usa el [aviso privado](SECURITY.md).
+Juggluco y xDrip+ en Android, y Ottai, también usan la opción de Nightscout, y el modo demostración no necesita sensor. La [guía de configuración de fuentes](docs/SOURCES.md) (en inglés) explica cada servicio paso a paso.
 
-## ⭐ Lo más destacado
-
-- 🩸 **Siempre a la vista**: un pequeño overlay muestra tu glucosa, la tendencia y la hora encima de juegos, vídeos y trabajo, sin tener que coger el móvil.
-- 🔔 **Alarmas que se notan**: bajadas, subidas, cambios rápidos y falta de datos, con sonido, animaciones llamativas en el overlay, o ambas cosas.
-- 📊 **Un Panel completo**: historial de hasta un año o más, tiempo en rango, media por hora, GMI y variabilidad, todas las lecturas por día o por intervalo de fechas, y las cifras exactas al pasar el ratón.
-- 🩺 **Informe para la consulta médica**: un botón del Panel prepara un informe para tu cita, de los últimos 7, 14, 30 o 90 días o de las fechas que elijas: estadísticas comparadas con el periodo anterior, el gráfico del historial y los patrones diarios (AGP) y, si quieres, hasta siete gráficos más con sus datos, tus lecturas y un glosario. Revisa cada página y luego imprímelo o guárdalo en PDF, en papel Carta o A4. [Cómo hacerlo](#-preparar-una-consulta-médica)
-- 🖨️ **Imprime o guarda cualquier tarjeta**: Historial, Estadísticas e Informes abren la misma vista previa de impresión, lista para imprimir o guardar en PDF. Elige ahí el periodo, uno predefinido o tus propias fechas de inicio y fin, sin cambiar el Panel. Los informes se imprimen siempre en horizontal.
-- 📡 **Funciona con tu sensor**: FreeStyle Libre (LibreLinkUp), Dexcom Share, Medtrum y Nightscout (también Juggluco y xDrip+).
-- 👨‍👩‍👧 **Sigue a varias personas**: cada una con su cuenta, su historial y sus alarmas. Elige a una persona en el Panel para ver sus lecturas, estadísticas e informes, y ve a todas a la vez en el overlay.
-- 🔄 **Se actualiza sola**: la copia instalada comprueba al abrirse, como mucho una vez al día, y pregunta antes de instalar una versión nueva.
-- 🔒 **Privada**: tus datos se quedan en tu PC. GlucoWin lee tus lecturas del servicio en el que inicias sesión y las guarda solo en tu ordenador: nunca las sube ni las comparte con nadie más, y no envía datos de uso. Las contraseñas se cifran con tu cuenta de Windows, y tu historial de glucosa también, por defecto. Además, no aparece cuando compartes pantalla en Teams, Zoom o Discord. [Detalles](#-política-de-privacidad)
-- 🌍 **13 idiomas** y **15 temas**, gratis y de código abierto.
-
-
----
-
-## 👋 Una herramienta nueva: ¡pruébala y cuéntanos!
-
-GlucoWin es una **herramienta nueva** y gratuita, hecha con cariño para quienes pasamos muchas horas delante del ordenador (trabajando, estudiando o jugando) y queremos ver la glucosa **sin coger el móvil**.
-
-Nos encantaría que la probaras. Todas las opiniones son bienvenidas, y no hace falta saber programar para ayudar:
-
-- 💬 **Ideas, dudas o simplemente contarnos qué tal**: abre un [Issue](../../issues/new/choose). Elige **Idea o mejora** para ideas, o un *issue* en blanco para dudas.
-- 🐞 **Si algo falla**: abre un [Issue](../../issues/new/choose) diciendo tu versión de Windows, tu fuente de datos (LibreLinkUp, Dexcom, Nightscout…) y qué ha pasado. **Nunca pongas tu contraseña ni datos personales.**
-- 🌍 **Traducciones**: si ves un texto raro en tu idioma, dínoslo o mejóralo tú.
-
-¡Gracias por probarla! 💙
-
----
-
-## 🙏 Gracias a GlucoDataHandler
-
-GlucoWin existe gracias a **[GlucoDataHandler](https://github.com/pachi81/GlucoDataHandler)**, la app de Android de **Michael Pach ([@pachi81](https://github.com/pachi81))**, que es el **creador original** de la idea y de la forma de leer los datos de LibreLinkUp, Dexcom Share, Medtrum y Nightscout.
-GlucoWin **no es una app oficial** de GlucoDataHandler: es una versión **para PC (Windows)** hecha desde cero e inspirada en ella. Si usas Android, usa y apoya GlucoDataHandler. ¡Muchas gracias, pachi81! 💙
-
-## 🤖 Hecho con Claude
-
-Esta aplicación se creó conversando con **Claude** (Anthropic), sin escribir el código a mano. Es una aplicación **terminada y funcional**, pero **se puede mejorar**: cualquiera puede descargarla, estudiarla, modificarla y crear su propia versión. Las mejoras, traducciones y correcciones son bienvenidas (*issues* y *pull requests*).
-
-## 🔍 Auditado de forma independiente por ChatGPT
-
-El código de GlucoWin lo revisa **otra IA**: **ChatGPT** (OpenAI) audita el código fuente que escribe Claude. Hasta ahora, eso son varias rondas de auditorías de seguridad y privacidad y tres rondas de auditorías de los cálculos.
-
-**Por qué importa auditar.** GlucoWin maneja cosas delicadas: tus lecturas de glucosa, las contraseñas de tus cuentas de glucosa y cifras como el GMI y el tiempo en rango que puedes mirar para entender tu diabetes. Un fallo ahí no es solo una molestia: podría exponer tus datos o mostrar un número equivocado. Un código que funciona cuando lo pruebas puede fallar en situaciones que nadie probó, así que alguien más tiene que buscarlas a propósito.
-
-**Por qué otra IA.** Quien escribe el código, sea una persona o una IA, suele pasar por alto las mismas cosas al revisarlo, porque lo revisa con las mismas suposiciones con las que lo escribió. Una IA entrenada de otra forma, por otra empresa, tiene otros puntos ciegos y se hace otras preguntas. Funciona como una segunda opinión de otro médico: es más útil cuando no viene del que dio la primera.
-
-**Cómo funciona:**
-1. ChatGPT revisa el código fuente y anota cada problema que encuentra.
-2. Claude reproduce cada hallazgo antes de corregirlo, para no "arreglar" nada que no estuviera roto de verdad. Luego añade una prueba automática que fallaría si el problema volviera. GlucoWin tiene ya unas 3.000 de estas comprobaciones, que se ejecutan con cada cambio.
-3. Las correcciones vuelven a ChatGPT en la siguiente ronda de auditoría.
-
-Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se corrigió y cómo se probó.
-
-**Lo que esto no significa.** Estas auditorías las hace una IA, no una empresa profesional de seguridad. No son una certificación, no pueden garantizar que la app no tenga fallos y no son una validación clínica de sus cifras. GlucoWin sigue siendo una **beta pública** y una pantalla complementaria: tu app del MCG, tu receptor o tu glucómetro siguen siendo la referencia.
-
-## ✨ Funciones
-
-### Novedades de este fork
-
-**Informes** (una tarjeta con una lista desplegable de informes, con sus propias fechas, aparte de las de la tarjeta Estadísticas, una explicación ⓘ, cifras al pasar el ratón, ⤢ ampliar, ↓ exportar a CSV y guardar como PDF)
+## ✨ ¿Por qué GlucoWin?
 
 | | |
 |---|---|
-| 📅 **Lecturas por día / por intervalo de fechas** | Todas las lecturas de un día o entre dos fechas cualesquiera, sin promedios, elegidas en un calendario con los colores del tema. |
-| 📈 **GMI por día** | Cómo cambia tu GMI de 14 días de un día a otro ("Datos insuficientes" si no hay lecturas suficientes). |
-| 🩺 **Perfil de glucosa (AGP)** | Tu día típico: la mediana y la dispersión de tus lecturas a cada hora, el informe que usan las consultas de diabetes. |
-| 📉 **Bajas y altas por día** | Cuántas veces al día la glucosa estuvo baja o alta durante al menos 15 minutos, y cuánto tiempo. |
-| 🕒 **En rango por hora del día** | Barras apiladas de bajo / en rango / alto para cada hora: a qué horas suelen ocurrir las bajadas y las subidas. |
-| 📆 **Por día de la semana** | Las mismas barras apiladas para cada día de la semana, con la media y el número de lecturas. |
-| ⏰ **Media por hora del día** | La media de la glucosa de cada hora en cualquier intervalo de fechas. |
-| 📶 **Rango diario** | Una barra por día de la lectura más baja a la más alta, en los colores del rango, con una marca en la media. |
-| 📊 **Distribución** | Un histograma de tus lecturas por valor, con tu rango objetivo sombreado. |
+| 🩸 **Overlay siempre visible** | Tu lectura, las flechas de tendencia, el cambio y el tiempo desde la última lectura, con un minigráfico opcional, encima de todo. Doble clic para abrir el Panel. |
+| 🔔 **Alarmas configurables** | Muy baja, baja, alta, muy alta, subida o bajada rápida y sin datos, con sonido, animaciones en el overlay o ambas cosas, además de periodo inactivo y posponer. |
+| 👨‍👩‍👧 **Varias personas** | Sigue a tu familia, cada persona con su cuenta, su historial y sus alarmas. El overlay las muestra a todas a la vez. |
+| 📊 **Panel y estadísticas** | Historial de hasta un año o todo, tiempo en rango, media, GMI y variabilidad, con los valores exactos al pasar el ratón. |
+| 📈 **10 informes** | Perfil de glucosa (AGP), GMI por día, bajas y altas, en rango por hora, por día de la semana, rango diario, distribución y todas las lecturas por día o por intervalo de fechas. |
+| 🩺 **Informe para la consulta médica** | Unas pocas páginas impresas para tu cita, con vista previa página a página. |
+| 🖨️ **PDF, impresión y CSV** | Imprime o guarda cualquier tarjeta en PDF, siempre en horizontal, o exporta sus cifras a CSV. |
+| 🎨 **15 temas, 13 idiomas** | Temas oscuros y claros, cuatro de ellos aptos para daltonismo, y el idioma de Windows detectado automáticamente. |
+| 🔒 **Datos en tu PC y controles de privacidad** | Las lecturas se guardan en tu PC. Las contraseñas y, por defecto, tu historial se cifran con tu cuenta de Windows. |
+| 📱 **PhoneBox** (opcional) | Envía tu glucosa y tus alarmas a un móvil Android viejo convertido en pantalla. [Configurar PhoneBox](docs/PHONEBOX.es.md) |
 
-**Informe para la consulta médica e impresión** (nuevo en 2.10.10, mejorado en 2.10.11 y 2.10.12)
+<p align="center"><img src="docs/readme/features.png" width="820" alt="El overlay con la lectura, las flechas de tendencia, el cambio, el tiempo desde la última lectura y un minigráfico; y dos personas seguidas a la vez, Anna y Ben"></p>
 
-| | |
-|---|---|
-| 🩺 **Informe para la consulta médica** | El botón **Informe para la consulta médica**, arriba en el Panel, prepara un informe para tu cita, con una vista previa de cada página antes de imprimirlo o guardarlo. |
-| 📅 **Periodo del informe** | Los últimos 7, 14, 30 o 90 días, o fechas personalizadas. |
-| ↔️ **Comparar con el periodo anterior** | Media, tiempo en rango, por debajo y por encima del rango y cobertura de datos, junto a los mismos días justo antes. |
-| 🧩 **Elige las secciones** | Resumen de estadísticas (con Comparar con el periodo anterior), Gráfico del historial y Patrones diarios (AGP) vienen marcados; desmarca los que no necesites. |
-| 📊 **Siete gráficos más** (nuevo en 2.10.12) | Añade cualquier gráfico de la tarjeta Informes: **GMI por día**, **Bajas y altas por día**, **En rango por hora del día**, **Por día de la semana**, **Media por hora del día**, **Rango diario** y **Distribución**. Vienen sin marcar. |
-| 🔢 **Incluir los datos** (nuevo en 2.10.12) | Debajo de cada uno de esos gráficos, **Incluir los datos** añade las cifras del gráfico en una tabla en la página siguiente, por ejemplo una fila por día o una por hora. Las 24 filas de las tablas por hora caben en una página. |
-| 🕳️ **Los huecos se ven como huecos** (nuevo en 2.10.12) | En la tabla de bajas y altas, un día sin ninguna lectura muestra guiones y **Sin datos**, para no confundirlo con un día sin bajas ni altas. Un gráfico sin lecturas en el periodo lo dice en su página. Todas las secciones de un informe usan la misma copia de tus lecturas, hasta el mismo momento, así que sus cifras coinciden. |
-| 📋 **Páginas opcionales** | Tus lecturas registradas en columnas compactas, y un glosario de los términos usados, en orden alfabético. |
-| ☑️ **Opciones fáciles de leer** (nuevo en 2.10.12) | Las opciones que aún no se pueden cambiar, como **Incluir los datos** con su gráfico sin marcar, se leen bien en los temas oscuros. |
-| 👤 **Nombre en el informe** | Con una persona, escribe un nombre solo para este informe, o déjalo vacío. Con varias personas, el informe lleva automáticamente el nombre de la persona elegida en el Panel; marca **Ocultar el nombre de la persona** para quitarlo de las páginas y del nombre del archivo. |
-| 🖨️ **Imprimir o guardar** | **Imprimir…** abre la ventana Imprimir de GlucoWin: elige la impresora, todas las páginas, la página actual o un intervalo, y el número de copias. Los informes se imprimen siempre en horizontal, en Carta o A4, y GlucoWin comprueba antes que la impresora tiene ese papel. Los nombres largos de impresora se acortan por el medio, para distinguir bien impresoras con nombres parecidos. O pulsa **Guardar PDF…**. |
-| 📄 **PDF desde Historial y Estadísticas** | El botón PDF de las tarjetas Historial y Estadísticas abre la misma vista previa para el rango de esa tarjeta, y el de la tarjeta Informes hace lo mismo con el informe que se ve. |
-| 📅 **Elige el periodo en la vista previa** | La vista previa de cada tarjeta empieza con lo que muestra la tarjeta, y puedes cambiarlo ahí: Historial y Estadísticas ofrecen los rangos de la tarjeta o **Fechas personalizadas**, e Informes ofrece 7, 14, 30 o 90 días o **Fechas personalizadas**, también periodos de más de un año. Cambiarlo en la vista previa nunca cambia la tarjeta. |
-| 🗓️ **Calendario** | Las fechas abren un calendario con los colores de tu tema; los días con lecturas tienen un punto. Con el teclado: las flechas mueven un día o una semana, Re Pág y Av Pág un mes, Inicio y Fin el primer o el último día del mes, e Intro elige el día. |
-| ⚠️ **Avisos del historial** | Si una parte del historial estaba dañada o no se pudo leer, o GlucoWin no puede comprobarlo, el informe lo dice en su primera página. |
-| 🔗 **El mismo pie en cada página** | Cuándo se hizo el informe, un recordatorio de que es solo informativo, y la web de GlucoWin como enlace y código QR. |
-
-**Panel**
-
-| | |
-|---|---|
-| 🧭 **Diseño renovado** | Una columna de Estadísticas junto al Historial, con Estadísticas e Informes de tamaño parecido, y todo cabe en la ventana sin desplazarse. |
-| 🍩 **Estadísticas** | Un anillo de tiempo en rango, media, GMI (% y mmol/mol), variabilidad y desviación estándar, cada una con su explicación ⓘ, con su propio periodo de 3 horas a todo. |
-| 📉 **Gráfico del historial más largo** | Periodos de hasta 1 año o todo, con los periodos largos promediados de forma que las bajadas y subidas sigan viéndose. |
-| 🖱️ **Cifras al pasar el ratón** | Señala cualquier gráfico para ver el valor exacto, la hora o el número de lecturas. |
-| 📄 **Exportar a CSV** | Guarda las lecturas del gráfico del historial, o las cifras de cualquier informe, para Excel o tu médico. |
-| 🖨️ **Imprimir o guardar en PDF** | Las tarjetas Historial, Estadísticas e Informes abren cada una una vista previa de impresión, lista para imprimir o guardar en PDF para una consulta. |
-| ☰ **Menú lateral plegable** | Pliega el menú a solo iconos para tener más espacio. |
-| 🖱️ **Doble clic en el overlay** | Abre el Panel directamente. |
-
-**Datos, instalación y actualizaciones**
-
-| | |
-|---|---|
-| 🗂️ **Historial durante el tiempo que quieras** | Días, meses, años o ilimitado, en lugar de 8 días fijos, en un archivo de historial más rápido. |
-| 🏷️ **Nombre y logo nuevos** | GlucoPC ahora se llama GlucoWin y tiene su propio logo, para que no se confunda con el original. Un GlucoPC instalado se traslada solo, con toda su configuración y su historial ([Si vienes de GlucoPC](#si-vienes-de-glucopc)). |
-| 📦 **Instalador integrado** | Se instala en tu carpeta de usuario y aparece en las aplicaciones instaladas de Windows; sin scripts que los antivirus marquen. |
-| 🔄 **Actualizaciones automáticas** | Una comprobación diaria que pregunta primero, y luego descarga, verifica e instala la versión nueva por sí sola, y vuelve a abrirse en el Panel. |
-| 🔒 **Seguridad** | Actualizaciones automáticas firmadas, historial de glucosa cifrado con copia de seguridad y restauración, usuarios y tokens cifrados, comprobaciones más seguras de Nightscout y de los servidores, un historial aparte cuando cambias de cuenta, un borrado del historial que dice exactamente qué hizo, y ningún valor de glucosa, contraseña ni nombre en los registros. |
-| 📖 **[Guía de configuración de fuentes](docs/SOURCES.md)** | Configuración paso a paso de cada servicio compatible, incluido Ottai mediante Nightscout (en inglés). |
-
-**Idiomas**
-
-| | |
-|---|---|
-| 🇵🇭 **Traducción al filipino** | 13 idiomas en total, con todas las pantallas e informes nuevos traducidos. |
-| 🌐 **Mejoras de idioma** | Lista de idiomas en orden alfabético, "Automático" muestra el idioma real de Windows, GlucoWin se vuelve a abrir en el idioma nuevo, y se tradujeron los textos que seguían en español. |
-
-### Overlay
-
-- **Flotando encima de todo**: juegos en modo ventana sin bordes, vídeos, trabajo.
-- **Fácil de manejar**: se mueve arrastrando, **doble clic para abrir el Panel**, se bloquea o deja pasar los clics.
-- **Muestra lo que elijas**: flecha de tendencia, delta, tiempo, IOB/COB, la otra unidad, un mini gráfico y un **reloj de 12/24 h**.
-- **A tu gusto**: transparencia general y del fondo, tamaño, esquinas, colores, contorno, **tipos de letra distintos** para los números, los textos y el reloj, y tu propia **imagen de fondo**.
-- **Animaciones por nivel**: cuando la glucosa baja o sube de los niveles que elijas, el overlay late, tiembla, rebota, brilla o parpadea. **Combina dos animaciones**, con color, intensidad y velocidad, y anima **solo el número** o todo el overlay.
-
-### Alarmas
-
-- **Muy baja, baja, alta, muy alta, sin datos, subida rápida y bajada rápida.**
-- **Sonido propio** (wav/mp3), repetición, periodo inactivo y posponer.
-- **Tipo de aviso por alarma**: *Sonido y animación*, *Solo sonido* o *Solo animación (sin sonido)*. La animación dura mientras siga la alarma.
-- **Modo notificación (sin sonido)**: un solo ajuste cambia **todas** las alarmas a solo animación, desde *Alarmas* o el icono de la bandeja.
-- **9 animaciones de alarma**: parpadeo, sirena, franjas de peligro, escáner, latido rojo, terremoto, arcoíris, borde de neón e interferencia.
-- **Las alarmas de solo animación se ven aunque el overlay esté apagado**, o si lo apagas durante una alarma: se abre en su lugar una ventana de alarma sin sonido, que se cierra cuando termina la alarma.
-- **Solo avisan las lecturas actuales**: una lectura con hora en el futuro (por ejemplo, por un reloj del PC mal puesto), una lectura antigua descargada más tarde o una de una conexión que acabas de cambiar nunca hace sonar una alarma ni llega al móvil. Un problema con el reloj se muestra como aviso.
-- La alarma **sin datos** cuenta desde la primera lectura: no suena para una conexión que todavía no ha recibido ninguna.
-
-### Panel y estadísticas
-
-- **Valor actual grande** con tendencia, delta, fuente y estado de la conexión.
-- **Gráfico del historial** de 3 horas a 1 año, o todo; pasa el ratón para ver el valor y la hora de cada lectura.
-- **Estadísticas** con su propio periodo a elegir:
-  - un **anillo de tiempo en rango** (muy alta, alta, en rango, baja, muy baja), como partes del tiempo que cubren tus lecturas; pasa el ratón para ver cuánto del periodo no tuvo datos;
-  - **media, GMI** (en % y mmol/mol), **variabilidad (CV)**, **desviación estándar** y número de lecturas (también cuánto del periodo tiene datos: "80 de 90 días", o "3 de 24 h" en periodos más cortos), cada una con su explicación ⓘ. El GMI solo aparece si el periodo abarca al menos 14 días naturales y las lecturas cubren al menos el 70 % de su tiempo; si no, dice "Datos insuficientes".
-- **Lecturas por día o por intervalo de fechas**: todas las lecturas entre las fechas que elijas, con un calendario en los colores del tema.
-- **GMI por día**: un gráfico de líneas con el GMI de cada día de un intervalo de fechas, calculado con los 14 días naturales hasta ese día incluido, con la misma regla del 70 % ("Datos insuficientes" si no); el día de hoy se marca como parcial.
-- **Media por hora del día**: una barra por cada hora del día con la media de la glucosa de esa hora en un intervalo de fechas, en los colores de los valores sobre tu rango objetivo; pasa el ratón por una barra para ver su media y el número de lecturas.
-- **Perfil de glucosa (AGP)**: todas las lecturas de un intervalo de fechas puestas sobre un solo día de 24 horas: la línea de la mediana con bandas para el 50 % y el 90 % centrales de las lecturas, la misma vista que usan las consultas de diabetes; pasa el ratón para ver las cifras de cada media hora, de cuántos días y lecturas sale, y un aviso cuando es limitado (datos de menos de 2 días).
-- **Bajas y altas por día**: para cada día de un intervalo de fechas, cuántas veces la glucosa estuvo por debajo o por encima de tu rango objetivo durante al menos 15 minutos; un hueco en los datos termina un episodio; pasa el ratón por un día para ver los episodios y su duración total.
-- **En rango por hora del día**: una barra apilada por cada hora del día en un intervalo de fechas, como partes del tiempo, que muestra a qué horas suelen ocurrir las bajadas y las subidas.
-- **Por día de la semana**: una barra apilada por cada día de la semana en un intervalo de fechas, como partes del tiempo, con la media y el número de lecturas al pasar el ratón.
-- **Rango diario**: una barra por cada día de un intervalo de fechas desde su lectura más baja hasta la más alta, en los colores de por debajo, dentro y por encima de tu rango objetivo, con una marca en la media.
-- **Distribución**: un histograma de las lecturas de un intervalo de fechas por valor (franjas de 10 mg/dL o 0,5 mmol/L, cada una con su límite inferior incluido y el superior no), en los colores de los valores, con tu rango objetivo sombreado.
-- **Ampliar**: el botón ⤢ arriba a la derecha de la tarjeta **Informes** la abre en una ventana grande en el centro de la pantalla, con las mismas vistas, fechas y valores al pasar el ratón. Ciérrala, pulsa Esc o haz clic en su hueco del panel para devolverla.
-- **Exportar a CSV**: el periodo del gráfico del historial, y las cifras de cada informe con el botón de descarga junto a ⤢ en la tarjeta **Informes** (las lecturas, o la tabla del gráfico, para las fechas elegidas).
-- **Vista previa, PDF e impresión**: el botón PDF de las tarjetas **Historial**, **Estadísticas** e **Informes** (también en la ventana ampliada de Informes) abre una vista previa de impresión de esa tarjeta. Empieza con el rango o el informe que muestra la tarjeta; cámbialo en **Periodo del informe** (un rango, de 7 a 90 días, o **Fechas personalizadas** con una fecha de inicio y una de fin) sin cambiar la tarjeta. Elige papel Carta o A4 y, si quieres, las lecturas registradas y un glosario, y luego **Imprimir…** (la ventana Imprimir de GlucoWin: impresora, páginas y copias; siempre en horizontal) o **Guardar PDF…**. Las páginas son blancas, con colores de impresión, sea cual sea tu tema, y todas llevan el mismo pie: cuándo se hizo, un recordatorio de que es solo informativo, y la web de GlucoWin como enlace y código QR. Igual que una exportación CSV, un PDF guardado **no está cifrado**.
-- **Informe para la consulta médica**: el botón de arriba del Panel. Mira [Preparar una consulta médica](#-preparar-una-consulta-médica).
-- **Cabe en la ventana**: sin desplazarse en tamaños normales.
-
-**Cómo se calculan las cifras**
-
-- Cada lectura representa el tiempo hasta la siguiente, si esta llega en menos del doble del intervalo habitual de tus lecturas; si no, un intervalo habitual. Los huecos más largos cuentan como "sin datos", nunca como bajo, en rango o alto.
-- Las partes en rango (el anillo, *En rango por hora del día* y *Por día de la semana*) son partes de ese tiempo cubierto, así que un sensor que envía una lectura por minuto no pesa más que uno que la envía cada 5 o 15 minutos. La media, el GMI, la variabilidad, la desviación estándar, el perfil de glucosa y el número de lecturas siguen usando cada lectura una vez.
-- Ese intervalo habitual se estima a partir de tus lecturas guardadas, porque ninguna fuente de datos indica cada cuánto se registró su historial. Por eso las cifras de cobertura (la regla del 70 % del GMI, los textos al pasar el ratón y las exportaciones) se marcan como *estimadas*: los huecos regulares pueden hacer que parezca mayor de lo que fue.
-- Las medias en mmol/L se convierten antes de redondear, también los puntos promediados de un gráfico de Historial largo, y las exportaciones usan la coma o el punto decimal de tu región.
-- Una lectura justo al final de un periodo cuenta en el siguiente, igual en Estadísticas, GMI por día y todos los informes.
-- En el perfil de glucosa, los días que se muestran son las fechas reales de las lecturas. Una media hora se marca como limitada si sus lecturas vienen de menos de 2 días, o de una sola noche cerca de medianoche.
-- Todas las páginas de un informe en PDF salen de los datos de un mismo momento. Si la persona, las fechas o el historial cambian mientras se guarda, no se escribe nada y GlucoWin te pide que lo exportes de nuevo.
-- Los días y las horas siguen la hora local de tu PC, con los cambios de hora: el día del cambio tiene 23 o 25 horas.
-- En un informe de días completos (fechas personalizadas, o el informe para la consulta médica), "datos en 2 de 3 días" cuenta fechas del calendario: el día del cambio de hora es un día, y hoy cuenta aunque acabe de empezar.
-- Un valor justo en un límite pertenece a una sola franja: tu rango objetivo incluye sus dos extremos, muy baja es por debajo de 54 mg/dL (3,0 mmol/L) y muy alta por encima de 250 mg/dL (13,9 mmol/L).
-- Las versiones anteriores contaban lecturas en lugar de tiempo y usaban límites algo distintos, así que las cifras de las mismas fechas pueden diferir un poco de lo que mostraba una versión anterior.
-- Estas cifras son solo informativas. No están validadas clínicamente; tu app del MCG, receptor o glucómetro sigue siendo la referencia.
-
-### Datos y personas
-
-- **Fuentes de datos**: LibreLinkUp, Dexcom Share, Medtrum EasyFollow, Nightscout (también el servidor web de Juggluco / xDrip+) y modo demostración. **[Guía de configuración paso a paso](docs/SOURCES.md)** (en inglés; incluye Ottai).
-- **Historial durante el tiempo que quieras**: ilimitado por defecto, o los días (mínimo 8), meses o años que elijas (*General → Datos*).
-- **Varias personas a la vez** (opcional): familia, hijos, pareja… cada una con su propia cuenta o servidor, su historial y sus alarmas. El overlay las muestra a todas a la vez (una línea por persona); con el mini gráfico activado, haz clic en un nombre para ver el gráfico de esa persona (su nombre aparece subrayado). El icono de la bandeja las enumera a todas. En el Panel, **Persona:** elige de quién ves la lectura actual, el gráfico de Historial, las Estadísticas y los Informes, también sus exportaciones a PDF y CSV, y la ventana ampliada de Informes indica de quién es el informe (por ejemplo *Informes - Anna*). La lista solo aparece si hay alguien más configurado además de ti.
-- **Cada lectura y cada alarma dicen de quién son**: las ventanas de alarma, las notificaciones, el icono de la bandeja y la barra lateral (plegada o abierta) indican de quién es la lectura. Las personas con nombres iguales o muy parecidos reciben etiquetas cortas que siguen distinguiéndolas.
-- **Copiar la cuenta de la persona principal** (*Usar la cuenta de la persona principal* en **Personas**): la persona copiada no muestra lecturas ni da alarmas hasta que pulsas **Buscar**, eliges su paciente y pulsas **Guardar y conectar**, así nunca muestra las lecturas de la persona principal. No se pueden guardar dos personas con el mismo paciente o la misma conexión.
-- **Cambiar una conexión nunca mezcla las lecturas de dos personas**:
-  - Los cambios en **Fuente de datos** y **Personas** solo se aplican al pulsar **Guardar y conectar**. Si cierras la ventana o sales de la página, GlucoWin pregunta antes, y la conexión actual sigue funcionando (y avisando) mientras editas.
-  - Si cambias el servicio, la cuenta, el servidor, el paciente, o la dirección, el API secret o el token de Nightscout, GlucoWin pregunta qué hacer con el historial actual: **empezar un historial nuevo** (recomendado; el anterior se queda en tu PC, sin usar), **seguir usándolo** solo si confirmas que es la misma persona, o **empezar uno nuevo y borrar el anterior** (se confirma aparte).
-  - Una contraseña nueva para la misma cuenta mantiene el historial, sin preguntar.
-  - **La unidad de Medtrum**: Medtrum no indica si envía mmol/L o mg/dL. Al configurar una conexión de Medtrum, GlucoWin muestra el valor que está enviando Medtrum y cómo lo leería, y pregunta si coincide con tu app de Medtrum. Puedes volver a comprobarlo o cambiarlo cuando quieras (*Unidad de los valores de Medtrum* y *Comprobar con mi app...* en **Fuente de datos**, y para cada persona en **Personas**). Hasta que la unidad esté confirmada o elegida, una conexión nueva, o una cambiada a otra cuenta o paciente, no muestra lecturas. Las conexiones creadas antes de la versión 2.10.7 siguen leyendo mmol/L y se pregunta una vez. Una unidad equivocada nunca muestra un valor falso: no muestra ninguno, y GlucoWin ofrece comprobar la unidad.
-  - **LibreLinkUp y Medtrum** recuerdan a qué persona sigue la cuenta. Si la única persona de esa cuenta pasa a ser otra, GlucoWin deja de guardar lecturas y te pide elegir el paciente de nuevo; nunca las añade al historial de la primera persona. La elección se guarda antes de tomar ninguna lectura, así que guardar **Personas** en ese mismo momento o un reinicio no pueden perderla; si no se puede guardar (por ejemplo, con el disco lleno), GlucoWin lo indica y no toma lecturas de esa persona hasta que pueda. Si una conexión ya tiene lecturas pero GlucoWin no tiene guardado de qué paciente son (por ejemplo, un historial de antes de la 2.10.4), no elige por su cuenta el paciente de la cuenta: no toma nada de esa persona hasta que pulsas **Buscar**, eliges el paciente y pulsas **Guardar y conectar**, y entonces pregunta qué hacer con el historial existente (un historial nuevo y aparte es la opción por defecto). Una persona nueva, o una con el historial vacío, sigue recibiendo automáticamente el único paciente de la cuenta.
-- **Borrar historial** (*General → Datos*) borra las lecturas de todas las personas de este PC, también los historiales que ya no usa ninguna conexión, y te dice exactamente qué se borró. Si un archivo está en uso, lo dice y termina más tarde, incluso después de reiniciar. Hasta que el borrado termina del todo, ese historial no guarda lecturas nuevas ni admite restauraciones, así que no se pierde nada nuevo cuando GlucoWin lo completa. Las lecturas borradas no se vuelven a descargar.
-- **Copia de la configuración** (*General → Datos*): el archivo exportado no contiene contraseñas, tokens ni datos de inicio de sesión. Al importarlo, GlucoWin muestra qué va a cambiar antes de guardar nada, Una conexión importada solo usa un historial existente si se puede comprobar que es la misma cuenta y el mismo servidor; como un archivo exportado no lleva nombres de usuario, secrets ni tokens, al importarlo se empieza un historial nuevo para cada conexión, y el anterior se queda en este PC, sin usar.
-- **Ver la glucosa en un móvil Android** (opcional): envía la glucosa y las alarmas a un móvil viejo convertido en pantalla con [PhoneBox](https://github.com/ersinkoc/phonebox). [Cómo se hace →](docs/PHONEBOX.es.md)
-
-### Aspecto, idiomas y uso diario
-
-- **15 temas** (oscuros y claros, entre ellos cuatro temas claros aptos para daltonismo: Cielo, Niebla, Lavanda y Papel), colores, tipo de letra y **fondos personalizables**, animaciones en toda la app.
-- **Tema Neón Mecha**: estilo de panel de control futurista (morado y verde neón, esquinas cortadas, hexágonos, franjas de peligro, pantalla de arranque animada y transiciones de escáner). También cambia el overlay.
-- **13 idiomas**, con el idioma de Windows detectado automáticamente: español, English, português, français, Deutsch, italiano, Nederlands, polski, Türkçe, русский, 中文, 日本語, Filipino.
-- **Icono en la bandeja** con el valor: clic para el *modo ajuste* rápido, clic derecho para el menú. Un valor más antiguo que *Valor antiguo tras* sale gris en el icono y en el panel rápido, y con ⌛ en la descripción emergente.
-- **Arranca con Windows**, se actualiza sola y no necesita instalar nada más.
-
-## 📸 Capturas
-
-*(Las capturas usan datos de demostración y la interfaz en inglés. Más en la [web](https://glucowin.macuha.com/#screenshots).)*
-
-| Panel | Overlay animado |
-|---|---|
-| ![El Panel: lectura actual, estadísticas, historial, informes y el botón del informe para la consulta médica](docs/readme/shot-dashboard.png) | <img src="docs/demo.gif" alt="El overlay de GlucoWin: el número de glucosa se anima cuando la glucosa está alta"> |
-
-| Varias personas | Ajustes del overlay |
-|---|---|
-| ![Seguir a varias personas: elige la persona en el Panel y todo lo que muestra la sigue](docs/readme/shot-family.png) | ![Ajustes del overlay: tamaño, posición, colores, fuentes y el minigráfico](docs/readme/shot-overlay-settings.png) |
-
-*Elige la persona en el Panel: todo lo que muestra sigue a esa persona.*
-
-| Tema Neón Mecha | Apariencia |
-|---|---|
-| ![GlucoWin con el tema Neón Mecha](docs/readme/shot-theme.png) | ![Apariencia: colores, fuentes y fondos](docs/readme/shot-appearance.png) |
-
-**Informe para la consulta médica** (datos de ejemplo ficticios, en inglés; [PDF de ejemplo completo](docs/sample-visit-report.pdf), 8 páginas: las secciones de siempre más dos gráficos con sus datos y el glosario)
-
-| La ventana del informe | Página 1, guardada en PDF |
-|---|---|
-| ![Informe para la consulta médica: las secciones a la izquierda, con dos de los siete gráficos opcionales y sus casillas Incluir los datos marcados, y una vista previa de la tabla de datos En rango por hora del día a la derecha, con los botones Imprimir y Guardar PDF](docs/readme/shot-visit-report.png) | ![Página 1 de un informe para la consulta médica: estadísticas de 7 días, tiempo en los rangos y comparación con los 7 días anteriores, con el pie y el código QR](docs/readme/visit-page.png) |
-
-**Imprimir o guardar cualquier tarjeta** (datos de ejemplo ficticios; interfaz en inglés)
-
-| Elegir el periodo del informe de una tarjeta | La ventana Imprimir de GlucoWin |
-|---|---|
-| ![La vista previa de la tarjeta Historial con Fechas personalizadas elegidas y el calendario abierto para la fecha de inicio](docs/readme/shot-print-preview.png) | ![La ventana Imprimir: la impresora, todas las páginas, la página actual o un intervalo, las copias, y el papel indicado como Carta, horizontal](docs/readme/shot-print-window.png) |
-
-**Informes** (datos de demostración; *Lecturas por intervalo de fechas* se ve como *Lecturas por día* a lo largo de varios días)
-
-| **Perfil de glucosa (AGP)** | **GMI por día** | **Bajas y altas por día** |
-|---|---|---|
-| ![Perfil de glucosa (AGP)](docs/reports/report-agp.png) | ![GMI por día](docs/reports/report-gmi.png) | ![Bajas y altas por día](docs/reports/report-lows-highs.png) |
-| **En rango por hora del día** | **Por día de la semana** | **Media por hora del día** |
-| ![En rango por hora del día](docs/reports/report-range-by-hour.png) | ![Por día de la semana](docs/reports/report-weekday.png) | ![Media por hora del día](docs/reports/report-hour-average.png) |
-| **Rango diario** | **Distribución** | **Lecturas por día** |
-| ![Rango diario](docs/reports/report-daily-range.png) | ![Distribución](docs/reports/report-distribution.png) | ![Lecturas por día](docs/reports/report-readings-day.png) |
+Lee sobre cada función en la [guía de funciones](docs/FEATURES.es.md), o mira la [galería de la web](https://glucowin.macuha.com/#screenshots) (en inglés).
 
 ## 🩺 Preparar una consulta médica
 
 El **Informe para la consulta médica** reúne en pocas páginas impresas las cifras que suele pedir tu equipo médico.
 
-1. **Elige la persona** (solo si sigues a varias personas): elígela en **Persona:**, arriba en el Panel. El informe es solo de esa persona y lleva su nombre.
-2. **Abre el informe**: pulsa **Informe para la consulta médica**, arriba a la derecha del Panel. Se abre una vista previa de la primera página.
-3. **Elige el periodo** en **Periodo del informe**: 7, 14, 30 o 90 días, o **Fechas personalizadas**, y pulsa **Fecha de inicio** y **Fecha de fin** para elegirlas en el calendario (o usa las flechas, Re Pág y Av Pág, e Intro). Si el periodo termina hoy, hoy cuenta como un día parcial.
-4. **Elige las secciones**: **Resumen de estadísticas** (con **Comparar con el periodo anterior**), **Gráfico del historial** y **Patrones diarios (AGP)** vienen marcados. Para un **informe corto**, déjalo así: unas 3 páginas. Para un **informe más completo**, marca alguno de los siete gráficos extra (**GMI por día**, **Bajas y altas por día**, **En rango por hora del día**, **Por día de la semana**, **Media por hora del día**, **Rango diario**, **Distribución**), y marca **Incluir los datos** debajo de un gráfico para añadir sus cifras en una tabla. **Incluir los datos** solo se puede marcar con su gráfico marcado.
-5. **Páginas opcionales**: **Lecturas registradas** lista cada lectura en columnas compactas, y **Glosario de términos** explica cada cifra. **Incluir los datos** es distinto: muestra solo las cifras de un gráfico, por ejemplo una fila por día, mientras que **Lecturas registradas** lista cada lectura. Las lecturas pueden añadir muchas páginas: 14 días de un sensor que mide cada 5 minutos son unas 4000 lecturas, unas 25 páginas más. Cada gráfico extra añade una página, y sus datos al menos otra. La vista previa muestra el número de páginas antes de imprimir.
-6. **Nombre y papel**: con una persona, escribe un nombre en **Nombre en el informe (opcional)** o déjalo vacío; con varias personas, marca **Ocultar el nombre de la persona** si no debe aparecer en las páginas ni en el nombre del archivo. Elige **Carta** o **A4**.
-7. **Revisa la vista previa** página a página con ‹ ›, y pulsa **Guardar PDF…**, o **Imprimir…** para abrir la ventana Imprimir de GlucoWin: elige la impresora, las páginas (todas, la actual o un intervalo) y el número de copias, y pulsa **Imprimir**. Los informes se imprimen siempre en horizontal. Si la impresora no tiene el papel elegido, GlucoWin te lo dice antes de imprimir: elige otra impresora, cambia el papel en la vista previa o guarda un PDF.
+1. En el Panel, elige la persona en **Persona:** si sigues a varias personas, y pulsa **Informe para la consulta médica**.
+2. En **Periodo del informe**, elige 7, 14, 30 o 90 días, o **Fechas personalizadas**.
+3. **Resumen de estadísticas**, **Comparar con el periodo anterior**, **Gráfico del historial** y **Patrones diarios (AGP)** vienen marcados: unas 3 páginas.
+4. Para un informe más completo, marca alguno de los siete gráficos opcionales. **Incluir los datos**, debajo de un gráfico, añade sus cifras en una tabla, por ejemplo una fila por día, mientras que **Lecturas registradas** lista cada lectura. Los gráficos opcionales, sus datos, **Lecturas registradas** y el **Glosario de términos** vienen sin marcar, y cada uno añade páginas: la vista previa muestra cuántas.
+5. Escribe un nombre o déjalo vacío; con varias personas, puedes ocultarlo. Elige **Carta** o **A4**, revisa la vista previa y pulsa **Imprimir…** o **Guardar PDF…**. Los informes se imprimen siempre en horizontal.
 
-**Mantén tus informes en privado**
+Un informe contiene información de salud, y un PDF guardado **no está cifrado**: guárdalo en un lugar privado. Sus cifras son estimaciones para ayudar en la conversación con tu equipo médico, no un consejo médico.
 
-- Un informe contiene información de salud, y un nombre si lo tiene. Un PDF guardado **no está cifrado**: guárdalo donde solo tú puedas abrirlo, y compártelo solo con quien elijas, como tu equipo médico.
-- Cualquiera puede leer las páginas impresas: recógelas enseguida de una impresora compartida.
-- Con varias personas, comprueba el nombre o la persona de la vista previa antes de imprimir o guardar.
-- GlucoWin nunca envía un informe a ningún sitio: solo se imprime, o se guarda donde tú elijas.
+<p align="center"><img src="docs/readme/shot-visit-report.png" width="820" alt="Informe para la consulta médica: las secciones a la izquierda, con dos de los siete gráficos opcionales y sus casillas Incluir los datos marcados, y una vista previa de la tabla de datos En rango por hora del día a la derecha, con los botones Imprimir y Guardar PDF"></p>
 
-El informe es un resumen para ayudar en la conversación con tu equipo médico. Sus cifras son estimaciones y no están validadas clínicamente: la app de tu MCG, tu receptor o tu glucómetro siguen siendo la referencia, y no sustituye el consejo médico.
+Mira un [informe de ejemplo](docs/sample-visit-report.pdf) (datos ficticios, 8 páginas, en inglés) y la [guía completa](docs/FEATURES.es.md#-preparar-una-consulta-médica).
 
-## ⬇ Instalación
+## 🚀 Primeros pasos
 
-**Requisitos:** Windows 10 u 11. No hay que instalar nada más: GlucoWin usa .NET Framework 4.8, que ya viene con Windows. No necesita permisos de administrador.
+1. **Descarga** `GlucoWin.exe` de la [última versión](https://github.com/marhgilbm/GlucoWin/releases/latest). No lo descargues de otras webs.
+2. **Ábrelo** y lee los Términos y condiciones y la Política de privacidad. Marca las dos casillas y pulsa **Aceptar y continuar**.
+3. **Instálalo o no.** Pulsa **Sí** para instalarlo para tu usuario de Windows, sin permisos de administrador: arranca con Windows y se actualiza solo. O pulsa **No** para [usarlo sin instalar](#usarlo-sin-instalar).
+4. **Conecta tu fuente de datos** en la página **Fuente de datos**: elige tu servicio, inicia sesión y pulsa **Guardar y conectar**.
+5. **Elige tu overlay y tus alarmas** en las páginas **Overlay** y **Alarmas**.
 
-### Descargar
-
-Descarga **`GlucoWin.exe`** de la [página de versiones](https://github.com/marhgilbm/GlucoWin/releases) ([última versión](https://github.com/marhgilbm/GlucoWin/releases/latest)).
-
-> ⚠ **GlucoWin no tiene firma de código.** Windows SmartScreen o tu antivirus pueden avisarte al descargarlo o abrirlo. Consulta [Si Windows o tu antivirus avisan](#si-windows-o-tu-antivirus-avisan) antes de permitirlo.
-
-### Si tu navegador bloquea la descarga
-
-Chrome, Edge y otros navegadores basados en Chromium pueden detener la descarga porque GlucoWin «no se descarga con frecuencia». Las capturas están en inglés; en un navegador en español, los botones se llaman **Conservar** y **Conservar de todos modos**, y el texto puede variar un poco según el navegador.
-
-1. La lista de descargas muestra un aviso de que el archivo no se descarga con frecuencia:
-
-   <img src="docs/browser-warning.png" width="456" alt="Aviso del navegador: GlucoWin.exe no se descarga con frecuencia">
-
-2. Pulsa **⋯** (más opciones) junto al aviso y luego **Keep** (Conservar). Si quieres, pulsa antes **Report this file as safe** (Notificar que este archivo es seguro): cada informe ayuda a que Microsoft sepa que GlucoWin es seguro, y el aviso aparecerá menos para todos.
-
-   <img src="docs/browser-keep.png" width="257" alt="Menú de la descarga con Delete, Keep, Report this file as safe, Learn more y Copy download link">
-
-3. Un cuadro te pide que te asegures de que confías en el archivo. Pulsa la flecha junto a **Delete** (Eliminar) y luego **Keep anyway** (Conservar de todos modos). «Publisher: Unknown» (editor desconocido) es normal, porque GlucoWin no está firmado. Aquí también puedes pulsar **Report this app as safe**.
-
-   <img src="docs/browser-keep-anyway.png" width="400" alt="Cuadro para confirmar que confías en GlucoWin.exe, con el menú de Delete abierto mostrando Keep anyway">
-
-El archivo se guarda entonces en tu carpeta Descargas.
-
-### Instalar
-
-1. Descarga **`GlucoWin.exe`** de la [última versión](../../releases/latest). Descárgalo siempre de esta página, no de otras webs.
-2. Abre `GlucoWin.exe`.
-3. GlucoWin muestra primero sus **Términos y condiciones** y la Política de privacidad. Léelos, marca las dos casillas y pulsa **Aceptar y continuar**. No se inicia nada hasta que lo hagas.
-4. Después, GlucoWin pregunta **«¿Instalar GlucoWin en este PC?»**. Pulsa **Sí**. GlucoWin entonces:
-   - se copia en `%LOCALAPPDATA%\Programs\GlucoWin`;
-   - crea accesos directos en el menú Inicio y en el escritorio;
-   - arranca con Windows (aparece en *Administrador de tareas → Aplicaciones de arranque*);
-   - aparece en *Configuración de Windows → Aplicaciones → Aplicaciones instaladas*.
-
-   La copia instalada se abre sola. Puedes borrar el `GlucoWin.exe` que descargaste.
-5. En **Fuente de datos**, elige tu servicio, escribe tu usuario y contraseña y pulsa **Guardar y conectar**.
-
-> ¿Pulsaste **No**? GlucoWin funciona desde donde está y no vuelve a preguntar. Para instalarlo más tarde: **General → Inicio → Instalar en este PC → Instalar**.
+GlucoWin solo necesita Windows 10 u 11. La [guía de instalación](docs/INSTALLATION.es.md) tiene cada paso, con capturas.
 
 ### Si Windows o tu antivirus avisan
 
-Hay dos tipos de aviso muy distintos. Trátalos de forma distinta.
-
-**1. Avisos de «editor desconocido»: hablan de reputación, no de una detección.** Tu navegador dice que el archivo «no se descarga con frecuencia», o Windows SmartScreen dice «Windows protegió su PC». Aparecen porque `GlucoWin.exe` no está firmado con un certificado de firma de código y lo descarga relativamente poca gente. No significan que se haya encontrado nada en el archivo. Si lo descargaste de la [página de versiones](../../releases/latest) de este repositorio y [lo comprobaste](#comprueba-una-descarga-antes-de-abrirla):
-
-- **Navegador** (Chrome, Edge y similares): pulsa **Conservar** y luego **Conservar de todos modos**. Mira [Si tu navegador bloquea la descarga](#si-tu-navegador-bloquea-la-descarga), con capturas.
-- **Windows SmartScreen**: pulsa **Más información → Ejecutar de todas formas**.
-
-**2. Una detección de Microsoft Defender u otro antivirus** (por ejemplo `Trojan:Win32/Wacatac.H!ml`). Aquí el antivirus cree que el archivo puede ser dañino. Los nombres que acaban en `!ml` vienen del aprendizaje automático, que a menudo marca por error programas nuevos y sin firma, pero eso no se puede dar por hecho con ningún archivo concreto. Así que:
-
-1. **No ejecutes el archivo**, ni lo restaures, permitas o le añadas una excepción, aunque su suma de comprobación coincida. Que la suma coincida solo demuestra que es el archivo publicado aquí, no que sea seguro.
-2. **Notifícalo** con la suma SHA-256 del archivo (la muestran los detalles del antivirus, o `Get-FileHash`, ver abajo) y el nombre de la detección:
-   - al fabricante del antivirus para que lo analice (Microsoft: [enviar un archivo](https://www.microsoft.com/wdsi/filesubmission); la mayoría tiene un formulario para «enviar una muestra»);
-   - y aquí, en una [incidencia de GitHub](../../issues), solo con la suma, el nombre de la detección y la versión de GlucoWin; sin datos personales.
-3. **Úsalo solo cuando ese archivo exacto quede aclarado**: el análisis del fabricante del antivirus dice que está limpio y la detección se retira. Mientras tanto, puedes [compilar GlucoWin tú mismo](#-compilar) desde el código.
-
-Nunca desactives el antivirus, ni añadas una excepción para toda una carpeta, por GlucoWin.
+`GlucoWin.exe` no está firmado con un certificado de firma de código de Windows, así que tu navegador o SmartScreen pueden avisar de un editor desconocido. Ese aviso habla de reputación, no de una detección: si descargaste el archivo de la versión oficial y [lo comprobaste](docs/VERIFY_DOWNLOAD.es.md), puedes conservarlo y abrirlo. Una **detección** de Microsoft Defender u otro antivirus es distinta: no ejecutes, restaures ni permitas el archivo. [Qué hacer en cada caso](docs/INSTALLATION.es.md#si-windows-o-tu-antivirus-avisan)
 
 ### Comprueba una descarga antes de abrirla
 
-1. Descárgalo solo desde la [página de versiones](../../releases/latest) de este repositorio, nunca desde otras webs.
-2. Compara su suma SHA-256 con la que indica la versión. En PowerShell:
-
-   ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\GlucoWin.exe"
-   ```
-
-   El código largo debe coincidir con el de la versión (da igual mayúsculas o minúsculas). Si no coincide, borra el archivo.
-3. Para una comprobación más fuerte, confirma que GitHub lo compiló a partir del código de este repositorio, con la [CLI de GitHub](https://cli.github.com):
-
-   ```powershell
-   gh attestation verify "$env:USERPROFILE\Downloads\GlucoWin.exe" --repo marhgilbm/GlucoWin --signer-workflow marhgilbm/GlucoWin/.github/workflows/release.yml
-   ```
-
-   Debe indicar una atestación verificada hecha por `.github/workflows/release.yml`.
-4. O sáltate la descarga y [compílalo tú mismo](#-compilar).
-
-### Qué demuestra cada comprobación, y qué no
-
-| Comprobación | Demuestra | No demuestra |
-|---|---|---|
-| **Suma SHA-256** (en cada versión) | Que el archivo es exactamente el publicado en esa versión: no se dañó ni se cambió por el camino. | Quién lo hizo, ni que sea seguro. La suma se publica en la misma página, y con la misma cuenta, que el archivo. |
-| **Atestación de compilación** (GitHub) | Que el archivo se compiló en los servidores de GitHub con el flujo de publicación de este repositorio, a partir de un commit concreto. | Que el código de ese commit sea inofensivo. Depende de GitHub y de la cuenta de GitHub. |
-| **Manifiesto de actualización firmado** (actualizaciones automáticas) | Que una actualización se aprobó con la clave de publicación del responsable, que se guarda fuera de GitHub. GlucoWin la comprueba con la clave pública que lleva la copia que ya tienes. | Nada sobre tu **primera** descarga: esa copia trae la clave consigo, así que compruébala como arriba. Tampoco te protege si alguna vez roban la propia clave de publicación. |
-| **Certificado de firma de código** (Authenticode) | Haría que Windows mostrara un editor verificado. **GlucoWin no lo tiene**: el `.exe` no está firmado con Authenticode. | Aun así, un certificado de editor no demuestra que el programa sea inofensivo. |
-
-Ninguna de ellas demuestra por sí sola que un archivo no tenga malware.
-
-🛡 **Análisis de URL en VirusTotal:** [resultados del enlace de descarga](https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection). Es un análisis del **enlace** (URL), tal como estaba en la fecha del análisis, no de un archivo concreto, y cada versión nueva es un archivo nuevo. Para comprobar el archivo que tienes, busca su SHA-256 o súbelo en [virustotal.com](https://www.virustotal.com).
-
-### Actualizar a una versión nueva
-
-**Automático (copias instaladas de todas las versiones de GlucoWin, y GlucoPC 2.6.3 y posteriores):** la primera vez que GlucoWin se abre cada día, consulta las versiones publicadas de este proyecto en GitHub (si dejas GlucoWin abierto varios días, vuelve a consultar la próxima vez que se abra). Si hay una nueva, te pregunta; si dices que no, vuelve a preguntar en la consulta del día siguiente. Pulsa **Sí** y la descarga, la comprueba, la instala y vuelve a abrirse. Puedes desactivar la comprobación diaria, o comprobar al momento, en **General → Actualizaciones**. Una copia que usas sin instalar no busca actualizaciones ni tiene la sección *Actualizaciones*: descarga las versiones nuevas a mano.
-
-- **GlucoWin 2.9.0 y posteriores** solo instalan una actualización que lleva una firma válida hecha con la clave de publicación del responsable, y cuyo tamaño y suma SHA-256 coinciden. Una versión sin firma solo se anuncia, con un enlace para descargarla a mano; una cuya firma, tamaño o suma no coincide se rechaza y no se instala.
-- **Las versiones anteriores** aún no tienen la clave de publicación, así que se actualizan como siempre: comparando la suma SHA-256 publicada con la versión. Eso detecta una descarga dañada, pero no una versión cambiada por alguien que se hiciera con la cuenta de GitHub. A partir de 2.9.0, la firma protege cada actualización siguiente. Con una versión anterior puedes actualizar a mano, con una descarga que hayas [comprobado](#comprueba-una-descarga-antes-de-abrirla).
-
-**A mano:**
-
-1. Descarga el nuevo `GlucoWin.exe`, [compruébalo](#comprueba-una-descarga-antes-de-abrirla) y ábrelo. No hace falta cerrar GlucoWin antes.
-2. GlucoWin pregunta **«Hay una versión nueva de GlucoWin… ¿Actualizar ahora?»** y muestra la versión instalada y la nueva. Pulsa **Sí**.
-
-GlucoWin cierra la copia abierta, sustituye la versión instalada y abre la nueva. Tu configuración, tus cuentas, tu historial y tu elección de arranque con Windows se conservan. Puedes comprobar la versión en **General → Acerca de**.
-
-> Si abres un `GlucoWin.exe` de la misma versión que la instalada (o más antigua), no pregunta nada: simplemente abre el GlucoWin instalado. GlucoWin nunca sustituye una versión más nueva por una más antigua.
-
-> **No uses una versión antigua con los mismos datos.** Las versiones anteriores a la 2.10.4 no conocen los nuevos registros de historiales y pacientes, y podrían mostrar o añadir lecturas en el historial equivocado. Si tienes que volver atrás, haz antes una copia del historial (*General → Datos*) y usa la versión antigua con otra carpeta de datos. GlucoWin no puede impedir que un programa antiguo ignore estos registros.
->
-> **Volver de la 2.10.9 a la 2.10.8:** los ajustes y los historiales siguen funcionando, pero la 2.10.8 no conoce dos ajustes nuevos. Una persona que aún espera a que elijas su paciente después de *Usar la cuenta de la persona principal* empezaría a leer enseguida con la cuenta copiada, y las claves de los widgets de PhoneBox vuelven a numerarse por posición, así que después de quitar o reordenar personas un widget podría mostrar a otra persona. Además, la 2.10.8 puede perder un paciente de LibreLinkUp o Medtrum que eligió automáticamente si se guarda **Personas** en ese mismo momento. Antes de volver atrás, elige el paciente de quien esté esperando. Después, comprueba que cada persona de LibreLinkUp o Medtrum muestra su propio paciente, y comprueba cada widget de PhoneBox.
-
-### Si vienes de GlucoPC
-
-Hasta la versión 2.7.0 esta aplicación se llamaba GlucoPC. Si tienes instalado GlucoPC 2.5.1 o posterior, no tienes que hacer nada especial:
-
-- **Actualizaciones automáticas** (GlucoPC 2.6.3 y posteriores): te ofrecen GlucoWin como cualquier otra actualización. Pulsa **Sí**.
-- **A mano:** descarga `GlucoWin.exe`, ábrelo y pulsa **Sí** cuando te ofrezca actualizar.
-
-GlucoWin sustituye entonces a GlucoPC y lo traslada todo por sí mismo:
-
-- tu configuración, tus cuentas, tus alarmas y tu historial de glucosa, de `%APPDATA%\GlucoPC` a `%APPDATA%\GlucoWin`;
-- el programa, de `%LOCALAPPDATA%\Programs\GlucoPC` a `%LOCALAPPDATA%\Programs\GlucoWin`;
-- los accesos directos del menú Inicio y del escritorio, el inicio con Windows (incluida una elección que hicieras en el Administrador de tareas) y la entrada en las aplicaciones instaladas de Windows.
-
-GlucoPC desaparece de tu PC; no hay que volver a configurar nada.
-
-### Si tenías GlucoPC 2.5 o anterior (instalado con `Instalar.bat`)
-
-Esas versiones de GlucoPC usaban un instalador por script y no se pueden cerrar automáticamente:
-
-1. Cierra GlucoPC: clic derecho en su icono junto al reloj de Windows → **Salir**.
-2. Abre `GlucoWin.exe`. Cuando pregunte si quieres actualizar, pulsa **Sí**.
-
-GlucoWin sustituye la instalación antigua de GlucoPC, borra los archivos del script y añade GlucoWin a las aplicaciones instaladas de Windows. Tu configuración y tu historial se trasladan, como se explica en [Si vienes de GlucoPC](#si-vienes-de-glucopc).
-
-### Desinstalar
-
-*Configuración de Windows → Aplicaciones → Aplicaciones instaladas → GlucoWin → Desinstalar.* GlucoWin se cierra solo y quita el programa, los accesos directos, el arranque con Windows y su entrada en Aplicaciones instaladas.
-
-Después pregunta si también quieres borrar de este PC tu configuración, las contraseñas guardadas y el historial de glucosa. Responde **No** (la opción por defecto) para conservarlos en `%APPDATA%\GlucoWin` por si lo vuelves a instalar, o **Sí** para borrarlos; lo borrado no se puede recuperar.
+Compara la suma SHA-256 del archivo con la de la versión y, si quieres, verifica la atestación de compilación de GitHub. [Comandos paso a paso](docs/VERIFY_DOWNLOAD.es.md)
 
 ### Usarlo sin instalar
 
-También puedes usar GlucoWin directamente desde el archivo descargado, sin instalarlo (una copia "portable"):
+Pulsa **No** cuando GlucoWin se ofrezca a instalarse y guarda `GlucoWin.exe` en la carpeta que quieras. La configuración y el historial se siguen guardando en `%APPDATA%\GlucoWin`, y una copia sin instalar no se actualiza sola. [Más sobre las copias portátiles](docs/INSTALLATION.es.md#usarlo-sin-instalar)
 
-1. La primera vez que abras `GlucoWin.exe`, acepta los Términos (marca las dos casillas y pulsa **Aceptar y continuar**). Cuando después pregunte **"¿Instalar GlucoWin en este PC?"**, pulsa **No**.
-2. Guarda `GlucoWin.exe` en la carpeta que quieras, por ejemplo *Documentos* o un USB, y ábrelo desde ahí cada vez que quieras usarlo.
+Las copias instaladas buscan actualizaciones una vez al día, preguntan primero y, desde la versión 2.9.0, solo instalan actualizaciones firmadas con la clave de publicación del responsable. [Actualizar, y pasar de GlucoPC](docs/UPDATING.es.md)
 
-Conviene saber:
+## 📚 Documentación y ayuda
 
-- **La configuración y el historial se guardan en este PC, no junto a `GlucoWin.exe`.** Van en la carpeta `%APPDATA%\GlucoWin`, la misma que usa una copia instalada. Así que si llevas GlucoWin en un USB a otro PC, tendrás que configurarlo de nuevo allí.
-- **No arranca con Windows salvo que lo configures.** Abre GlucoWin y ve a **General → Inicio → Iniciar al encender el PC**. En una copia portátil nueva ese interruptor puede aparecer ya activado sin que haya nada registrado: desactívalo y vuelve a activarlo para que Windows registre esta copia. Después, deja `GlucoWin.exe` donde está: si lo mueves, lo borras o desconectas el USB, Windows no podrá iniciarlo.
-- **No se actualiza sola.** Solo una copia instalada busca versiones nuevas; descarga un `GlucoWin.exe` nuevo a mano.
-- **Puedes instalarlo más tarde:** **General → Inicio → Instalar en este PC → Instalar**.
+| Guía | Qué contiene |
+|---|---|
+| [Instalación](docs/INSTALLATION.es.md) | Descarga, avisos, instalación, uso portátil, desinstalación |
+| [Comprobar una descarga](docs/VERIFY_DOWNLOAD.es.md) | SHA-256, atestación de compilación de GitHub, actualizaciones firmadas |
+| [Actualizar](docs/UPDATING.es.md) | Actualizaciones automáticas y a mano, volver atrás, pasar de GlucoPC |
+| [Funciones](docs/FEATURES.es.md) | Cada función, informe y ajuste, con capturas |
+| [Límites conocidos](docs/KNOWN_LIMITATIONS.es.md) | Lo que la beta pública no puede prometer |
+| [Configurar las fuentes](docs/SOURCES.md) (en inglés) | Configuración paso a paso de cada servicio |
+| [PhoneBox](docs/PHONEBOX.es.md) | Tu glucosa en un móvil Android |
+| [Precisión de los cálculos](docs/dev/CALCULATION_ACCURACY.md) (en inglés) | Cómo se calculan y se prueban las cifras |
+| [Compilar desde el código](docs/dev/BUILD.es.md) | Compila `GlucoWin.exe` tú mismo |
+| [Ayuda de la web](https://glucowin.macuha.com/#help) (en inglés) | Preguntas frecuentes |
 
-## 🛠 Compilar
+Haz preguntas e informa de problemas en [GitHub Issues](https://github.com/marhgilbm/GlucoWin/issues). No incluyas nunca contraseñas, datos personales, lecturas de glucosa ni capturas con información de salud. Los problemas de seguridad se informan en privado, como explica [SECURITY.md](SECURITY.md) (en inglés).
 
-Puedes compilar `GlucoWin.exe` tú mismo a partir de este código, por ejemplo si prefieres no ejecutar un `.exe` descargado.
+## 🔒 Privacidad y seguridad
 
-**Qué necesitas:** Windows 10 u 11. Nada más: Windows ya incluye .NET Framework 4.8 y su compilador de C#. Sin Visual Studio, sin otras descargas y sin permisos de administrador.
-
-### Paso a paso
-
-1. **Descarga el código.** En la página de GitHub de este proyecto, pulsa el botón verde **Code** y luego **Download ZIP**.
-   (Si usas Git, puedes ejecutar `git clone https://github.com/marhgilbm/GlucoWin.git` y saltarte el paso 2.)
-2. **Descomprime el ZIP.** Clic derecho en el `GlucoWin-main.zip` descargado → **Extraer todo…** → **Extraer**.
-3. **Abre la carpeta descomprimida** en el Explorador de archivos: la carpeta `GlucoWin-main` que contiene `build.bat`.
-4. **Abre un Símbolo del sistema en esa carpeta.** Haz clic en la barra de direcciones del Explorador (donde se ve la ruta de la carpeta), escribe `cmd` y pulsa **Intro**. Se abre una ventana negra del Símbolo del sistema, ya situada en esa carpeta.
-5. **Compílalo.** En el Símbolo del sistema, escribe `build.bat` y pulsa **Intro**.
-6. **Espera unos segundos** hasta que aparezca `GlucoWin.exe creado correctamente.`
-7. **Listo.** `GlucoWin.exe` ya está en la misma carpeta. Ábrelo y funciona igual que una copia descargada: te ofrece instalarse (consulta [Instalar](#instalar)). Como lo has compilado en tu propio PC, normalmente Windows no muestra los avisos de "archivo desconocido" descritos más arriba.
-
-> Hacer doble clic en `build.bat` también lo compila, pero su ventana se cierra en cuanto termina y no puedes ver si ha funcionado. Ejecutarlo desde el Símbolo del sistema (pasos 4 y 5) deja el resultado en pantalla.
-
-### Si no funciona
-
-- **`ERROR al compilar`**: las líneas de encima indican qué archivo y qué línea tienen el problema. Con el código sin cambios no debería pasar; vuelve a descargar el ZIP por si algún archivo se dañó.
-- **`El sistema no puede encontrar la ruta especificada`** o no se encuentra `csc.exe`: falta .NET Framework 4.8, algo que puede pasar en instalaciones antiguas de Windows 10. Instálalo desde [la página de .NET Framework 4.8 de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) y vuelve a intentarlo.
-- **`"build.bat" no se reconoce como un comando interno o externo`**: el Símbolo del sistema no está en la carpeta correcta. Vuelve al paso 3 y asegúrate de que la carpeta que abres contiene `build.bat`.
-
-### Conviene saber
-
-- **Actualizaciones:** una copia compilada por ti y abierta desde su carpeta de compilación no busca actualizaciones. Si la instalas (se ofrece a instalarse), la copia instalada consulta una vez al día las versiones publicadas de este proyecto y te ofrece las versiones oficiales más nuevas; desactívalo en **General → Actualizaciones** si quieres seguir usando tu propia compilación.
-- **Dónde está cada cosa:** `src/` contiene el código (C# / WinForms), `lang/` las traducciones y `tools/make_icon.ps1` genera el logo y el icono.
-- **Para añadir un idioma:** copia `lang/en.txt` a `lang/xx.txt` (`xx` = el código del idioma), traduce el texto que va después del `|` en cada línea (sin cambiar los números), añade el idioma a la lista `Languages` de `src/I18n.cs` y vuelve a compilar.
-
-Las versiones oficiales las compila GitHub Actions a partir del código de este repositorio ([`.github/workflows/release.yml`](.github/workflows/release.yml)), no un ordenador personal.
-
-## 🔒 Política de privacidad
-
-Este programa no transfiere información a otros sistemas en red salvo que lo pida expresamente el usuario o quien lo instala o maneja. GlucoWin solo se conecta con:
-
-- el servicio de datos de glucosa que el usuario elige y en el que inicia sesión (LibreLinkUp, Dexcom Share, Medtrum EasyFollow o Nightscout), para leer sus propios datos de glucosa;
-- PhoneBox en el mismo PC (`127.0.0.1`), solo si el usuario activa *Enviar al móvil (PhoneBox)*;
-- GitHub (`api.github.com`, `github.com` y los servidores de descarga de GitHub), una vez al día cuando se abre una copia instalada, para ver si hay una versión nueva de GlucoWin, y para descargarla solo si el usuario acepta. Se puede desactivar en *General → Actualizaciones*; una copia que se usa sin instalar nunca consulta. La consulta solo lleva el número de versión de GlucoWin, sin datos personales ni de glucosa; como cualquier web, GitHub ve la dirección IP del PC.
-
-No envía analíticas ni datos de uso. La configuración, las credenciales cifradas y el historial de glucosa se quedan en el PC del usuario, en `%APPDATA%\GlucoWin`. El historial de glucosa se cifra con la cuenta de Windows del usuario (se puede desactivar en *General → Datos*), así que solo puede leerse en ese PC y con esa cuenta. Si el cifrado no se puede usar (por ejemplo, después de que un administrador restablezca la contraseña de Windows), GlucoWin nunca pasa a texto sin cifrar sin avisar: *General → Datos → Estado del historial* y el icono de la bandeja muestran un aviso, las lecturas nuevas esperan en memoria y GlucoWin pregunta una vez si quieres guardarlas sin cifrar hasta que el cifrado vuelva a funcionar. Las alarmas siguen funcionando en cualquier caso.
-
-**Qué significa «tus datos se quedan en tu PC»:** GlucoWin descarga tus lecturas del servicio que elegiste (que ya las tiene) y las guarda solo en tu ordenador. Nunca sube, envía ni comparte esas lecturas con nadie más: ni con los desarrolladores de GlucoWin, ni con GitHub, ni con ninguna otra empresa. Las lecturas solo salen de GlucoWin cuando tú lo eliges:
-
-- una **exportación CSV o PDF** o una **copia del historial** (*General → Datos → Guardar copia…*) guarda un archivo donde tú elijas. Esos archivos **no están cifrados**, así que guárdalos en un lugar seguro;
-- **Enviar al móvil** las pasa a PhoneBox, que se ejecuta en tu propio PC.
-
-**Restaurar una copia** (*General → Datos → Restaurar…*) muestra primero cada persona del archivo, cuántas lecturas tiene y a dónde irán. No cambia nada hasta que confirmas, las coincidencias dudosas hay que elegirlas u omitirlas, y solo se añaden las lecturas que falten.
-
-**Borrar el historial** (*General → Datos → Borrar historial*) quita las lecturas de este PC. Por cada historial borrado, GlucoWin guarda un archivo pequeño (`.deleted.json`) con la hora hasta la que se borraron las lecturas, para que el servicio no las vuelva a enviar; no contiene lecturas. Cuando cambias de cuenta y empiezas un historial nuevo, el anterior se queda en el PC, sin usar, hasta que lo borres: *Borrar historial* y las copias del historial lo incluyen.
-
-**Compartir pantalla:** de forma predeterminada, GlucoWin pide a Windows que deje sus ventanas fuera de las pantallas compartidas, grabaciones y capturas (Teams, Zoom, Discord y similares; Windows 10 versión 2004 o posterior). Es un esfuerzo razonable, no una garantía: depende de Windows y de cómo capture la pantalla el otro programa, así que no siempre ocultará GlucoWin. Se desactiva en *General → Datos → Ocultar al compartir pantalla*.
-
-El archivo de registro (`log.txt`, en la misma carpeta) ayuda a resolver problemas. Está pensado para no contener nunca valores de glucosa, contraseñas ni tokens, y se quitan de él los nombres y direcciones de correo (los registros de versiones anteriores pueden contener nombres o mensajes del servidor); puedes borrarlo en *General → Datos*. El botón *Donar con PayPal* solo abre la página de PayPal en tu navegador; GlucoWin no envía nada a PayPal.
-
-## 🛡 Informar de un problema de seguridad
-
-Por favor, no abras una incidencia pública para un problema de seguridad. Infórmalo en privado en GitHub: pestaña **Security** → **Report a vulnerability**. Mira [SECURITY.md](SECURITY.md).
-
-## ⚠ Aviso
+- GlucoWin lee tus lecturas del servicio en el que inicias sesión y las guarda en tu PC, en `%APPDATA%\GlucoWin`. No las sube a los desarrolladores ni a nadie más, y no envía datos de uso.
+- Solo se conecta con el servicio de glucosa que elijas, con GitHub una vez al día para buscar actualizaciones (copias instaladas; se puede desactivar) y con PhoneBox en tu propio PC si lo activas.
+- Las contraseñas y, por defecto, tu historial de glucosa se cifran con tu cuenta de Windows. Las exportaciones CSV y PDF y las copias del historial no están cifradas.
+- Por defecto, GlucoWin pide a Windows que deje sus ventanas fuera de las pantallas compartidas. Es un esfuerzo razonable, no una garantía.
 
 **GlucoWin es una pantalla informativa complementaria e independiente.** No está diseñada ni pensada para diagnosticar, tomar decisiones de tratamiento, ser la monitorización principal de la glucosa ni dar alertas de emergencia. Sigue usando la app oficial de tu MCG, tu receptor o tu medidor. LibreLinkUp, Dexcom y Medtrum no ofrecen una conexión oficial para PC, así que GlucoWin entra como lo hacen sus propias apps. Los fabricantes pueden cambiarlo o bloquearlo en cualquier momento, lo que detendría lecturas y alarmas sin aviso, y puede ir en contra de sus condiciones de uso. No uses GlucoWin como tu única alarma, sobre todo de noche.
 
-## 📄 Licencia
+Lee la [Política de privacidad](https://glucowin.macuha.com/privacy/) y los [Términos y condiciones](https://glucowin.macuha.com/terms/) (en inglés), los [límites conocidos](docs/KNOWN_LIMITATIONS.es.md) y los [detalles de privacidad](docs/FEATURES.es.md#-privacidad-y-tus-datos).
 
-[MIT](LICENSE) — libre para usar, copiar, modificar y compartir. Ver también [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (GlucoDataHandler, MIT © 2023 Michael Pach).
+## 💙 Apoya GlucoWin
 
+GlucoWin es gratis y se mantiene en el tiempo libre. Cuéntanos qué funciona y qué no en [Issues](https://github.com/marhgilbm/GlucoWin/issues/new/choose) (elige **Idea o mejora** para ideas), propón mejores traducciones o dale una estrella al proyecto en GitHub. Si quieres apoyar su desarrollo, puedes [donar con PayPal](https://www.paypal.com/paypalme/marhgilca).
+
+## 🙏 Créditos y licencia
+
+- GlucoWin es un fork de [Jaam196/GlucoPC](https://github.com/Jaam196/GlucoPC), el GlucoPC original creado por Jaam196. Todo el mérito de la aplicación original es de ese proyecto. [Historia del proyecto](docs/UPDATING.es.md#historia-del-proyecto)
+- Lo mantiene Marhgil Macuha ([marhgilbm](https://github.com/marhgilbm)).
+- Inspirado en [GlucoDataHandler](https://github.com/pachi81/GlucoDataHandler), la app de Android de Michael Pach ([@pachi81](https://github.com/pachi81)), el creador original de la idea y de la forma de leer los datos de LibreLinkUp, Dexcom Share, Medtrum y Nightscout. GlucoWin no es una app oficial de GlucoDataHandler; si usas Android, usa y apoya GlucoDataHandler. ¡Muchas gracias, Michael!
+- Escrito con Claude (Anthropic) y revisado por ChatGPT (OpenAI) en auditorías de seguridad, privacidad y cálculos. Estas revisiones de IA no son una certificación ni una validación clínica ([informes de las auditorías](docs/dev), en inglés; [qué cubren](docs/KNOWN_LIMITATIONS.es.md#cómo-se-revisa-el-código-y-qué-no-significa)).
+- © 2026 GlucoPC contributors. [Licencia MIT](LICENSE): libre para usar, copiar, modificar y compartir. Ver también [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (GlucoDataHandler, MIT © 2023 Michael Pach).

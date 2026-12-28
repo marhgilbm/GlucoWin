@@ -16,7 +16,7 @@ Al abrirlo por primera vez, GlucoWin te pide leer y aceptar sus Términos y cond
 
 Para quitarlo: Configuración de Windows > Aplicaciones > Aplicaciones instaladas > GlucoWin > Desinstalar.
 
-Descárgalo solo de la página de versiones de GitHub (https://github.com/marhgilbm/GlucoWin/releases). El .exe no tiene firma de código, así que el navegador o SmartScreen pueden avisar de un «editor desconocido». Si en cambio tu antivirus lo **detecta** como amenaza, no lo abras ni lo restaures: mira «Si Windows o tu antivirus avisan» en README.es.md.
+Descárgalo solo de la página de versiones de GitHub (https://github.com/marhgilbm/GlucoWin/releases). El .exe no tiene firma de código, así que el navegador o SmartScreen pueden avisar de un «editor desconocido». Si en cambio tu antivirus lo **detecta** como amenaza, no lo abras ni lo restaures: mira «Si Windows o tu antivirus avisan» en la guía de instalación (https://github.com/marhgilbm/GlucoWin/blob/main/docs/INSTALLATION.es.md#si-windows-o-tu-antivirus-avisan). Para comprobar una descarga: https://github.com/marhgilbm/GlucoWin/blob/main/docs/VERIFY_DOWNLOAD.es.md
 
 Inspirado en GlucoDataHandler, de pachi81: https://github.com/pachi81/GlucoDataHandler. ¡Gracias!
 

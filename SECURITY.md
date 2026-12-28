@@ -25,12 +25,12 @@ Only the [latest release](https://github.com/marhgilbm/GlucoWin/releases/latest)
 - Releases are built by GitHub Actions from this repository's source code ([`.github/workflows/release.yml`](.github/workflows/release.yml)).
 - Each release carries a GitHub build attestation showing it was built by this workflow from the tagged commit. The maintainer checks it before signing.
 - Each release includes a manifest naming the version, file size and SHA-256 checksum of `GlucoWin.exe`, signed with the maintainer's release key. That key is kept off GitHub. GlucoWin only installs an update automatically when this signature checks out with the public key built into the app.
-- The `.exe` itself is not signed with a code-signing (Authenticode) certificate, so Windows may show an "unknown publisher" warning. See [If Windows or your antivirus warns you](README.md#if-windows-or-your-antivirus-warns-you).
+- The `.exe` itself is not signed with a code-signing (Authenticode) certificate, so Windows may show an "unknown publisher" warning. See [If Windows or your antivirus warns you](docs/INSTALLATION.md#if-windows-or-your-antivirus-warns-you).
 - Every release build runs the security regression tests first; a failing test stops the release.
 
-**Limits.** None of these checks on its own proves a file has no malware ([what each one proves](README.md#what-each-check-proves-and-what-it-doesnt)). The signed manifest protects automatic updates of copies that already have the release key built in, that is GlucoWin 2.9.0 and later. It doesn't protect:
+**Limits.** None of these checks on its own proves a file has no malware ([what each one proves](docs/VERIFY_DOWNLOAD.md#what-each-check-proves-and-what-it-doesnt)). The signed manifest protects automatic updates of copies that already have the release key built in, that is GlucoWin 2.9.0 and later. It doesn't protect:
 
-- a **first download**, which brings its own key: check it with the release's SHA-256 and the build attestation, or build it yourself ([how](README.md#check-a-download-before-you-open-it));
+- a **first download**, which brings its own key: check it with the release's SHA-256 and the build attestation, or build it yourself ([how](docs/VERIFY_DOWNLOAD.md#check-a-download-before-you-open-it));
 - the **update to 2.9.0 from an older version**, which still uses that version's checksum-only check;
 - anything signed with a **stolen release key**.
 
