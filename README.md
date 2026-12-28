@@ -34,13 +34,13 @@ Juggluco and xDrip+ on Android, and Ottai, also use the Nightscout option, and a
 
 ## ✨ Why GlucoWin?
 
-| | |
+| Feature | What it does |
 |---|---|
 | 🩸 **Always-on overlay** | Your reading, trend arrows, change and time since the last reading, with an optional mini chart, on top of everything. Double-click it to open the Dashboard. |
 | 🔔 **Configurable alarms** | Very low, low, high, very high, rising or falling fast, and no data, with sound, overlay animations or both, plus quiet hours and snooze. |
 | 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. |
 | 📊 **Dashboard and statistics** | History up to a year or all of it, time in range, average, GMI and variability, with exact values when you hover. |
-| 📈 **10 reports** | Glucose profile (AGP), GMI by day, lows and highs, in range by hour, by day of the week, daily range, distribution and every reading by day or date range. |
+| 📈 **10 reports** | Readings by day, Readings by date range, GMI by day, Average by hour of day, Glucose profile (AGP), Lows and highs by day, In range by hour of day, By day of the week, Daily range and Distribution. |
 | 🩺 **Doctor Visit Report** | A few printed pages for your appointment, previewed page by page. |
 | 🖨️ **PDF, printing and CSV** | Print or save any card as a PDF, always in landscape, or export its figures to CSV. |
 | 🎨 **15 themes, 13 languages** | Dark and light themes, four of them colour-blind friendly, and your Windows language detected automatically. |
@@ -110,7 +110,7 @@ Ask questions and report problems in [GitHub Issues](https://github.com/marhgilb
 
 ## 🔒 Privacy and safety
 
-- GlucoWin reads your readings from the service you sign in to and saves them on your PC, in `%APPDATA%\GlucoWin`. It doesn't upload them to the developers or anyone else, and it sends no usage data.
+- GlucoWin reads your readings from the service you sign in to and stores them locally on your PC, in `%APPDATA%\GlucoWin`. It never uploads them to the GlucoWin developers or anyone else, and it sends no usage data. Readings leave GlucoWin only when you choose to send them to PhoneBox on your own PC, export a CSV or PDF file, or save a history backup.
 - It connects only to your chosen glucose service, to GitHub once a day to look for updates (installed copies; you can turn this off), and to PhoneBox on your own PC if you turn it on.
 - Passwords and, by default, your glucose history are encrypted with your Windows account. CSV and PDF exports and history backups are not encrypted.
 - By default GlucoWin asks Windows to keep its windows out of screen sharing. This is best effort, not a guarantee.

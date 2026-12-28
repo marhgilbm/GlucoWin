@@ -34,13 +34,13 @@ Juggluco y xDrip+ en Android, y Ottai, también usan la opción de Nightscout, y
 
 ## ✨ ¿Por qué GlucoWin?
 
-| | |
+| Función | Qué hace |
 |---|---|
 | 🩸 **Overlay siempre visible** | Tu lectura, las flechas de tendencia, el cambio y el tiempo desde la última lectura, con un minigráfico opcional, encima de todo. Doble clic para abrir el Panel. |
 | 🔔 **Alarmas configurables** | Muy baja, baja, alta, muy alta, subida o bajada rápida y sin datos, con sonido, animaciones en el overlay o ambas cosas, además de periodo inactivo y posponer. |
 | 👨‍👩‍👧 **Varias personas** | Sigue a tu familia, cada persona con su cuenta, su historial y sus alarmas. El overlay las muestra a todas a la vez. |
 | 📊 **Panel y estadísticas** | Historial de hasta un año o todo, tiempo en rango, media, GMI y variabilidad, con los valores exactos al pasar el ratón. |
-| 📈 **10 informes** | Perfil de glucosa (AGP), GMI por día, bajas y altas, en rango por hora, por día de la semana, rango diario, distribución y todas las lecturas por día o por intervalo de fechas. |
+| 📈 **10 informes** | Lecturas por día, Lecturas por intervalo de fechas, GMI por día, Media por hora del día, Perfil de glucosa (AGP), Bajas y altas por día, En rango por hora del día, Por día de la semana, Rango diario y Distribución. |
 | 🩺 **Informe para la consulta médica** | Unas pocas páginas impresas para tu cita, con vista previa página a página. |
 | 🖨️ **PDF, impresión y CSV** | Imprime o guarda cualquier tarjeta en PDF, siempre en horizontal, o exporta sus cifras a CSV. |
 | 🎨 **15 temas, 13 idiomas** | Temas oscuros y claros, cuatro de ellos aptos para daltonismo, y el idioma de Windows detectado automáticamente. |
@@ -110,7 +110,7 @@ Haz preguntas e informa de problemas en [GitHub Issues](https://github.com/marhg
 
 ## 🔒 Privacidad y seguridad
 
-- GlucoWin lee tus lecturas del servicio en el que inicias sesión y las guarda en tu PC, en `%APPDATA%\GlucoWin`. No las sube a los desarrolladores ni a nadie más, y no envía datos de uso.
+- GlucoWin lee tus lecturas del servicio en el que inicias sesión y las guarda localmente en tu PC, en `%APPDATA%\GlucoWin`. Nunca las sube a los desarrolladores de GlucoWin ni a nadie más, y no envía datos de uso. Las lecturas solo salen de GlucoWin cuando tú eliges enviarlas a PhoneBox en tu propio PC, exportar un archivo CSV o PDF, o guardar una copia del historial.
 - Solo se conecta con el servicio de glucosa que elijas, con GitHub una vez al día para buscar actualizaciones (copias instaladas; se puede desactivar) y con PhoneBox en tu propio PC si lo activas.
 - Las contraseñas y, por defecto, tu historial de glucosa se cifran con tu cuenta de Windows. Las exportaciones CSV y PDF y las copias del historial no están cifradas.
 - Por defecto, GlucoWin pide a Windows que deje sus ventanas fuera de las pantallas compartidas. Es un esfuerzo razonable, no una garantía.
