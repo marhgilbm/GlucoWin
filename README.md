@@ -22,7 +22,7 @@
 <br><sub>⚠ Not code-signed: Windows or your antivirus may warn you. <a href="#if-windows-or-your-antivirus-warns-you">What to do</a> · 🛡 <a href="https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection">VirusTotal URL scan</a></sub>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="640" alt="GlucoWin overlay: the glucose number animates when glucose is high"></p>
+<p align="center"><a href="https://glucowin.macuha.com/"><img src="docs/readme/hero.png" width="640" alt="The GlucoWin Dashboard with the overlay showing 109 mg/dL, falling, and a mini chart"></a></p>
 
 ## 🧪 Public Beta: known limitations
 
@@ -49,6 +49,8 @@ Report problems and ideas in [Issues](../../issues). Please leave out passwords,
 - 🔄 **Updates itself**: the installed copy checks when it starts, at most once a day, and asks before installing a new version.
 - 🔒 **Private**: your data stays on your PC. GlucoWin reads your readings from the service you sign in to and saves them only on your computer: it never uploads or shares them anywhere else, and sends no usage data. Passwords are encrypted with your Windows account, and so is your glucose history, by default. It also stays hidden when you share your screen in Teams, Zoom or Discord. [Details](#-privacy-policy)
 - 🌍 **13 languages** and **15 themes**, free and open source.
+
+<p align="center"><img src="docs/readme/features.png" width="820" alt="The overlay with the reading, trend arrows, change, time since the last reading and a mini chart; and two people followed at once, Anna and Ben"></p>
 
 ---
 
@@ -241,41 +243,43 @@ The reports are public in [docs/dev](docs/dev): what was found, how it was fixed
 
 ## 📸 Screenshots
 
-*(Screenshots use demo data and the English interface.)*
+*(Screenshots use demo data and the English interface. More on the [website](https://glucowin.macuha.com/#screenshots).)*
 
 | Dashboard | Animated overlay |
 |---|---|
-| ![Dashboard](docs/panel.png) | ![Overlay](docs/overlay-animado.png) |
+| ![The Dashboard: current reading, statistics, history, reports and the Doctor Visit Report button](docs/readme/shot-dashboard.png) | <img src="docs/demo.gif" alt="GlucoWin overlay: the glucose number animates when glucose is high"> |
 
-| Appearance | Overlay settings |
+| Several people | Overlay settings |
 |---|---|
-| ![Appearance](docs/apariencia.png) | ![Overlay settings](docs/overlay.png) |
-
-**Several people**
-
-![Several people](docs/personas.png)
+| ![Following several people: choose the person on the Dashboard and everything on it follows them](docs/readme/shot-family.png) | ![Overlay settings: size, position, colours, fonts and the mini chart](docs/readme/shot-overlay-settings.png) |
 
 *Choose the person on the Dashboard: everything on it follows that person.*
 
-**Neon Mecha theme**
+| Neon Mecha theme | Appearance |
+|---|---|
+| ![GlucoWin with the Neon Mecha theme](docs/readme/shot-theme.png) | ![Appearance: colours, fonts and backgrounds](docs/readme/shot-appearance.png) |
 
-![Neon Mecha theme](docs/tema-mecha.png)
+**Doctor Visit Report** (fictional sample data; [whole sample PDF](docs/sample-visit-report.pdf))
 
-**Doctor Visit Report** (fictional sample data)
+| The report window | Page 1, saved as PDF |
+|---|---|
+| ![Doctor Visit Report: the report period, sections, optional pages and paper on the left, a preview of page 1 on the right, and Print and Save PDF buttons](docs/readme/shot-visit-report.png) | ![Page 1 of a Doctor Visit Report: statistics for 7 days, time in ranges and a comparison with the previous 7 days, with the footer and QR code](docs/readme/visit-page.png) |
 
-![Doctor Visit Report: the report period, sections, optional pages and paper on the left, a preview of page 1 on the right, and Print and Save PDF buttons](docs/visit-report.png)
+**Print or save any card** (fictional sample data)
 
-**Page 1 of a Doctor Visit Report saved as PDF** (fictional sample data; [whole sample PDF](docs/sample-visit-report.pdf))
+| Choosing a card's report period | GlucoWin's Print window |
+|---|---|
+| ![The History card's print preview with Custom dates chosen and the calendar open for the start date](docs/readme/shot-print-preview.png) | ![The Print window: the printer, all pages, the current page or a range, copies, and the paper shown as Letter, landscape](docs/readme/shot-print-window.png) |
 
-![Page 1 of a Doctor Visit Report: statistics for 7 days, time in ranges and a comparison with the previous 7 days, with the footer and QR code](docs/visit-report-page.png)
+**Reports** (demo data; *Readings by date range* looks like *Readings by day* over several days)
 
-**Choosing the period of a card's report** (fictional sample data)
-
-![The History card's print preview with Custom dates chosen and the calendar open for the start date](docs/print-period.png)
-
-**GlucoWin's Print window** (fictional sample data)
-
-![The Print window: the printer, all pages, the current page or a range, copies, and the paper shown as Letter, landscape](docs/print-window.png)
+| **Glucose profile (AGP)** | **GMI by day** | **Lows and highs by day** |
+|---|---|---|
+| ![Glucose profile (AGP)](docs/reports/report-agp.png) | ![GMI by day](docs/reports/report-gmi.png) | ![Lows and highs by day](docs/reports/report-lows-highs.png) |
+| **In range by hour of day** | **By day of the week** | **Average by hour of day** |
+| ![In range by hour of day](docs/reports/report-range-by-hour.png) | ![By day of the week](docs/reports/report-weekday.png) | ![Average by hour of day](docs/reports/report-hour-average.png) |
+| **Daily range** | **Distribution** | **Readings by day** |
+| ![Daily range](docs/reports/report-daily-range.png) | ![Distribution](docs/reports/report-distribution.png) | ![Readings by day](docs/reports/report-readings-day.png) |
 
 ## 🩺 Preparing for a doctor's appointment
 

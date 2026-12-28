@@ -22,7 +22,7 @@
 <br><sub>⚠ Sin firma digital: Windows o tu antivirus pueden avisarte. <a href="#si-windows-o-tu-antivirus-avisan">Qué hacer</a> · 🛡 <a href="https://www.virustotal.com/gui/url/982c63a9b2019b0c5ac760a0152c655925a63990c08851aa5cc486e4e2fd50a6/detection">Análisis de URL en VirusTotal</a></sub>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="640" alt="El overlay de GlucoWin: el número de glucosa se anima cuando la glucosa está alta"></p>
+<p align="center"><a href="https://glucowin.macuha.com/"><img src="docs/readme/hero.png" width="640" alt="El Panel de GlucoWin con el overlay mostrando 109 mg/dL, bajando, y un minigráfico"></a></p>
 
 ## 🧪 Beta pública: límites conocidos
 
@@ -49,6 +49,7 @@ Informa de problemas e ideas en [Issues](../../issues). No incluyas contraseñas
 - 🔄 **Se actualiza sola**: la copia instalada comprueba al abrirse, como mucho una vez al día, y pregunta antes de instalar una versión nueva.
 - 🔒 **Privada**: tus datos se quedan en tu PC. GlucoWin lee tus lecturas del servicio en el que inicias sesión y las guarda solo en tu ordenador: nunca las sube ni las comparte con nadie más, y no envía datos de uso. Las contraseñas se cifran con tu cuenta de Windows, y tu historial de glucosa también, por defecto. Además, no aparece cuando compartes pantalla en Teams, Zoom o Discord. [Detalles](#-política-de-privacidad)
 - 🌍 **13 idiomas** y **15 temas**, gratis y de código abierto.
+
 
 ---
 
@@ -241,41 +242,43 @@ Los informes son públicos en [docs/dev](docs/dev): qué se encontró, cómo se 
 
 ## 📸 Capturas
 
-*(Las capturas usan datos de demostración y la interfaz en inglés.)*
+*(Las capturas usan datos de demostración y la interfaz en inglés. Más en la [web](https://glucowin.macuha.com/#screenshots).)*
 
 | Panel | Overlay animado |
 |---|---|
-| ![Panel](docs/panel.png) | ![Overlay](docs/overlay-animado.png) |
+| ![El Panel: lectura actual, estadísticas, historial, informes y el botón del informe para la consulta médica](docs/readme/shot-dashboard.png) | <img src="docs/demo.gif" alt="El overlay de GlucoWin: el número de glucosa se anima cuando la glucosa está alta"> |
 
-| Apariencia | Ajustes del overlay |
+| Varias personas | Ajustes del overlay |
 |---|---|
-| ![Apariencia](docs/apariencia.png) | ![Overlay](docs/overlay.png) |
-
-**Varias personas**
-
-![Varias personas](docs/personas.png)
+| ![Seguir a varias personas: elige la persona en el Panel y todo lo que muestra la sigue](docs/readme/shot-family.png) | ![Ajustes del overlay: tamaño, posición, colores, fuentes y el minigráfico](docs/readme/shot-overlay-settings.png) |
 
 *Elige la persona en el Panel: todo lo que muestra sigue a esa persona.*
 
-**Tema Neón Mecha**
+| Tema Neón Mecha | Apariencia |
+|---|---|
+| ![GlucoWin con el tema Neón Mecha](docs/readme/shot-theme.png) | ![Apariencia: colores, fuentes y fondos](docs/readme/shot-appearance.png) |
 
-![Tema Neón Mecha](docs/tema-mecha.png)
+**Informe para la consulta médica** (datos de ejemplo ficticios, en inglés; [PDF de ejemplo completo](docs/sample-visit-report.pdf))
 
-**Informe para la consulta médica** (datos de ejemplo ficticios; interfaz en inglés)
+| La ventana del informe | Página 1, guardada en PDF |
+|---|---|
+| ![Informe para la consulta médica: el periodo, las secciones, las páginas opcionales y el papel a la izquierda, una vista previa de la página 1 a la derecha, y los botones Imprimir y Guardar PDF](docs/readme/shot-visit-report.png) | ![Página 1 de un informe para la consulta médica: estadísticas de 7 días, tiempo en los rangos y comparación con los 7 días anteriores, con el pie y el código QR](docs/readme/visit-page.png) |
 
-![Informe para la consulta médica: el periodo, las secciones, las páginas opcionales y el papel a la izquierda, una vista previa de la página 1 a la derecha, y los botones Imprimir y Guardar PDF](docs/visit-report.png)
+**Imprimir o guardar cualquier tarjeta** (datos de ejemplo ficticios; interfaz en inglés)
 
-**Página 1 de un informe para la consulta médica guardado en PDF** (datos de ejemplo ficticios, en inglés; [PDF de ejemplo completo](docs/sample-visit-report.pdf))
+| Elegir el periodo del informe de una tarjeta | La ventana Imprimir de GlucoWin |
+|---|---|
+| ![La vista previa de la tarjeta Historial con Fechas personalizadas elegidas y el calendario abierto para la fecha de inicio](docs/readme/shot-print-preview.png) | ![La ventana Imprimir: la impresora, todas las páginas, la página actual o un intervalo, las copias, y el papel indicado como Carta, horizontal](docs/readme/shot-print-window.png) |
 
-![Página 1 de un informe para la consulta médica: estadísticas de 7 días, tiempo en los rangos y comparación con los 7 días anteriores, con el pie y el código QR](docs/visit-report-page.png)
+**Informes** (datos de demostración; *Lecturas por intervalo de fechas* se ve como *Lecturas por día* a lo largo de varios días)
 
-**Elegir el periodo del informe de una tarjeta** (datos de ejemplo ficticios; interfaz en inglés)
-
-![La vista previa de la tarjeta Historial con Fechas personalizadas elegidas y el calendario abierto para la fecha de inicio](docs/print-period.png)
-
-**La ventana Imprimir de GlucoWin** (datos de ejemplo ficticios; interfaz en inglés)
-
-![La ventana Imprimir: la impresora, todas las páginas, la página actual o un intervalo, las copias, y el papel indicado como Carta, horizontal](docs/print-window.png)
+| **Perfil de glucosa (AGP)** | **GMI por día** | **Bajas y altas por día** |
+|---|---|---|
+| ![Perfil de glucosa (AGP)](docs/reports/report-agp.png) | ![GMI por día](docs/reports/report-gmi.png) | ![Bajas y altas por día](docs/reports/report-lows-highs.png) |
+| **En rango por hora del día** | **Por día de la semana** | **Media por hora del día** |
+| ![En rango por hora del día](docs/reports/report-range-by-hour.png) | ![Por día de la semana](docs/reports/report-weekday.png) | ![Media por hora del día](docs/reports/report-hour-average.png) |
+| **Rango diario** | **Distribución** | **Lecturas por día** |
+| ![Rango diario](docs/reports/report-daily-range.png) | ![Distribución](docs/reports/report-distribution.png) | ![Lecturas por día](docs/reports/report-readings-day.png) |
 
 ## 🩺 Preparar una consulta médica
 
