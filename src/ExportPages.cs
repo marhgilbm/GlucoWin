@@ -65,6 +65,9 @@ namespace GlucoPC
         public int View;
         public string Name;
         public Bitmap Body;
+        /// <summary>The chart's data (heading row first) when Include data is ticked, else null; laid out in Grid.</summary>
+        public List<string[]> Table;
+        public GridLayout Grid;
     }
 
     /// <summary>One preview revision: the pages a fixed snapshot and fixed options give. The preview, the PDF and the
@@ -137,7 +140,15 @@ namespace GlucoPC
                     if (Options.History) Add("history", I18n.T("Historial"));
                     if (Options.Agp) Add("agp", I18n.T("Patrones diarios (AGP)"));
                     if (Charts != null)
-                        for (int c = 0; c < Charts.Count; c++) Pages.Add(new PageSpec { Kind = "report", Part = 0, Parts = 1, Title = Charts[c].Name, Chart = c });
+                        for (int c = 0; c < Charts.Count; c++)
+                        {
+                            var ch = Charts[c];
+                            Pages.Add(new PageSpec { Kind = "report", Part = 0, Parts = 1, Title = ch.Name, Chart = c });
+                            // Include data: the chart's table right after it, as the Reports card's own export lays it out
+                            ch.Grid = ch.Table != null ? new GridLayout(ch.Table, Geo, BodyTop(false)) : null;
+                            if (ch.Grid != null)
+                                for (int i = 0; i < ch.Grid.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = ch.Grid.Count, Title = I18n.T("{0}: datos", ch.Name), Chart = c });
+                        }
                     break;
                 case ExportKind.History: Add("history", I18n.T("Historial")); break;
                 case ExportKind.Statistics: Add("stats", I18n.T("Estadísticas")); break;
@@ -178,6 +189,7 @@ namespace GlucoPC
         {
             if (Raw != null && !Raw.Fits) return false;
             if (Table != null && !Table.Fits) return false;
+            if (Charts != null && Charts.Any(c => c.Grid != null && !c.Grid.Fits)) return false;
             int avail = Geo.ContentBottom - BodyTop(false);
             foreach (var k in Pages.Select(p => p.Kind).Distinct())
                 if (k != "glossary" && k != "raw" && k != "table" && avail < Need(k)) return false;
@@ -383,7 +395,7 @@ namespace GlucoPC
                         case "history": DrawHistory(g, body); break;
                         case "agp": DrawAgp(g, body); break;
                         case "report": DrawReportBody(g, body, p.Chart >= 0 ? Charts[p.Chart].Body : ReportBody); break;
-                        case "table": Table.Draw(g, p.Part); break;
+                        case "table": (p.Chart >= 0 ? Charts[p.Chart].Grid : Table).Draw(g, p.Part); break;
                         case "raw": Raw.Draw(g, p.Part); break;
                         case "glossary": Gloss.Draw(g, p.Part); break;
                     }

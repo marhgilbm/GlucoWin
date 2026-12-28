@@ -963,3 +963,4 @@
 990|Escolha uma impressora.
 991|Não foi possível verificar o papel desta impressora. Escolha outra impressora, ou cancele e guarde um PDF.
 992|Esta impressora não tem papel {0}. Escolha outra impressora, ou cancele para mudar o papel na pré-visualização ou guardar um PDF.
+993|Incluir os dados

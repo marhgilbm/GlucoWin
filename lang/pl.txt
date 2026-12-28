@@ -963,3 +963,4 @@
 990|Wybierz drukarkę.
 991|Nie udało się sprawdzić papieru tej drukarki. Wybierz inną drukarkę albo anuluj i zapisz PDF.
 992|Ta drukarka nie ma papieru {0}. Wybierz inną drukarkę albo anuluj, aby zmienić papier w podglądzie lub zapisać PDF.
+993|Dołącz dane

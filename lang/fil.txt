@@ -965,3 +965,4 @@
 990|Pumili ng printer.
 991|Hindi ma-check kung anong papel ang kaya ng printer na ito. Pumili ng ibang printer, o i-cancel at mag-save ng PDF.
 992|Walang {0} na papel ang printer na ito. Pumili ng ibang printer, o i-cancel para palitan ang papel sa preview o mag-save ng PDF.
+993|Isama ang data

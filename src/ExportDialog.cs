@@ -230,7 +230,16 @@ namespace GlucoPC
                 foreach (int view in ExportOptions.VisitViews)
                 {
                     int v0 = view;
-                    flow.Controls.Add(Check(MainForm.DayViewName(v0), opt.HasView(v0), on => opt.SetView(v0, on)));
+                    string name = MainForm.DayViewName(v0);
+                    CheckBox data = null;
+                    var chart = Check(name, opt.HasView(v0), on => { opt.SetView(v0, on); data.Enabled = on; });
+                    // Include data: the chart's table after it, unticked at first, only with its chart ticked
+                    data = Check(I18n.T("Incluir los datos"), (opt.DataViews & (1 << v0)) != 0, on => opt.SetData(v0, on));
+                    data.Margin = new Padding(Theme.S(20), Theme.S(4), 0, 0);
+                    data.AccessibleName = name + ": " + data.Text;
+                    data.Enabled = chart.Checked;
+                    flow.Controls.Add(chart);
+                    flow.Controls.Add(data);
                 }
             }
 

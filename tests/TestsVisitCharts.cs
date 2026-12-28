@@ -23,12 +23,15 @@ namespace GlucoPC.Tests
             public string ViewTag { get { return "view-" + View; } }
             public readonly List<string> Seen = new List<string>();
             public int FailOn = -1;
+            /// <summary>Data rows in each view's table (its heading row comes first).</summary>
+            public int Rows = 5;
             public readonly List<Bitmap> Made = new List<Bitmap>();
             public Bitmap Body(ReportSnapshot rs, out List<string[]> table)
             {
                 Seen.Add(View + ":" + Start.ToString("yyyy-MM-dd") + ".." + End.ToString("yyyy-MM-dd") + (FollowsToday ? ":today" : ""));
                 if (View == FailOn) throw new InvalidOperationException("drawing failed");
-                table = null;
+                table = new List<string[]> { new[] { "Day", "Value of view " + View } };
+                for (int r = 0; r < Rows; r++) table.Add(new[] { "row " + r, (View * 1000 + r).ToString() });
                 var b = new Bitmap(400 + View, 200);
                 Made.Add(b);
                 return b;
@@ -127,6 +130,58 @@ namespace GlucoPC.Tests
             });
         }
 
+        /// <summary>Would fail if a chart's data were included by default or without its chart, a chosen chart's table were
+        /// missing, out of place, another chart's, cut short or not drawn, or a table too long for one page lost rows.</summary>
+        static void Test_VCharts_05_Data()
+        {
+            var o = new ExportOptions();
+            Ok(ExportOptions.VisitViews.All(v => !o.HasData(v)), "defaults: no chart's data included");
+            o.SetData(2, true);
+            Ok(!o.HasData(2), "data: needs its chart ticked");
+            o.SetView(2, true);
+            Ok(o.HasData(2), "data: with its chart ticked");
+            var c = o.Clone(); o.SetData(2, false);
+            Ok(!o.HasData(2) && c.HasData(2), "data: a copy keeps its own tick");
+
+            Theme.Apply(new AppSettings());
+            V21010At(TimeZoneInfo.Utc, new DateTime(2026, 12, 26, 12, 0, 0), now =>
+            {
+                var today = new DateTime(2026, 12, 26);
+                var st = V21010Store(new DateTime(2026, 11, 20), new DateTime(2026, 12, 26, 12, 0, 0), i => 90 + (i * 7) % 120);
+                var opt = new ExportOptions(); opt.SetView(2, true); opt.SetView(10, true); opt.SetData(10, true);
+                var card = new VcCard { View = -1 };
+                using (var d = VcVisit(st, opt, now, today, card))
+                {
+                    Eq(null, d.Error, "data: no error");
+                    Eq("stats,history,agp,report,report,table", string.Join(",", V21010PageTitles(d)), "data: the table right after its own chart, only for the chart that asks");
+                    var tp = d.Pages.Last();
+                    Eq(I18n.T("{0}: datos", "view 10"), tp.Title, "data: titled like the Reports card's own data pages");
+                    Eq(d.Pages[4].Chart, tp.Chart, "data: the table belongs to its chart");
+                    List<PdfLink> links;
+                    using (var page = d.Render(d.Count - 1, out links, false)) Ok(page != null, "data: the table page renders");
+                    Eq("10000,10001,10002,10003,10004", string.Join(",", d.Charts[tp.Chart].Table.Skip(1).Select(r => r[1])), "data: every row of that chart's own table");
+                }
+
+                // a long table continues on more pages, every row once
+                var big = new VcCard { View = -1, Rows = 400 };
+                var one = new ExportOptions { Stats = false, History = false, Agp = false }; one.SetView(7, true); one.SetData(7, true);
+                using (var d = VcVisit(st, one, now, today, big))
+                {
+                    var tables = d.Pages.Where(p => p.Kind == "table").ToList();
+                    var grid = d.Charts[0].Grid;
+                    Ok(tables.Count > 1 && tables.Count == grid.Count, "long table: " + tables.Count + " pages, as laid out");
+                    Ok(tables.Select((p, i) => p.Part == i && p.Parts == tables.Count).All(x => x), "long table: parts numbered in order");
+                    Ok(grid.RowsPerPage * tables.Count >= 400 && grid.RowsPerPage * (tables.Count - 1) < 400, "long table: room for all 400 rows, no empty page");
+                    for (int i = 0; i < d.Count; i++) { List<PdfLink> links; using (d.Render(i, out links, false)) { } }
+                    Ok(true, "long table: every page renders");
+                }
+
+                var dataOnly = new ExportOptions(); dataOnly.SetData(8, true);
+                using (var d = VcVisit(st, dataOnly, now, today, new VcCard { View = -1 }))
+                    Ok(!V21010PageTitles(d).Contains("table") && !V21010PageTitles(d).Contains("report"), "data: nothing without its chart");
+            });
+        }
+
         /// <summary>Would fail if a chosen chart's terms were missing from the glossary, or listed when it isn't chosen.</summary>
         static void Test_VCharts_03_Glossary()
         {
@@ -167,12 +222,33 @@ namespace GlucoPC.Tests
                         var b = box(MainForm.DayViewName(v));
                         Ok(b != null && !b.Checked, "dialog: " + MainForm.DayViewName(v) + " offered, unticked");
                     }
+                    string data = I18n.T("Incluir los datos");
+                    foreach (var v in ExportOptions.VisitViews)
+                    {
+                        var chart = box(MainForm.DayViewName(v));
+                        var db = box(MainForm.DayViewName(v) + ": " + data);
+                        Ok(db != null && db.Text == data && !db.Checked && !db.Enabled, "dialog: " + MainForm.DayViewName(v) + " has its own Include data, unticked, off until the chart is ticked");
+                        if (chart != null && db != null)
+                        {
+                            Ok(db.Margin.Left > chart.Margin.Left, "dialog: Include data indented under " + MainForm.DayViewName(v));
+                            int at = chart.Parent.Controls.GetChildIndex(chart);
+                            Ok(chart.Parent == db.Parent && db.Parent.Controls.GetChildIndex(db) == at + 1, "dialog: Include data right under " + MainForm.DayViewName(v));
+                        }
+                    }
                     var gmiBox = box(MainForm.DayViewName(2));
-                    if (gmiBox != null)
+                    var gmiData = box(MainForm.DayViewName(2) + ": " + data);
+                    if (gmiBox != null && gmiData != null)
                     {
                         gmiBox.Checked = true;
                         dlg.FlushPending();
                         Ok(last != null && last.HasView(2), "dialog: ticking GMI by day reaches the report");
+                        Ok(gmiData.Enabled && !gmiData.Checked, "dialog: ticking the chart offers its data, still unticked");
+                        gmiData.Checked = true;
+                        dlg.FlushPending();
+                        Ok(last != null && last.HasData(2), "dialog: ticking Include data reaches the report");
+                        gmiBox.Checked = false;
+                        dlg.FlushPending();
+                        Ok(!gmiData.Enabled && last != null && !last.HasData(2), "dialog: unticking the chart turns its data off");
                     }
                 }
             });

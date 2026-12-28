@@ -977,3 +977,4 @@
 990|Elige una impresora.
 991|No se pudo comprobar qué papel admite esta impresora. Elige otra impresora, o cancela y guarda un PDF.
 992|Esta impresora no tiene papel {0}. Elige otra impresora, o cancela para cambiar el papel en la vista previa o guardar un PDF.
+993|Incluir los datos

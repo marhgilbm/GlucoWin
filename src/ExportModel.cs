@@ -38,6 +38,11 @@ namespace GlucoPC
         public int Views;
         public bool HasView(int view) { return view >= 0 && view < 31 && (Views & (1 << view)) != 0; }
         public void SetView(int view, bool on) { if (view < 0 || view >= 31) return; if (on) Views |= 1 << view; else Views &= ~(1 << view); }
+        /// <summary>The charts whose data table is included after them, one bit per view; none at first. Only with the chart
+        /// itself ticked.</summary>
+        public int DataViews;
+        public bool HasData(int view) { return HasView(view) && (DataViews & (1 << view)) != 0; }
+        public void SetData(int view, bool on) { if (view < 0 || view >= 31) return; if (on) DataViews |= 1 << view; else DataViews &= ~(1 << view); }
         /// <summary>Optional pages, on every export, both off at first.</summary>
         public bool Raw, Glossary;
         /// <summary>Paper: Letter (true) or A4.</summary>
@@ -558,7 +563,8 @@ namespace GlucoPC
                     card.View = v;
                     List<string[]> table;
                     var body = card.Body(rs, out table);
-                    if (body != null) charts.Add(new VisitChart { View = v, Name = card.ViewName, Body = body });
+                    // the chart's own table (as the Reports card exports it) only when its data is asked for
+                    if (body != null) charts.Add(new VisitChart { View = v, Name = card.ViewName, Body = body, Table = o.HasData(v) && table != null && table.Count > 1 ? table : null });
                 }
                 done = true;
                 return charts;

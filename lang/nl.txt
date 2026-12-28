@@ -963,3 +963,4 @@
 990|Kies een printer.
 991|Kon niet controleren welk papier deze printer gebruikt. Kies een andere printer, of annuleer en sla een pdf op.
 992|Deze printer heeft geen {0}-papier. Kies een andere printer, of annuleer om het papier in het voorbeeld te wijzigen of een pdf op te slaan.
+993|Gegevens opnemen

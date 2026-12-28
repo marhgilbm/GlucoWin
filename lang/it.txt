@@ -963,3 +963,4 @@
 990|Scegli una stampante.
 991|Impossibile verificare la carta di questa stampante. Scegli un'altra stampante, oppure annulla e salva un PDF.
 992|Questa stampante non ha carta {0}. Scegli un'altra stampante, oppure annulla per cambiare la carta nell'anteprima o salvare un PDF.
+993|Includi i dati
