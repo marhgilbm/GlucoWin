@@ -56,8 +56,8 @@ never real health data or real credentials. Record what was actually run; anythi
 1. Paste the release notes (Public Beta label, what changed, anything the user must do, known limitations).
 2. Publish as the **latest** release. Never mark it a pre-release: installed copies look for the latest release only.
 3. Check the live release: the files, the signed manifest and the checksum.
-4. VirusTotal: link the **file** scan, `https://www.virustotal.com/gui/file/<SHA-256 of GlucoWin.exe>`, which names
-   one exact file. A URL scan only describes the download link at the time of the scan.
+4. Don't put a VirusTotal link in the release notes: the SHA-256 line is enough. The README and website keep the
+   VirusTotal scan of the download link.
 
 ## Rollback
 
