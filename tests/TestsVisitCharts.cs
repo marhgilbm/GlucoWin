@@ -253,5 +253,70 @@ namespace GlucoPC.Tests
                 }
             });
         }
+
+        /// <summary>The first column, past the tick box, holding the label's ink.</summary>
+        static int VcFirstInk(Bitmap bmp, Color bg)
+        {
+            double lb = VcLum(bg);
+            for (int x = Theme.S(18); x < bmp.Width; x++)
+                for (int y = 0; y < bmp.Height; y++)
+                {
+                    double l = VcLum(bmp.GetPixel(x, y));
+                    if ((Math.Max(l, lb) + 0.05) / (Math.Min(l, lb) + 0.05) > 1.5) return x;
+                }
+            return -1;
+        }
+
+        static double VcLum(Color c)
+        {
+            Func<int, double> ch = v => { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); };
+            return 0.2126 * ch(c.R) + 0.7152 * ch(c.G) + 0.0722 * ch(c.B);
+        }
+
+        /// <summary>Would fail if a switched-off box in the dialog (Compare previous period with no Statistics, Include data with
+        /// its chart unticked) drew its label in Windows' own disabled grey, unreadable on a dark theme: in every theme the
+        /// label must still stand out from the background by 4.5:1.</summary>
+        static void Test_VCharts_06_DisabledReadable()
+        {
+            foreach (var themeName in Theme.PresetNames)
+            {
+                var s = new AppSettings(); Theme.LoadPreset(s, Array.IndexOf(Theme.PresetNames, themeName)); Theme.Apply(s);
+                var st = VrStore(VrSeries(DateTime.Today.AddDays(-20), DateTime.Today, x => 120));
+                var t = ExportTarget.For(ExportKind.Visit, st);
+                using (var dlg = new ExportDialog(t, o => null, () => t))
+                {
+                    dlg.CreateControl();
+                    var all = new List<CheckBox>(); var stack = new Stack<Control>(); stack.Push(dlg);
+                    while (stack.Count > 0) { var c = stack.Pop(); var cb = c as CheckBox; if (cb != null) all.Add(cb); foreach (Control k in c.Controls) stack.Push(k); }
+                    var stats = all.First(b => b.Text == I18n.T("Resumen de estadísticas"));
+                    stats.Checked = false;
+                    var off = all.Where(b => !b.Enabled).ToList();
+                    Ok(off.Count == ExportOptions.VisitViews.Length + 1, "DR: " + themeName + ": Compare and every Include data are switched off (" + off.Count + ")");
+                    foreach (var b in off)
+                    {
+                        double best = 0; double lb = VcLum(b.BackColor);
+                        using (var bmp = new Bitmap(Math.Max(1, b.Width), Math.Max(1, b.Height)))
+                        {
+                            // Windows' own disabled grey is drawn only on screen, not here; ReadableCheckBox draws its label itself on both
+                            Ok(b is ReadableCheckBox, "DR: " + themeName + ": \"" + b.AccessibleName + "\" draws its own label");
+                            b.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                            int xOff = VcFirstInk(bmp, b.BackColor);
+                            b.Enabled = true; b.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height)); int xOn = VcFirstInk(bmp, b.BackColor);
+                            b.Enabled = false; b.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                            Ok(Math.Abs(xOff - xOn) <= Theme.S(1), "DR: " + themeName + ": \"" + b.AccessibleName + "\" label stays in place when switched off (" + xOn + " vs " + xOff + ")");
+                            int x0 = bmp.Width / 3;
+                            for (int y = 0; y < bmp.Height; y++)
+                                for (int x = x0; x < bmp.Width; x++)
+                                {
+                                    double l = VcLum(bmp.GetPixel(x, y));
+                                    best = Math.Max(best, (Math.Max(l, lb) + 0.05) / (Math.Min(l, lb) + 0.05));
+                                }
+                        }
+                        Ok(best >= 4.5, "DR: " + themeName + ": switched-off \"" + b.AccessibleName + "\" label contrast " + best.ToString("0.0") + ":1");
+                    }
+                }
+            }
+            Theme.Apply(new AppSettings());
+        }
     }
 }

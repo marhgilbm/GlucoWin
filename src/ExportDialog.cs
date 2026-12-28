@@ -113,7 +113,7 @@ namespace GlucoPC
 
         CheckBox Check(string text, bool on, Action<bool> set)
         {
-            var c = new CheckBox { Text = text, Checked = on, AutoSize = true, ForeColor = Theme.Fg, BackColor = Theme.Bg, Font = Theme.Base, Margin = new Padding(0, Theme.S(4), 0, 0), AccessibleName = text };
+            var c = new ReadableCheckBox { Text = text, Checked = on, AutoSize = true, ForeColor = Theme.Fg, BackColor = Theme.Bg, Font = Theme.Base, Margin = new Padding(0, Theme.S(4), 0, 0), AccessibleName = text };
             c.CheckedChanged += delegate { set(c.Checked); Changed(); };
             return c;
         }
@@ -719,6 +719,64 @@ namespace GlucoPC
         bool Ask(IWin32Window owner, int count, int current, out int first, out int last);
         /// <summary>Draws and sends pages first..last (render gives each page's picture; the caller disposes nothing).</summary>
         void Submit(int first, int last, Func<int, Bitmap> render, Func<bool> cancelled);
+    }
+
+    /// <summary>A tick box whose label stays readable when it is switched off: Windows draws a disabled label in its own
+    /// grey, nearly black on a dark theme, so this one draws the label itself, in the theme's secondary text colour made
+    /// dark or light enough to stand out from the background by 4.5:1, in the same place as when it is on.</summary>
+    sealed class ReadableCheckBox : CheckBox
+    {
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled || Width <= 0 || Height <= 0) { base.OnPaint(e); return; }
+            // Windows draws it as usual (same layout, any scaling) on a picture; only the label's ink is then recoloured
+            using (var bmp = new Bitmap(Width, Height))
+            {
+                using (var g = Graphics.FromImage(bmp)) base.OnPaint(new PaintEventArgs(g, ClientRectangle));
+                Recolor(bmp, BackColor, OffColor(BackColor));
+                e.Graphics.DrawImageUnscaled(bmp, 0, 0);
+            }
+        }
+
+        /// <summary>Past the tick box (the first column of plain background after its ink), every pixel moves from the
+        /// background towards the readable colour by as much ink as it had, so the label keeps its shape and smoothing.</summary>
+        internal static void Recolor(Bitmap bmp, Color bg, Color to)
+        {
+            Func<Color, int> diff = c => Math.Max(Math.Abs(c.R - bg.R), Math.Max(Math.Abs(c.G - bg.G), Math.Abs(c.B - bg.B)));
+            int w = bmp.Width, h = bmp.Height, x0 = -1;
+            bool inked = false;
+            for (int x = 0; x < w && x0 < 0; x++)
+            {
+                bool ink = false;
+                for (int y = 0; y < h && !ink; y++) ink = diff(bmp.GetPixel(x, y)) > 8;
+                if (ink) inked = true; else if (inked) x0 = x;
+            }
+            if (x0 < 0) return;
+            int max = 0;
+            for (int x = x0; x < w; x++) for (int y = 0; y < h; y++) max = Math.Max(max, diff(bmp.GetPixel(x, y)));
+            if (max <= 8) return;
+            for (int x = x0; x < w; x++)
+                for (int y = 0; y < h; y++)
+                {
+                    int d = diff(bmp.GetPixel(x, y));
+                    if (d > 0) bmp.SetPixel(x, y, Theme.Mix(bg, to, Math.Min(1f, d / (float)max)));
+                }
+        }
+
+        internal static Color OffColor(Color bg)
+        {
+            var c = Theme.Dim;
+            for (float t = 0.1f; Contrast(c, bg) < 4.5 && t <= 1.01f; t += 0.1f) c = Theme.Mix(Theme.Dim, Theme.Fg, t);
+            return c;
+        }
+
+        static double Lum(Color c)
+        {
+            Func<int, double> ch = v => { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); };
+            return 0.2126 * ch(c.R) + 0.7152 * ch(c.G) + 0.0722 * ch(c.B);
+        }
+
+        static double Contrast(Color a, Color b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
     }
 
     sealed class WinPrintHost : IPrintHost
