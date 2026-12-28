@@ -288,6 +288,12 @@ namespace GlucoPC
         int[] evLowN, evHighN;
         long[] evLowMs, evHighMs;
         bool[] evClipped, evOngoing;
+        /// <summary>VC-08: true for a day of the report with no observed time at all (Calc.TimeByLocalDay coverage, from the
+        /// same readings and cutoff), so its zeros mean "no data", not "no episodes".</summary>
+        bool[] evNoData;
+        /// <summary>VC-08: set while a PDF table is built (ReportBodyImage, BuildReportPdf): days without data show dashes and
+        /// "No data" there; the CSV keeps its numbers.</summary>
+        bool tableForPdf;
         string evKey;
 
         /// <summary>Episodes below or above the target range lasting at least 15 minutes, counted on the day they start
@@ -301,7 +307,13 @@ namespace GlucoPC
             if (key == evKey && evLowN != null) return;
             int days = (int)(dayEnd - dayStart).TotalDays + 1;
             long from = Gl.FromDate(dayStart.AddDays(-1)), to = Gl.FromDate(dayEnd.AddDays(2));
-            var e = Calc.EpisodesByDay(RRange(from, Math.Min(Math.Min(to, now), RHorizon())), dayStart, days, S.TargetMin, S.TargetMax, now, ReportCalc.CoverageCadenceMs);
+            var vals = RRange(from, Math.Min(Math.Min(to, now), RHorizon()));
+            var e = Calc.EpisodesByDay(vals, dayStart, days, S.TargetMin, S.TargetMax, now, ReportCalc.CoverageCadenceMs);
+            // VC-08: each day's observed time from the same readings, cut at now and at the report's exclusive cutoff (a reading
+            // before midnight can cover time after it; a reading at or after the cutoff covers nothing)
+            var cover = Calc.TimeByLocalDay(vals, dayStart, days, Math.Min(now, RCutoff()), S.TargetMin, S.TargetMax, ReportCalc.CoverageCadenceMs);
+            evNoData = new bool[days];
+            for (int k = 0; k < days; k++) evNoData[k] = cover[k].CoveredMs <= 0;
             evLowN = e.LowN; evHighN = e.HighN; evLowMs = e.LowMs; evHighMs = e.HighMs; evClipped = e.Clipped; evOngoing = e.Ongoing;
             evKey = key;
         }
@@ -652,7 +664,11 @@ namespace GlucoPC
                         ComputeEvents();
                         t.Add(new[] { I18n.T("Fecha"), I18n.T("Episodios bajos"), I18n.T("Minutos bajo el rango"), I18n.T("Episodios altos"), I18n.T("Minutos sobre el rango"), I18n.T("Nota") });
                         for (int k = 0; k < evLowN.Length; k++)
+                        {
+                            // VC-08: on paper a day without any observed time is "No data", not four zeros; the CSV keeps its numbers
+                            if (tableForPdf && evNoData[k]) { const string dash = "\u2014"; t.Add(new[] { Day(k), dash, dash, dash, dash, I18n.T("Sin datos") }); continue; }
                             t.Add(new[] { Day(k), evLowN[k].ToString(inv), (evLowMs[k] / 60000).ToString(inv), evHighN[k].ToString(inv), (evHighMs[k] / 60000).ToString(inv), EpisodeNote(k) });
+                        }
                         if (DayRangeValues().Count == 0) return null;
                         break;
                     }
@@ -850,7 +866,9 @@ namespace GlucoPC
             rsnap = snap; rsnapThread = System.Threading.Thread.CurrentThread.ManagedThreadId; Gl.Zone = snap.Zone;
             try
             {
+                tableForPdf = true;
                 var table = ReportTable(ci);
+                tableForPdf = false;
                 if (table == null) return null;
                 rows = table.Count - 1;
                 var hook = ReportExportHook;
@@ -861,7 +879,7 @@ namespace GlucoPC
             }
             finally
             {
-                rsnap = null; Gl.Zone = keepZone;
+                rsnap = null; Gl.Zone = keepZone; tableForPdf = false;
                 // what was worked out from the snapshot carries its key, so the screen recomputes from the live store anyway;
                 // drop it now so no hover uses it in between
                 hourKey = gmiKey = dayPicKey = tirHourKey = wdKey = agpKey = evKey = drKey = distKey = null;
@@ -886,14 +904,16 @@ namespace GlucoPC
             rsnap = snap; rsnapThread = System.Threading.Thread.CurrentThread.ManagedThreadId; Gl.Zone = snap.Zone;
             try
             {
+                tableForPdf = true;
                 var t = ReportTable(snap.Culture);
+                tableForPdf = false;
                 if (t == null) return null;
                 if (DayView != 0 && DayView != 1) table = t;
                 return CardPicture();
             }
             finally
             {
-                rsnap = null; Gl.Zone = keepZone;
+                rsnap = null; Gl.Zone = keepZone; tableForPdf = false;
                 hourKey = gmiKey = dayPicKey = tirHourKey = wdKey = agpKey = evKey = drKey = distKey = null;
                 dayMap = null;
                 if (dayCard != null) dayCard.Invalidate();

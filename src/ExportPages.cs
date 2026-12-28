@@ -147,7 +147,7 @@ namespace GlucoPC
                             var ch = Charts[c];
                             Pages.Add(new PageSpec { Kind = "report", Part = 0, Parts = 1, Title = ch.Name, Chart = c });
                             // Include data: the chart's table right after it, as the Reports card's own export lays it out
-                            ch.Grid = ch.Table != null ? new GridLayout(ch.Table, Geo, BodyTop(false)) : null;
+                            ch.Grid = ch.Table != null ? new GridLayout(ch.Table, Geo, BodyTop(false), ch.View) : null;
                             if (ch.Grid != null)
                                 for (int i = 0; i < ch.Grid.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = ch.Grid.Count, Title = I18n.T("{0}: datos", ch.Name), Chart = c });
                         }
@@ -158,7 +158,7 @@ namespace GlucoPC
                     Add("report", ReportName);
                     if (ReportTable != null && ReportTable.Count > 1)
                     {
-                        Table = new GridLayout(ReportTable, Geo, BodyTop(false));
+                        Table = new GridLayout(ReportTable, Geo, BodyTop(false), ReportView);
                         for (int i = 0; i < Table.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = Table.Count, Title = I18n.T("{0}: datos", ReportName) });
                     }
                     break;
@@ -963,11 +963,27 @@ namespace GlucoPC
         public int Count { get; private set; }
         public int RowsPerPage { get { return rowsPerBlock * Blocks; } }
 
-        public GridLayout(List<string[]> table, PageGeo geo, int top)
+        /// <summary>VC-09: the two tables of 24 hourly rows (Average by hour, In range by hour) whose padding may be trimmed
+        /// so the last hour does not spill onto a page of its own.</summary>
+        public static bool HourlyView(int view) { return view == 4 || view == 7; }
+        /// <summary>The smallest row allowed when trimming: the taller of the regular and bold text plus 2 px above and below.</summary>
+        public int MinRowH { get; private set; }
+        /// <summary>The row height of an untrimmed table (also the height in use when nothing was trimmed).</summary>
+        public int NormalRowH { get; private set; }
+        public int RowH { get { return rowH; } }
+        public int Top { get { return top; } }
+        /// <summary>True when the padding was trimmed so all 24 hours share one page.</summary>
+        public bool Compact { get; private set; }
+
+        public GridLayout(List<string[]> table, PageGeo geo, int top) : this(table, geo, top, -1) { }
+
+        /// <param name="view">The Reports card view the table belongs to (-1 none); only views 4 and 7 may be made compact.</param>
+        public GridLayout(List<string[]> table, PageGeo geo, int top, int view)
         {
             this.table = table; this.geo = geo; this.top = top;
             int cols = table[0].Length;
             colW = new int[cols];
+            int textH;
             using (var bmp = PagePaint.MeasureBitmap()) using (var g = PagePaint.Measure(bmp))
             using (var f = PagePaint.F(9f)) using (var fb = PagePaint.F(9f, true))
             {
@@ -975,13 +991,26 @@ namespace GlucoPC
                     for (int c = 0; c < cols && c < table[r].Length; c++)
                         colW[c] = Math.Max(colW[c], (int)Math.Ceiling(g.MeasureString(table[r][c] ?? "", r == 0 ? fb : f, int.MaxValue, PagePaint.Typo).Width) + 2 * Pad);
                 rowH = (int)Math.Ceiling(f.GetHeight(g) * 1.3);
+                textH = (int)Math.Ceiling(Math.Max(f.GetHeight(g), fb.GetHeight(g)));
             }
+            NormalRowH = rowH;
+            MinRowH = textH + 4;
             int usable = geo.ContentW, sum = colW.Sum();
             if (sum > usable) { for (int c = 0; c < cols; c++) colW[c] = Math.Max(30, colW[c] * usable / sum); sum = colW.Sum(); }
             tableW = sum;
             Blocks = Math.Max(1, (usable + Gap) / (tableW + Gap));
             // VR-04: the rows that really fit under the page header; too few is "does not fit" (never forced into no room)
             int fit = (geo.ContentBottom - top - rowH) / rowH;
+            // VC-09: a full table of 24 hours that would leave its last rows for another page gets just enough less padding
+            // to keep every hour on one page (the heading row and the bottom border included, never below MinRowH);
+            // when even that does not fit, normal pagination stays
+            int dataRows = table.Count - 1;
+            if (HourlyView(view) && dataRows == 24 && fit * Blocks < dataRows)
+            {
+                int perBlock = (dataRows + Blocks - 1) / Blocks;
+                int h = (geo.ContentBottom - top - 1) / (perBlock + 1); // + 1: the border is drawn on the last row's lower edge
+                if (h >= MinRowH && h < rowH) { rowH = h; fit = perBlock; Compact = true; }
+            }
             Fits = fit >= MinRows;
             rowsPerBlock = Math.Max(1, fit);
             int data = table.Count - 1;
