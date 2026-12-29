@@ -52,7 +52,10 @@ namespace GlucoPC.Tests
                 foreach (var lang in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(lang);
-                    Ok(I18n.T("Person:") != "Person:", "PVIEW: 'Person:' translated (" + lang + ")");
+                    // the language's own translation is shown (German's is also "Person:", so compare with the file, not with English)
+                    string id = System.IO.File.ReadAllLines(@"lang\keys.txt").First(l => l.EndsWith("|Person:")).Split('|')[0] + "|";
+                    string mine = System.IO.File.ReadAllLines(@"lang\" + lang + ".txt").Where(l => l.StartsWith(id)).Select(l => l.Substring(id.Length)).FirstOrDefault();
+                    Ok(!string.IsNullOrEmpty(mine) && I18n.T("Person:") == mine, "PVIEW: 'Person:' translated (" + lang + ")");
                 }
             }
             finally { I18n.Init(was); }

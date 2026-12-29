@@ -279,11 +279,12 @@ namespace GlucoPC.Tests
                 "Choose this person's patient in People (Search): their account was copied from the main person." })
             {
                 var k = keys.FirstOrDefault(l => l.EndsWith("|" + en));
-                Ok(k != null, "key exists: " + en.Substring(0, 12));
+                string label = en.Substring(0, Math.Min(12, en.Length));  // some English keys are shorter than 12 characters
+                Ok(k != null, "key exists: " + label);
                 if (k == null) continue;
                 string id = k.Substring(0, k.IndexOf('|') + 1);
                 foreach (var f in Directory.GetFiles("lang", "*.txt").Where(f => !f.EndsWith("keys.txt")))
-                    Ok(File.ReadAllLines(f).Any(l => l.StartsWith(id) && l.Length > id.Length), Path.GetFileName(f) + " translates " + en.Substring(0, 12));
+                    Ok(File.ReadAllLines(f).Any(l => l.StartsWith(id) && l.Length > id.Length), Path.GetFileName(f) + " translates " + label);
             }
         }
 

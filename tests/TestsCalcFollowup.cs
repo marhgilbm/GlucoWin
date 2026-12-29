@@ -331,7 +331,10 @@ namespace GlucoPC.Tests
             var dd = Calc.Agp(day, from, to);
             Ok(dd.Days[16] == 3 && dd.N[16] == 6 && !dd.Limited[16], "CALC12: daytime: 3 days, as before");
             string mf = System.IO.File.ReadAllText(@"src\MainForm.cs");
-            Ok(mf.Contains("else if (DayView == 5) s += \"\\n\\n\" + I18n.T(AgpDaysNote);") && MainForm.AgpDaysNote.Contains("noche"),
+            // the note is the English key; its Spanish translation must say the same
+            string agpId = System.IO.File.ReadAllLines(@"lang\keys.txt").First(l => l.EndsWith("|" + MainForm.AgpDaysNote)).Split('|')[0] + "|";
+            Ok(mf.Contains("else if (DayView == 5) s += \"\\n\\n\" + I18n.T(AgpDaysNote);") && MainForm.AgpDaysNote.Contains("night around midnight")
+                && System.IO.File.ReadAllLines(@"lang\es.txt").Any(l => l.StartsWith(agpId) && l.Contains("noche")),
                 "CALC12: the AGP help says how days are counted round midnight");
 
             // a repeated clock hour (Denver, 1 November 2026): two passes through 01:00-02:00 are one date
