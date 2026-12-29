@@ -96,7 +96,7 @@ namespace GlucoPC
         {
             var t = CurrentExportTarget(kind);
             if (t.Store == null) return;
-            Log.I("Vista previa de impresión abierta: " + kind);
+            Log.I("Print preview opened: " + kind);
             using (var dlg = new ExportDialog(t, o => BuildExport(o, t), () => CurrentExportTarget(kind)))
                 dlg.ShowDialog(this);
         }

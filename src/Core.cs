@@ -66,11 +66,11 @@ namespace GlucoPC
                 catch (IOException ex)
                 {
                     int code = ex.HResult & 0xFFFF;
-                    if (code != 32 && code != 33) { Log.E("Bloqueo de la carpeta de datos no disponible (" + ex.GetType().Name + ")"); return true; }
+                    if (code != 32 && code != 33) { Log.E("Data folder lock not available (" + ex.GetType().Name + ")"); return true; }
                     if (DateTime.UtcNow >= until) return false; // sharing or lock violation: another copy has it
                     System.Threading.Thread.Sleep(250);
                 }
-                catch (Exception ex) { Log.E("Bloqueo de la carpeta de datos no disponible (" + ex.GetType().Name + ")"); return true; }
+                catch (Exception ex) { Log.E("Data folder lock not available (" + ex.GetType().Name + ")"); return true; }
             }
         }
 
@@ -178,7 +178,7 @@ namespace GlucoPC
                     var fi = new FileInfo(f);
                     var m = TempName.Match(fi.Name);
                     if (!m.Success || (fi.Attributes & FileAttributes.ReparsePoint) != 0 || fi.LastWriteTimeUtc > DateTime.UtcNow.AddMinutes(-10)) continue;
-                    if (!File.Exists(Path.Combine(Dir, m.Groups[1].Value))) { Log.E("Archivo temporal conservado (puede ser la única copia): " + fi.Name); continue; }
+                    if (!File.Exists(Path.Combine(Dir, m.Groups[1].Value))) { Log.E("Temporary file kept (it may be the only copy): " + fi.Name); continue; }
                     try { fi.Delete(); } catch { }
                 }
             }
@@ -201,7 +201,7 @@ namespace GlucoPC
                 Dir = NewDir;
             }
             catch (Exception ex) { Log.E("Move data folder " + OldDir + ": " + ex.Message); return; }
-            Log.I("Datos movidos de " + OldDir + " a " + NewDir);
+            Log.I("Data moved from " + OldDir + " to " + NewDir);
             try
             {
                 // paths are saved with JSON-escaped backslashes: C:\\Users\\...\\GlucoPC\\fondos\\x.jpg
@@ -213,7 +213,7 @@ namespace GlucoPC
                 text = System.Text.RegularExpressions.Regex.Replace(text, System.Text.RegularExpressions.Regex.Escape(from),
                     to.Replace("$", "$$"), System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 WriteAtomic(f, new UTF8Encoding(false).GetBytes(text));
-                Log.I("Rutas de archivos actualizadas en settings.json");
+                Log.I("File paths updated in settings.json");
             }
             catch (Exception ex) { Log.E("Update paths in settings: " + ex.Message); }
         }
@@ -961,7 +961,7 @@ namespace GlucoPC
                 if (st == HistoryIntegrity.TombState.Unreadable) return false;
                 if (t == null || !t.Pending) { deletionBlocked = false; loadedEpoch = EpochOf(Stem); return true; }
                 var r = HistoryIntegrity.Resume(Stem);
-                if (r != null && r.Complete) { deletionBlocked = false; loadedEpoch = EpochOf(Stem); Log.I("Historial: el borrado pendiente se ha terminado"); return true; }
+                if (r != null && r.Complete) { deletionBlocked = false; loadedEpoch = EpochOf(Stem); Log.I("History: the pending deletion is finished"); return true; }
                 return false;
             }
         }
@@ -1005,7 +1005,7 @@ namespace GlucoPC
             if (st != HistoryIntegrity.TombState.Unreadable) return null;
             // GW-21: a copy of the damaged record is kept first; the record itself is then replaced in one atomic write, so an
             // interruption leaves either the damaged record (still blocked) or the new one, never no record at all
-            try { HistoryIntegrity.PreserveDamagedRecord(Stem); } catch (Exception ex) { Log.E("Registro de borrado ilegible: no se pudo copiar (" + ex.GetType().Name + ")"); return null; }
+            try { HistoryIntegrity.PreserveDamagedRecord(Stem); } catch (Exception ex) { Log.E("Unreadable deletion record: it could not be copied (" + ex.GetType().Name + ")"); return null; }
             if (HistoryIntegrity.CrashAfterRecordCopy) return null;
             if (!HistoryIntegrity.WriteTomb(Stem, new HistoryIntegrity.Tomb { Cutoff = Gl.Now(), Pending = false, Kind = "clear" })) return null;
             deletionBlocked = false; deletionUnknown = false;
@@ -1018,7 +1018,7 @@ namespace GlucoPC
             {
                 newest += SameReadingMs;
                 if (HistoryIntegrity.WriteTomb(Stem, new HistoryIntegrity.Tomb { Cutoff = newest, Pending = false, Kind = "clear" })) lock (lck) clearedBefore = newest;
-                else Log.E("Historial (" + Stem + "): no se pudo ajustar el registro de borrado");
+                else Log.E("History (" + Stem + "): the deletion record could not be updated");
             }
             return new HistoryIntegrity.DeleteResult();
         }
@@ -1363,9 +1363,9 @@ namespace GlucoPC
                     {
                         string arch = HistoryIntegrity.CopyArchive(dat, "damaged");
                         HistoryIntegrity.Record(Stem, "damaged", damaged, arch); // if this fails, the copy on disk still counts as a gap
-                        Log.E("Historial: " + damaged + " bloques dañados omitidos; copia: " + arch);
+                        Log.E("History: " + damaged + " damaged blocks skipped; copy: " + arch);
                     }
-                    catch (Exception ax) { datBroken = true; Log.E("Historial dañado: no se pudo hacer la copia (" + ax.GetType().Name + "); el archivo no se toca"); }
+                    catch (Exception ax) { datBroken = true; Log.E("Damaged history: the copy could not be made (" + ax.GetType().Name + "); the file is left untouched"); }
                 }
                 return true;
             }
@@ -1379,17 +1379,17 @@ namespace GlucoPC
                     {
                         string arch = HistoryIntegrity.MoveArchive(dat, "unreadable");
                         HistoryIntegrity.Record(Stem, ex.Kind == "context" ? "context" : "unreadable", -1, arch);
-                        Log.E("Historial cifrado ilegible en este PC (" + ex.Message + "): guardado aparte como " + arch);
+                        Log.E("Encrypted history unreadable on this PC (" + ex.Message + "): set aside as " + arch);
                         datBroken = false; setAsideAtLoad = true; return true;
                     }
-                    catch (Exception mx) { datBroken = true; Log.E("Historial cifrado ilegible y no se pudo apartar: " + mx.GetType().Name); return false; }
+                    catch (Exception mx) { datBroken = true; Log.E("Encrypted history unreadable and could not be set aside: " + mx.GetType().Name); return false; }
                 }
                 // the key cannot be used right now: the file stays exactly as it is
                 datBroken = true;
-                Log.E("Historial cifrado: " + ex.Message + "; se conserva sin cambios");
+                Log.E("Encrypted history: " + ex.Message + "; kept unchanged");
                 return false;
             }
-            catch (Exception ex) { datBroken = true; Log.E("No se pudo leer el historial cifrado: " + ex.Message); return false; }
+            catch (Exception ex) { datBroken = true; Log.E("Could not read the encrypted history: " + ex.Message); return false; }
         }
 
         bool ReadCsv(List<GlucoseValue> list)
@@ -1407,13 +1407,13 @@ namespace GlucoPC
                         string arch = HistoryIntegrity.CopyArchive(CsvFile, "malformed");
                         HistoryIntegrity.Record(Stem, "malformed", MalformedAtLoad, arch);
                         lock (lck) cleanup = true;
-                        Log.E("Historial: " + MalformedAtLoad + " filas no válidas omitidas; copia: " + arch);
+                        Log.E("History: " + MalformedAtLoad + " invalid rows skipped; copy: " + arch);
                     }
-                    catch (Exception ax) { csvBroken = true; Log.E("Historial con filas no válidas: no se pudo hacer la copia (" + ax.GetType().Name + "); el archivo no se toca"); }
+                    catch (Exception ax) { csvBroken = true; Log.E("History with invalid rows: the copy could not be made (" + ax.GetType().Name + "); the file is left untouched"); }
                 }
                 return true;
             }
-            catch (Exception ex) { csvBroken = true; Log.E("No se pudo leer el historial: " + ex.GetType().Name + "; se conserva sin cambios"); return false; }
+            catch (Exception ex) { csvBroken = true; Log.E("Could not read the history: " + ex.GetType().Name + "; kept unchanged"); return false; }
         }
 
         /// <summary>The file had rows that are not readings and a copy was made: write it again whole, cleanly.</summary>
@@ -1440,7 +1440,7 @@ namespace GlucoPC
                     {
                         lock (lck) { vals.Clear(); Changed(); current = null; if (unknownCut) clearedBefore = Math.Max(clearedBefore, Gl.Now()); }
                         deletionBlocked = true; deletionUnknown = unknownCut;
-                        Log.E("Historial (" + Stem + "): " + (unknownCut ? "el registro de borrado no se puede leer" : "borrado sin terminar") + "; no se lee ni se muestra");
+                        Log.E("History (" + Stem + "): " + (unknownCut ? "the deletion record cannot be read" : "deletion not finished") + "; not read or shown");
                         if (!ReadOnly) Hold(unknownCut ? "deletion-unknown" : "deleting", false);
                         return;
                     }
@@ -1539,7 +1539,7 @@ namespace GlucoPC
             else if (datBroken && !File.Exists(DatFile)) datBroken = false;
             if (csvBroken && File.Exists(CsvFile) && ReadCsv(list)) got = true;
             else if (csvBroken && !File.Exists(CsvFile)) csvBroken = false;
-            if (got) { MergeIn(list); lock (lck) rewrite = true; Log.I("Historial: se pudo leer de nuevo y se ha recuperado"); }
+            if (got) { MergeIn(list); lock (lck) rewrite = true; Log.I("History: readable again, recovered"); }
             return got;
         }
 
@@ -1556,7 +1556,7 @@ namespace GlucoPC
             {
                 // GW-19, GW-21: rechecked under the file lock: a deletion that started meanwhile, or a copy read before one
                 if (deletionBlocked) return false;
-                if (Stale) { Log.I("Historial (" + Stem + "): copia anterior a un borrado; no se escribe"); return false; }
+                if (Stale) { Log.I("History (" + Stem + "): copy from before a deletion; not written"); return false; }
                 Recover();
                 string problem = EncryptionProblem();
                 if (problem != null) { Hold(problem, true); return false; }
@@ -1576,7 +1576,7 @@ namespace GlucoPC
                     if (hadOther && !otherUnread) File.Delete(other);
                     if (hadOther && !otherUnread)
                     {
-                        Log.I(toDat ? "Historial cifrado (" + snap.Count + " lecturas)" : "Historial guardado sin cifrar (" + snap.Count + " lecturas)");
+                        Log.I(toDat ? "History encrypted (" + snap.Count + " readings)" : "History saved unencrypted (" + snap.Count + " readings)");
                         if (toDat) ConvertedToEncrypted = true;
                     }
                     lock (lck) if (appended == 0 && !rewrite) unsavedSince = 0;
@@ -1588,7 +1588,7 @@ namespace GlucoPC
             catch (Exception ex)
             {
                 lock (lck) rewrite = true; // written again whole next time
-                Log.E("No se pudo convertir el historial (se reintentará): " + ex.Message);
+                Log.E("Could not convert the history (will retry): " + ex.Message);
                 Hold("write", false);
                 return false;
             }
@@ -1662,7 +1662,7 @@ namespace GlucoPC
                 {
                     // GW-19, GW-21: rechecked under the file lock: a deletion that started meanwhile, or a copy read before one
                     if (deletionBlocked) return;
-                    if (Stale) { Log.I("Historial (" + Stem + "): copia anterior a un borrado; no se escribe"); return; }
+                    if (Stale) { Log.I("History (" + Stem + "): copy from before a deletion; not written"); return; }
                     Recover();
                     string problem = EncryptionProblem();
                     bool toDat = Encrypt && problem == null;

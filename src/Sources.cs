@@ -214,7 +214,7 @@ namespace GlucoPC
                     {
                         s.LibreVersion = v;
                         s.Save();
-                        Log.I("LibreLinkUp: versión de API actualizada a " + v);
+                        Log.I("LibreLinkUp: API version updated to " + v);
                         r = Http.Request(method, Url(s, ep), Hdr(s), body, null, false);
                     }
                 }
@@ -265,7 +265,7 @@ namespace GlucoPC
                 {
                     if (type != lastType && (type == "pp" || type == "tou") && s.LibreAcceptTerms)
                     {
-                        Log.I("LibreLinkUp: aceptando paso '" + type + "'");
+                        Log.I("LibreLinkUp: accepting step '" + type + "'");
                         return Check(s, Call(s, "POST", "/auth/continue/" + type, null), type);
                     }
                     token = "";
@@ -295,8 +295,8 @@ namespace GlucoPC
             {
                 string raw = Json.Str(data, "region", "");
                 region = SafeRegion(raw);
-                if (region == "" && raw != "") { Log.E("LibreLinkUp: región no válida ignorada"); return false; }
-                Log.I("LibreLinkUp: redirección a región " + region);
+                if (region == "" && raw != "") { Log.E("LibreLinkUp: invalid region ignored"); return false; }
+                Log.I("LibreLinkUp: redirected to region " + region);
                 return region != "";
             }
             return false;
@@ -330,7 +330,7 @@ namespace GlucoPC
                 if (token == "") { LastError = I18n.T("LibreLinkUp no devolvió ningún token."); return false; }
                 if (expire <= Gl.Now()) expire = Gl.Now() + 24L * 3600000;
                 SaveState(s);
-                Log.I("LibreLinkUp: sesión iniciada");
+                Log.I("LibreLinkUp: signed in");
                 return true;
             }
             LastError = I18n.T("LibreLinkUp: demasiadas redirecciones de región.");
@@ -544,7 +544,7 @@ namespace GlucoPC
             if (acc == null) return false;
             session = PostId(s, "LoginPublisherAccountById", new Dictionary<string, string> {
                 { "accountId", acc }, { "password", pw }, { "applicationId", app } });
-            if (session != null) Log.I("Dexcom: sesión iniciada");
+            if (session != null) Log.I("Dexcom: signed in");
             return session != null;
         }
 
@@ -673,7 +673,7 @@ namespace GlucoPC
             var h = Hdr();
             h["Content-Type"] = "application/x-www-form-urlencoded";
             if (Check(Http.Request("POST", Base(s) + "/mobile/ajax/login", h, data, jar, false)) == null) { if (refused) CredentialsRejected = true; jar = null; return false; }
-            Log.I("Medtrum: sesión iniciada");
+            Log.I("Medtrum: signed in");
             return true;
         }
 

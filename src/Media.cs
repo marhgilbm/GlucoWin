@@ -65,7 +65,7 @@ namespace GlucoPC
                 if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return;
                 File.Delete(path);
             }
-            catch (Exception ex) { Log.E("Media: no se pudo borrar un archivo anterior (" + ex.GetType().Name + ")"); }
+            catch (Exception ex) { Log.E("Media: an earlier file could not be deleted (" + ex.GetType().Name + ")"); }
         }
 
         /// <summary>Reads a whole local file once, refusing anything over max bytes.</summary>

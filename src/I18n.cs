@@ -100,7 +100,7 @@ namespace GlucoPC
                     }
                 }
             }
-            catch (Exception ex) { Log.E("Idioma " + code + ": " + ex.Message); }
+            catch (Exception ex) { Log.E("Language " + code + ": " + ex.Message); }
             return d;
         }
 
@@ -113,6 +113,96 @@ namespace GlucoPC
             // trailing spaces, which glued the value to the label ("Invalid file:invalid values")
             if (es.Length > 0 && es[es.Length - 1] == ' ' && v.Length > 0 && !char.IsWhiteSpace(v[v.Length - 1])) v += " ";
             return v;
+        }
+
+        static readonly object revLock = new object();
+        static string revLang;
+        static Dictionary<string, string> enMap;
+        static System.Text.RegularExpressions.Regex revRx;
+        static List<string> revEnglish;
+        static List<bool[]> revSpaces;
+        static readonly System.Text.RegularExpressions.Regex placeholder = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?:[,:][^}]*)?\}");
+
+        /// <summary>The English version of a text shown in the chosen language, for log.txt (owner decision 2026-12-28: the log is in
+        /// English). Translated pieces are swapped for their English text, longest first, so a composed message ("invalid response" +
+        /// "next attempt in 5 min") comes out whole; anything else (text from a server, numbers) is kept as it is.</summary>
+        public static string English(string shown)
+        {
+            if (string.IsNullOrEmpty(shown) || Lang == "en") return shown;
+            try
+            {
+                System.Text.RegularExpressions.Regex rx; List<string> english; List<bool[]> spaces;
+                lock (revLock)
+                {
+                    if (revLang != Lang) BuildEnglish();
+                    rx = revRx; english = revEnglish; spaces = revSpaces;
+                }
+                if (rx == null) return shown;
+                return rx.Replace(shown, m =>
+                {
+                    for (int i = 0; i < english.Count; i++)
+                    {
+                        if (!m.Groups["k" + i].Success) continue;
+                        string en = placeholder.Replace(english[i], p =>
+                        {
+                            var g = m.Groups["k" + i + "a" + p.Groups[1].Value];
+                            return g.Success ? g.Value : p.Value;
+                        });
+                        // the spaces the Spanish text has around this piece, which some translations (Japanese, Chinese) leave out
+                        int end = m.Index + m.Length;
+                        if (spaces[i][0] && m.Index > 0 && !char.IsWhiteSpace(shown[m.Index - 1])) en = " " + en;
+                        if (spaces[i][1] && end < shown.Length && !char.IsWhiteSpace(shown[end])) en += " ";
+                        return en;
+                    }
+                    return m.Value;
+                });
+            }
+            catch { return shown; }
+        }
+
+        static void BuildEnglish()
+        {
+            if (enMap == null) enMap = Load("en");
+            var shownMap = Lang == "es" ? null : map;
+            var entries = new List<string[]>();
+            foreach (var kv in enMap)
+            {
+                string shown;
+                if (shownMap == null) shown = kv.Key;
+                else if (!shownMap.TryGetValue(kv.Key, out shown)) continue;
+                shown = shown.Trim();
+                string en = kv.Value.Trim();
+                if (shown.Length < 4 || shown == en || shown.Contains("{{") || en.Contains("{{")) continue;
+                entries.Add(new[] { shown, en, kv.Key });
+            }
+            entries = entries.GroupBy(x => x[0]).Select(g => g.First()).OrderByDescending(x => x[0].Length).ThenBy(x => x[0], StringComparer.Ordinal).ToList();
+            var sb = new StringBuilder();
+            revEnglish = new List<string>();
+            revSpaces = new List<bool[]>();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                string s = entries[i][0];
+                var pat = new StringBuilder();
+                int at = 0;
+                foreach (System.Text.RegularExpressions.Match p in placeholder.Matches(s))
+                {
+                    pat.Append(System.Text.RegularExpressions.Regex.Escape(s.Substring(at, p.Index - at)));
+                    bool last = p.Index + p.Length == s.Length;
+                    pat.Append("(?<k" + i + "a" + p.Groups[1].Value + ">" + (last ? @"\S+" : @"[^\n]+?") + ")");
+                    at = p.Index + p.Length;
+                }
+                pat.Append(System.Text.RegularExpressions.Regex.Escape(s.Substring(at)));
+                // a piece that starts or ends with a Latin, Greek or Cyrillic letter matches whole words only
+                string pre = s[0] < 0x2E80 && char.IsLetterOrDigit(s[0]) ? @"(?<!\w)" : "";
+                string post = s[s.Length - 1] < 0x2E80 && char.IsLetterOrDigit(s[s.Length - 1]) ? @"(?!\w)" : "";
+                if (sb.Length > 0) sb.Append('|');
+                sb.Append("(?<k" + i + ">" + pre + pat + post + ")");
+                revEnglish.Add(entries[i][1]);
+                string key = entries[i][2];
+                revSpaces.Add(new[] { key.Length > 0 && char.IsWhiteSpace(key[0]), key.Length > 0 && char.IsWhiteSpace(key[key.Length - 1]) });
+            }
+            revRx = entries.Count == 0 ? null : new System.Text.RegularExpressions.Regex(sb.ToString(), System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            revLang = Lang;
         }
 
         public static string T(string es, params object[] args)

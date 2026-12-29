@@ -212,7 +212,7 @@ namespace GlucoPC
         {
             var c = Store.RawCurrent;
             bool bad = c != null && Gl.ValidTime(c.Time) && c.Time - now > ReadingRules.FutureSkewMs;
-            if (bad && !ClockProblem) { LastError = ClockText(); Diag("clock", "La hora de este PC parece atrasada respecto al historial"); }
+            if (bad && !ClockProblem) { LastError = ClockText(); Diag("clock", "This PC's clock seems to be behind the history"); }
             else if (!bad && ClockProblem && LastError == ClockText()) LastError = "";
             ClockProblem = bad;
         }
@@ -237,11 +237,11 @@ namespace GlucoPC
                 if (!S.TrySave())
                 {
                     LastError = UnsavedText();
-                    Log.I(Pre + "Paciente vinculado sin guardar en el disco: consulta no hecha");
+                    Log.I(Pre + "Patient linked but not saved to disk: no request made");
                     FireUpdated();
                     return;
                 }
-                Log.I(Pre + "Paciente vinculado guardado");
+                Log.I(Pre + "Linked patient saved");
             }
             // the provider gets a copy of the committed settings for this poll only (GW-15), made first: the provider is
             // chosen from this copy, and the copy must be of the connection this engine is bound to (GW-18). A copy of a
@@ -249,7 +249,7 @@ namespace GlucoPC
             var snap = S.PollCopy();
             if (snap.CopyOfMain != boundMain || !run)
             {
-                Log.I(Pre + "Consulta no hecha: la conexión cambió");
+                Log.I(Pre + "No request made: the connection changed");
                 return;
             }
             // MP-05 follow-up: a copied account waits for its patient to be chosen explicitly: nothing is fetched, bound,
@@ -281,12 +281,12 @@ namespace GlucoPC
             finally { DataStore.EndPoll(); }
             bool wasUnknown = OwnerUnknown;
             OwnerUnknown = so.OwnerUnknown;
-            if (OwnerUnknown && !wasUnknown) Log.I(Pre + "Fuente " + so.Name + ": historial sin paciente conocido; no se elige ninguno automáticamente");
+            if (OwnerUnknown && !wasUnknown) Log.I(Pre + "Source " + so.Name + ": history without a known patient; none is chosen automatically");
             // stopped (person removed, GlucoWin closing), or the source, connection or history changed meanwhile: what was
             // fetched belongs to the old settings and is never stored, shown or alarmed (C09, D01, GW-18)
             if (!run || !Bound || Store.Closed || Store.Generation != gen)
             {
-                Log.I(Pre + "Resultado descartado: la fuente o el historial cambiaron durante la consulta");
+                Log.I(Pre + "Result discarded: the source or the history changed during the request");
                 return;
             }
             bool unsaved;
@@ -296,7 +296,7 @@ namespace GlucoPC
                 // RC3: the binding could not be written: it is not used until it is (see above)
                 so.BoundNow = false;
                 LastError = UnsavedText();
-                Log.I(Pre + "Fuente " + so.Name + ": paciente vinculado, sin guardar en el disco");
+                Log.I(Pre + "Source " + so.Name + ": patient linked, not saved to disk");
                 FireUpdated();
                 return;
             }
@@ -304,7 +304,7 @@ namespace GlucoPC
             {
                 // GW-20: the account's only patient was bound and nothing was taken in; once the binding is saved, poll again
                 so.BoundNow = false;
-                if (adopted) { Log.I(Pre + "Fuente " + so.Name + ": paciente vinculado"); pollReq = true; return; }
+                if (adopted) { Log.I(Pre + "Source " + so.Name + ": patient linked"); pollReq = true; return; }
             }
             LastPoll = Gl.Now();
             UnitMismatch = so.UnitMismatch;
@@ -316,7 +316,7 @@ namespace GlucoPC
                 LastError = string.IsNullOrEmpty(so.LastError) ? I18n.T("Sin datos nuevos.") : so.LastError;
                 long back = BackoffMs(authFails, rateLimited);
                 if (back > 0) LastError += " " + I18n.T("Próximo intento en {0} min.", back / 60000);
-                Log.I(Pre + "Fuente " + so.Name + ": " + LastError);
+                Log.I(Pre + "Source " + so.Name + ": " + I18n.English(LastError));
                 FireUpdated();
                 return;
             }
@@ -326,7 +326,7 @@ namespace GlucoPC
             {
                 // a reading without a (real) time is never shown as measured now (D02): it could be an old value
                 LastError = I18n.T("La fuente devolvió un valor sin hora de medición: no se muestra.");
-                Diag("notime", "Fuente " + so.Name + ": valor sin hora válida, descartado");
+                Diag("notime", "Source " + so.Name + ": value without a valid time, discarded");
                 FireUpdated();
                 return;
             }
@@ -335,7 +335,7 @@ namespace GlucoPC
             var added = Store.AddOne(new GlucoseValue(r.Time, r.Mgdl), gen);
             if (added == DataStore.AddOutcome.WrongGeneration || added == DataStore.AddOutcome.Closed)
             {
-                Log.I(Pre + "Resultado descartado: la fuente o el historial cambiaron durante la consulta");
+                Log.I(Pre + "Result discarded: the source or the history changed during the request");
                 return;
             }
             ClockProblem = v == Verdict.FarFuture;
@@ -352,7 +352,7 @@ namespace GlucoPC
                     break;
                 case Verdict.FarFuture:
                     LastError = ClockText();
-                    Diag("future", "La hora de este PC parece atrasada respecto a la fuente de datos: lectura no mostrada");
+                    Diag("future", "This PC's clock seems to be behind the data source: reading not shown");
                     break;
                 case Verdict.Deleted:
                     // measured before the user deleted this history: never stored or shown again (GW-09, GW-17)
@@ -360,7 +360,7 @@ namespace GlucoPC
                     LastError = Store.DeletedBefore - now > ReadingRules.StoreAheadMs
                         ? I18n.T("El historial se borró cuando la hora de este PC estaba adelantada: hasta esa hora no se guardan lecturas nuevas. Comprueba la fecha y la hora de Windows.")
                         : I18n.T("Sin datos nuevos.");
-                    Diag("deleted", "Fuente " + so.Name + ": lectura anterior al borrado del historial, descartada");
+                    Diag("deleted", "Source " + so.Name + ": reading from before the history deletion, discarded");
                     break;
             }
             CheckClockAfterPoll(now);
@@ -393,9 +393,9 @@ namespace GlucoPC
         void Publish(Reading r, int gen)
         {
             Complete(r);
-            if (!run || !Store.TrySetCurrent(r, gen)) { Log.I(Pre + "Resultado descartado: la fuente o el historial cambiaron durante la consulta"); return; }
+            if (!run || !Store.TrySetCurrent(r, gen)) { Log.I(Pre + "Result discarded: the source or the history changed during the request"); return; }
             Store.Save();
-            Log.I(Pre + "Nuevo valor de " + r.Source);
+            Log.I(Pre + "New value from " + r.Source);
             var h = NewValue;
             if (h != null && IsLive(r)) h(r);
         }
@@ -571,7 +571,7 @@ namespace GlucoPC
             long lt;
             if (last.TryGetValue(fire, out lt) && now - lt < Math.Max(1, cfg.RepeatMin) * 60000L) return;
             last[fire] = now;
-            Log.I("Alarma: " + AlarmTypes.Name(fire));
+            Log.I("Alarm: " + fire);
             var h = Fired;
             if (h != null) h(fire, r);
         }
@@ -596,15 +596,15 @@ namespace GlucoPC
                     // only a local sound file is handed to Windows' player, never a network path or text that could
                     // change the player command (GW-11). If it cannot be played, the built-in tone sounds instead: an
                     // alarm is never silent because of its sound file (D04).
-                    if (!Media.PlayableSound(cfg.SoundFile)) Log.E("Sonido de alarma no disponible: se usa el tono predeterminado");
+                    if (!Media.PlayableSound(cfg.SoundFile)) Log.E("Alarm sound not available: the default tone is used");
                     else if (mciSendString("open \"" + cfg.SoundFile + "\" type mpegvideo alias gpcalarm", null, 0, IntPtr.Zero) != 0)
-                        Log.E("Sonido de alarma no se pudo abrir: se usa el tono predeterminado");
+                        Log.E("Alarm sound could not be opened: the default tone is used");
                     else
                     {
                         mciOpen = true;
                         if (mciSendString("play gpcalarm repeat", null, 0, IntPtr.Zero) == 0 || mciSendString("play gpcalarm", null, 0, IntPtr.Zero) == 0)
                             return;
-                        Log.E("Sonido de alarma no se pudo reproducir: se usa el tono predeterminado");
+                        Log.E("Alarm sound could not be played: the default tone is used");
                         mciSendString("close gpcalarm", null, 0, IntPtr.Zero); mciOpen = false;
                     }
                 }

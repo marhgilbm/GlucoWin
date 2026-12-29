@@ -318,7 +318,7 @@ namespace GlucoPC
                     Paths.WriteAtomic(FilePath, new UTF8Encoding(false).GetBytes(json), corrupt ? FilePath + ".bak" : null);
                     return true;
                 }
-                catch (Exception ex) { Log.E("Integridad del historial: no se pudo guardar (" + ex.GetType().Name + ")"); return false; }
+                catch (Exception ex) { Log.E("History integrity: could not be saved (" + ex.GetType().Name + ")"); return false; }
             }
         }
 
@@ -560,7 +560,7 @@ namespace GlucoPC
                     throw new IOException("the deletion record does not read back as written");
                 return true;
             }
-            catch (Exception ex) { Log.E("Registro de borrado: no se pudo guardar (" + ex.GetType().Name + ")"); return false; }
+            catch (Exception ex) { Log.E("Deletion record: could not be saved (" + ex.GetType().Name + ")"); return false; }
         }
 
         /// <summary>Keeps a copy of a deletion record that cannot be read ("...deleted.json.bad-yyyyMMdd-HHmmss"), byte for
@@ -765,7 +765,7 @@ namespace GlucoPC
                 var before = Exists(p);
                 if (before == Presence.Absent) { r.AlreadyAbsent++; continue; }
                 try { File.Delete(p); }
-                catch (Exception ex) { r.Failed++; Log.E("Borrar historial: un archivo no se pudo borrar (" + ex.GetType().Name + ")"); continue; }
+                catch (Exception ex) { r.Failed++; Log.E("Delete history: a file could not be deleted (" + ex.GetType().Name + ")"); continue; }
                 var after = Exists(p);
                 if (after == Presence.Absent) r.Deleted++;
                 else if (after == Presence.Present) r.Failed++;
@@ -790,7 +790,7 @@ namespace GlucoPC
             // never lower a valid boundary already recorded (a clock set back after an earlier deletion must not reopen it)
             long keep = st == TombState.Ok ? old.Cutoff : 0;
             var tomb = new Tomb { Cutoff = Math.Max(keep, Math.Max(0, cutoff)), Pending = true, Archives = archives || (old != null && old.Pending && old.Archives), Kind = kind };
-            if (!WriteTomb(stem, tomb)) { r.MarkerFailed = true; Log.E("Borrar historial (" + stem + "): no se pudo guardar el registro; no se ha borrado nada"); return r; }
+            if (!WriteTomb(stem, tomb)) { r.MarkerFailed = true; Log.E("Delete history (" + stem + "): the record could not be saved; nothing was deleted"); return r; }
             // readings of this history still waiting in memory are deleted too, and every other copy of it in memory (a
             // background conversion, a stopped engine) may no longer write its files (GW-19, GW-21)
             DataStore.DeletionStarted(stem);
@@ -848,9 +848,9 @@ namespace GlucoPC
             }
             else r.Pending = true;
             Invalidate();
-            Log.I("Historial borrado (" + stem + "): " + r.Deleted + " archivos" + (r.Problems > 0 ? ", " + r.Problems + " no se pudieron borrar o comprobar" : "")
-                + (r.ListingIncomplete ? ", la carpeta no se pudo leer entera" : "") + (r.Pending ? ", pendiente" : "")
-                + (r.ArchivesKept > 0 ? ", " + r.ArchivesKept + " copias de recuperación conservadas" : ""));
+            Log.I("History deleted (" + stem + "): " + r.Deleted + " files" + (r.Problems > 0 ? ", " + r.Problems + " could not be deleted or checked" : "")
+                + (r.ListingIncomplete ? ", the folder could not be read in full" : "") + (r.Pending ? ", pending" : "")
+                + (r.ArchivesKept > 0 ? ", " + r.ArchivesKept + " recovery copies kept" : ""));
             return r;
         }
 
@@ -898,7 +898,7 @@ namespace GlucoPC
             if (!again.Complete) r.ListingIncomplete = true;
             else if (again.Names.Count > 0 && r.Problems == 0) r.Failed += again.Names.Count;
             Forget(stem, false);
-            Log.I("Copias de recuperación borradas (" + stem + "): " + r.Deleted + (r.Problems > 0 ? ", " + r.Problems + " no se pudieron borrar o comprobar" : ""));
+            Log.I("Recovery copies deleted (" + stem + "): " + r.Deleted + (r.Problems > 0 ? ", " + r.Problems + " could not be deleted or checked" : ""));
             return r;
         }
     }

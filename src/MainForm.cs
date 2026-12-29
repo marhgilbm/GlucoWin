@@ -113,8 +113,8 @@ namespace GlucoPC
             allowShow = !(startHidden || s.StartMinimized);
             // GW-17: deletions that were started and not confirmed finished (a crash, a locked file) are finished before any
             // history is read; one that still cannot be finished keeps its history blocked (not read, written or shown)
-            try { int left = HistoryIntegrity.ResumeAll(); if (left > 0) Log.E("Borrados de historial pendientes: " + left); }
-            catch (Exception ex) { Log.E("Borrados pendientes: " + ex.GetType().Name); }
+            try { int left = HistoryIntegrity.ResumeAll(); if (left > 0) Log.E("Pending history deletions: " + left); }
+            catch (Exception ex) { Log.E("Pending deletions: " + ex.GetType().Name); }
             Engine = new Engine(S);
             Alarms = new AlarmManager(S);
             roster.Make = MakeRunner;
@@ -279,7 +279,7 @@ namespace GlucoPC
         /// anything, and what it had in memory is saved (or carried to the next copy of the same history).</summary>
         void StopMainEngine()
         {
-            try { Engine.Stop(); } catch (Exception ex) { Log.E("Parar la conexión anterior: " + ex.GetType().Name); }
+            try { Engine.Stop(); } catch (Exception ex) { Log.E("Stop the previous connection: " + ex.GetType().Name); }
         }
 
         /// <summary>A new main engine on the connection and history committed now.</summary>
@@ -592,7 +592,7 @@ namespace GlucoPC
                         tr.Dispose();
                     });
                 }
-                catch (Exception ex) { Log.E("Transición: " + ex.Message); }
+                catch (Exception ex) { Log.E("Transition: " + ex.Message); }
             }
         }
 
@@ -844,7 +844,7 @@ namespace GlucoPC
             // the Dashboard's range list depends on this setting: build it again the next time it is shown
             if (current != 0 && pages[0] != null) { pages[0].Dispose(); pages[0] = null; }
             if (lose > 0) foreach (var st in all) if (st.CountBefore(cut) > 0) st.PruneNow();
-            Log.I("Historial: se guarda " + (unit == "all" ? "sin límite" : amount + " " + unit) + (lose > 0 ? ", " + lose + " lecturas borradas" : ""));
+            Log.I("History: kept " + (unit == "all" ? "without limit" : amount + " " + unit) + (lose > 0 ? ", " + lose + " readings deleted" : ""));
             return true;
         }
 
@@ -999,7 +999,7 @@ namespace GlucoPC
         {
             var parts = DataStore.Statuses().Where(x => x.Problem).Select(x => x.State + "/" + x.Reason).ToList();
             foreach (var kv in HistoryIntegrity.OpenProblems().OrderBy(x => x.Key, StringComparer.Ordinal))
-                parts.Add(kv.Key + ": " + kv.Value + " por revisar");
+                parts.Add(kv.Key + ": " + kv.Value + " to review");
             return parts.Count > 0 ? string.Join(", ", parts) : "?";
         }
 
@@ -1013,7 +1013,7 @@ namespace GlucoPC
             if (problem && !historyProblemShown)
             {
                 historyProblemShown = true; // a balloon once per run; the tray text and General > Data keep showing it
-                Log.E("Historial: " + HistoryProblemDetail());
+                Log.E("History: " + HistoryProblemDetail());
                 try { tray.ShowBalloonTip(8000, I18n.T("GlucoWin: historial"), t, ToolTipIcon.Warning); } catch { }
             }
             if (!problem) historyProblemShown = false;
@@ -1050,7 +1050,7 @@ namespace GlucoPC
                     "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             }
             DataStore.PlainFallback = r == DialogResult.Yes ? 1 : 2;
-            Log.I("Historial sin cifrar mientras falla el cifrado: " + (r == DialogResult.Yes ? "permitido" : "rechazado"));
+            Log.I("Unencrypted history while encryption fails: " + (r == DialogResult.Yes ? "allowed" : "declined"));
             var stores = new List<DataStore> { Engine.Store };
             stores.AddRange(people.Select(p => p.Engine.Store));
             System.Threading.ThreadPool.QueueUserWorkItem(_ => { foreach (var s in stores) s.Save(); });
@@ -1122,7 +1122,7 @@ namespace GlucoPC
             {
                 foreach (var f in idle)
                     try { DataStore.ConvertIdle(f, inactive.Contains(f)); }
-                    catch (Exception ex) { Log.E("Historial de persona: " + ex.Message); }
+                    catch (Exception ex) { Log.E("Person's history: " + ex.Message); }
             });
         }
 
@@ -1167,7 +1167,7 @@ namespace GlucoPC
             if (change == SourceChange.Identity && choice != HistoryChoice.Continue)
             {
                 try { newId = HistoryIds.NewUnused(S, null); }
-                catch (Exception ex) { Log.E("Nuevo historial: " + ex.GetType().Name); return false; }
+                catch (Exception ex) { Log.E("New history: " + ex.GetType().Name); return false; }
             }
             StopMainEngine();
             bool ok = S.CommitSource(MainChange(S, draft, change, newId));
@@ -1176,7 +1176,7 @@ namespace GlucoPC
                 StartMainEngine(); // the old committed connection and history, never the draft
                 return false;
             }
-            Log.I(HistoryIds.Stem(newId) != oldStem ? "Conexión cambiada: historial nuevo" : "Conexión cambiada: mismo historial");
+            Log.I(HistoryIds.Stem(newId) != oldStem ? "Connection changed: new history" : "Connection changed: same history");
             StartMainEngine();
             if (choice == HistoryChoice.SeparateAndDelete && HistoryIds.Stem(newId) != oldStem)
                 deleted = DataStore.DeleteFiles(oldStem + ".csv", false);
@@ -1260,7 +1260,7 @@ namespace GlucoPC
         {
             if (!ShowGate.NeedsRedraw(Visible, WindowState == FormWindowState.Minimized, visibleSince, Gl.Now(), drawnSinceVisible)) return;
             drawnSinceVisible = true; // once per opening
-            Log.I("Ventana principal sin dibujar 3 s después de abrirse" + (allowShow ? "" : " (no la abrió GlucoWin)") + ": se vuelve a dibujar");
+            Log.I("Main window not drawn 3 s after opening" + (allowShow ? "" : " (not opened by GlucoWin)") + ": drawing it again");
             try { Invalidate(true); Update(); } catch { }
         }
 
@@ -1768,7 +1768,7 @@ namespace GlucoPC
                 try
                 {
                     SafeExport.WriteText(dlg.FileName, BuildCsv(sets, multi, System.Globalization.CultureInfo.CurrentCulture));
-                    Log.I("Historial exportado a CSV: " + n + " lecturas");
+                    Log.I("History exported to CSV: " + n + " readings");
                     MessageBox.Show(this, I18n.T("Se exportaron {0} lecturas a:\n{1}", n, dlg.FileName), "GlucoWin");
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(this, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -3078,7 +3078,7 @@ namespace GlucoPC
             var cfg = S.Alarm(type);
             string mode = AlarmMode(S, cfg);
             string name = who != null ? who.Name : (S.MultiEnabled && people.Count > 0 ? MainLabel : null);
-            Log.I("Aviso " + type + (who != null ? " [" + who.P.Id + "]" : "") + ": " + mode);
+            Log.I("Alert " + type + (who != null ? " [" + who.P.Id + "]" : "") + ": " + mode);
             // MP-02: kept per person until each one is over; only this newly fired alarm sounds and is notified
             Center.Fire(who != null ? who.P.Id : "", name, type, r, who != null ? who.Alarms : Alarms, test);
         }
@@ -3106,7 +3106,7 @@ namespace GlucoPC
                     {
                         // D04-c and MP-03: the overlay is off, or doesn't show this person's line
                         bool shown = OverlayShowing;
-                        Log.I("Aviso " + e.Type + ": ventana, porque " + (shown ? "el overlay no muestra a esta persona" : "el overlay está oculto"));
+                        Log.I("Alert " + e.Type + ": window, because " + (shown ? "the overlay does not show this person" : "the overlay is hidden"));
                         return new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, shown
                             ? I18n.T("Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.")
                             : I18n.T("Esta ventana aparece porque el overlay está oculto y esta alarma solo se muestra con una animación."), others);

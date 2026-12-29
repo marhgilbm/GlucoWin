@@ -533,8 +533,8 @@ namespace GlucoPC
                             // four-fixes 1: reported as cleaned only once the file without the old marker is really written
                             if (s.copyMarkersMigrated)
                             {
-                                if (written) Log.I("Marca de copia migrada: settings.json ya no guarda la cuenta copiada");
-                                else Log.E("Marca de copia: no se pudo reescribir settings.json; queda como estaba y la persona sigue esperando a que se elija su paciente");
+                                if (written) Log.I("Copy marker migrated: settings.json no longer holds the copied account");
+                                else Log.E("Copy marker: settings.json could not be rewritten; it stays as it was and the person still waits for their patient to be chosen");
                             }
                         }
                         return s;
@@ -556,15 +556,15 @@ namespace GlucoPC
             // release review L1: before EnsureDefaults drops empty entries, so the file's people and the loaded ones still pair up
             bool copy = MigrateCopyMarkers(text, s);
             s.EnsureDefaults();
-            if (migrated) Log.I("Usuarios y token cifrados en settings.json");
+            if (migrated) Log.I("Usernames and token encrypted in settings.json");
             bool keys = PhoneKeys.Assign(s);
-            if (keys) Log.I("PhoneBox: clave propia para cada persona");
+            if (keys) Log.I("PhoneBox: a key of its own for each person");
             // owner decision 2026-12-25: a turned-off Medtrum connection never checked is not confirmed, so it is checked when it
             // is turned on (one that is running keeps working and is asked once, as before)
             bool med = false;
             foreach (var p in s.People)
                 if (p != null && !p.Enabled && (p.Source ?? "") == "medtrum" && string.IsNullOrEmpty(p.MedUnit)) { p.MedUnit = MedtrumSource.Pending; med = true; }
-            if (med) Log.I("Medtrum: conexiones desactivadas sin comprobar, sin confirmar");
+            if (med) Log.I("Medtrum: turned-off connections never checked are now unconfirmed");
             s.copyMarkersMigrated = copy;
             save = migrated || keys || med || copy;
             return s;
@@ -787,7 +787,7 @@ namespace GlucoPC
                 }
                 catch (Exception ex)
                 {
-                    Log.E("Guardar la sesión de una persona: no se pudo (" + ex.GetType().Name + ")");
+                    Log.E("Saving a person's session failed (" + ex.GetType().Name + ")");
                     p.LibreStateEnc = st; p.LibreVersion = ver; p.LibreBoundEnc = lb; p.MedBoundEnc = mb;
                     return false;
                 }
@@ -822,7 +822,7 @@ namespace GlucoPC
                 }
                 catch (Exception ex)
                 {
-                    Log.E("Guardar la conexión: no se pudo (" + ex.GetType().Name + "); no ha cambiado nada");
+                    Log.E("Saving the connection failed (" + ex.GetType().Name + "); nothing has changed");
                     CopyFrom(Json.De<AppSettings>(before));
                     // the same person objects again, if their saved values are unchanged: the running people stay attached to
                     // the settings, and a session they read back is saved (not written into copies that nothing saves)

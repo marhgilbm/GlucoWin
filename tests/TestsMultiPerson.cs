@@ -1686,7 +1686,7 @@ namespace GlucoPC.Tests
                     Ok(locked.People.Count == 1 && SourceIdentity.NeedsPatient(locked.People[0]), w + "write failed: the copy still waits (not unlocked)");
                     string log = "";
                     try { using (var fs = new FileStream(Log.LogFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { fs.Seek(logAt, SeekOrigin.Begin); log = new StreamReader(fs).ReadToEnd(); } } catch { }
-                    Ok(log.Contains("Marca de copia") && !log.Contains("Marca de copia migrada"), w + "write failed: the log says so, not that the file was cleaned");
+                    Ok(log.Contains("Copy marker") && !log.Contains("Copy marker migrated"), w + "write failed: the log says so, not that the file was cleaned");
                     Ok(log.IndexOf(email, StringComparison.OrdinalIgnoreCase) < 0, w + "the log never shows the address");
                     var unlocked = AppSettings.Load();
                     Ok(MpLeaks(File.ReadAllText(AppSettings.FilePath), email).Count == 0 && SourceIdentity.NeedsPatient(unlocked.People[0]), w + "next start: migrated, still waiting");

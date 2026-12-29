@@ -89,7 +89,7 @@ namespace GlucoPC
                 // temporary file with a random name; fails if another key appeared meanwhile: then nothing is replaced
                 Paths.WriteAtomic(f, enc, null, false);
                 key = nk;
-                Log.I("Clave del historial creada");
+                Log.I("History key created");
                 return key;
             }
         }
@@ -102,7 +102,7 @@ namespace GlucoPC
             {
                 if (Problem == null) Problem = "unavailable"; // e.g. the key could not be created (disk, permissions)
                 lock (lk) { if (failedLogged) return false; failedLogged = true; } // logged once per run, not on every save
-                Log.E("Cifrado del historial no disponible: " + ex.Message);
+                Log.E("History encryption not available: " + ex.Message);
                 return false;
             }
         }
@@ -236,7 +236,7 @@ namespace GlucoPC
                 failedLogged = false;
                 Problem = null;
                 GetKey(true, true);
-                Log.I("Clave del historial nueva, elegida por el usuario (" + why + "); archivos apartados: " + n);
+                Log.I("New history key, chosen by the user (" + why + "); files set aside: " + n);
                 return n;
             }
         }

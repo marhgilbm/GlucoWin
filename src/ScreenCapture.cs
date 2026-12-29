@@ -36,7 +36,7 @@ namespace GlucoPC
         {
             bool ok;
             try { ok = SetWindowDisplayAffinity(c.Handle, Hide ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE); } catch { ok = false; }
-            if (!ok && Hide && !Failed) { Failed = true; Log.I("Ocultar al compartir pantalla: Windows no lo admite para esta ventana"); }
+            if (!ok && Hide && !Failed) { Failed = true; Log.I("Hide when sharing the screen: Windows does not support it for this window"); }
         }
 
         /// <summary>After the setting changes: all open windows.</summary>

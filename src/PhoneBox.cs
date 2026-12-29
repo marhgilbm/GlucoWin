@@ -111,7 +111,7 @@ namespace GlucoPC
             if (Interlocked.Increment(ref queued) > MaxQueued)
             {
                 Interlocked.Decrement(ref queued);
-                Log.I("PhoneBox: demasiados mensajes pendientes; este no se envía");
+                Log.I("PhoneBox: too many messages waiting; this one is not sent");
                 return;
             }
             bool started = false;

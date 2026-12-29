@@ -747,7 +747,7 @@ namespace GlucoPC
                 try
                 {
                     SafeExport.WriteText(dlg.FileName, csv);
-                    Log.I("Informe exportado a CSV: " + DayViewTags[DayView] + ", " + (table.Count - 1) + " filas");
+                    Log.I("Report exported to CSV: " + DayViewTags[DayView] + ", " + (table.Count - 1) + " rows");
                     MessageBox.Show(owner, I18n.T("Informe exportado a:\n{0}", dlg.FileName), "GlucoWin");
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(owner, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -822,7 +822,7 @@ namespace GlucoPC
                     if (pdf == null) { MessageBox.Show(owner, I18n.T("No hay lecturas para exportar."), "GlucoWin"); return; }
                     if (ReportChanged(owner, ReportRequest.Changed(req, CurrentReportRequest()))) return;
                     SafeExport.Write(dlg.FileName, pdf);
-                    Log.I("Informe exportado a PDF: " + DayViewTags[req.View] + ", " + rows + " filas");
+                    Log.I("Report exported to PDF: " + DayViewTags[req.View] + ", " + rows + " rows");
                     MessageBox.Show(owner, I18n.T("Informe exportado a:\n{0}", dlg.FileName), "GlucoWin");
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(owner, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -849,7 +849,7 @@ namespace GlucoPC
         bool ReportChanged(IWin32Window owner, string why)
         {
             if (why == null) return false;
-            Log.I("Exportación del informe en PDF cancelada: el informe cambió (" + why + ")");
+            Log.I("Report PDF export cancelled: the report changed (" + why + ")");
             MessageBox.Show(owner, I18n.T("El informe cambió mientras se exportaba (otra persona, otras fechas u otros datos). No se guardó nada: vuelve a exportarlo."),
                 "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return true;

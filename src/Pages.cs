@@ -574,7 +574,7 @@ namespace GlucoPC
                         if (choice != HistoryChoice.Continue)
                         {
                             try { c.Id = HistoryIds.NewUnused(S, reserved); }
-                            catch (Exception ex) { Log.E("Nuevo historial: " + ex.GetType().Name); return false; }
+                            catch (Exception ex) { Log.E("New history: " + ex.GetType().Name); return false; }
                             reserved.Add(c.Id);
                             if (choice == HistoryChoice.SeparateAndDelete) toDelete.Add(old.HistoryFile);
                         }
@@ -1013,7 +1013,7 @@ namespace GlucoPC
             try { HistoryCrypto.ResetKey(); }
             catch (Exception ex)
             {
-                Log.E("Clave nueva: " + ex.Message);
+                Log.E("New key: " + ex.Message);
                 MessageBox.Show(m, I18n.T("No se pudo crear la clave nueva:") + " " + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1415,7 +1415,7 @@ namespace GlucoPC
             donate.Controls.Add(new FlatBtn(I18n.T("Donar con PayPal"), true, "\uEB51", delegate
             {
                 try { Process.Start(DonateUrl); }
-                catch (Exception ex) { Log.E("Abrir PayPal: " + ex.Message); }
+                catch (Exception ex) { Log.E("Open PayPal: " + ex.Message); }
             }) { Margin = new Padding(0) });
             a.Full(donate);
             AboutAnchor = a;
@@ -1494,7 +1494,7 @@ namespace GlucoPC
                     var sets = stores.Select(x => Tuple.Create(x.Item1, x.Item2, x.Item3.Range(0, long.MaxValue))).ToList();
                     int n = sets.Sum(x => x.Item3.Count);
                     SafeExport.WriteText(dlg.FileName, HistoryBackup.Build(sets));
-                    Log.I("Copia del historial guardada: " + n + " lecturas" + (partial ? ", parcial" : ""));
+                    Log.I("History backup saved: " + n + " readings" + (partial ? ", partial" : ""));
                     MessageBox.Show(m, (partial ? I18n.T("Copia PARCIAL guardada: {0} lecturas. Faltan las partes del historial que no se pudieron leer.", n)
                         : I18n.T("Copia guardada: {0} lecturas.", n)) + "\n\n"
                         + I18n.T("El archivo no está cifrado: guárdalo en un lugar seguro."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1521,7 +1521,7 @@ namespace GlucoPC
                     if (p.Rows.Count == 0) throw new Exception(I18n.T("el archivo no tiene lecturas válidas ({0} filas no válidas)", p.Invalid));
                     // nothing is written until the user has seen and confirmed where every person's readings go (R-05)
                     var plan = HistoryBackup.Plan(p, stores.Select(x => Tuple.Create(x.Item1, x.Item2)).ToList(), mainLabel);
-                    if (!PreviewRestore(m, plan, RestoreTargets(stores, mainLabel))) { Log.I("Restauración del historial cancelada"); return; }
+                    if (!PreviewRestore(m, plan, RestoreTargets(stores, mainLabel))) { Log.I("History restore cancelled"); return; }
                     int skipped, old, added = 0, notSaved = 0, mapped = 0;
                     var groups = HistoryBackup.Assign(p, plan, DataStore.Cutoff(Gl.Now()), out skipped, out old);
                     foreach (var g in groups)
@@ -1535,8 +1535,8 @@ namespace GlucoPC
                         if (st.Saved) added += a; else notSaved += a;
                     }
                     int already = mapped - added - notSaved;
-                    Log.I("Historial restaurado: " + added + " nuevas, " + already + " ya estaban, " + notSaved + " sin guardar, "
-                        + skipped + " no restauradas, " + (p.Invalid + old) + " omitidas");
+                    Log.I("History restored: " + added + " new, " + already + " already there, " + notSaved + " not saved, "
+                        + skipped + " not restored, " + (p.Invalid + old) + " skipped");
                     m.UpdateAll();
                     m.RefreshHistoryStatus();
                     string msg = I18n.T("Lecturas restauradas: {0}. Ya estaban: {1}.", added, already);

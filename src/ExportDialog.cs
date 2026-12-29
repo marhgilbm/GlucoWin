@@ -455,7 +455,7 @@ namespace GlucoPC
             try { d = build(opt.Clone()); }
             catch (Exception ex)
             {
-                Log.E("Vista previa: " + ex.GetType().Name);
+                Log.E("Preview: " + ex.GetType().Name);
                 d = null;
             }
             finally { Cursor.Current = old; }
@@ -523,7 +523,7 @@ namespace GlucoPC
                 DropShown();
                 List<PdfLink> links;
                 try { lock (doc) shown = doc.Render(page, out links); }
-                catch (Exception ex) { Log.E("Vista previa, página: " + ex.GetType().Name); return; }
+                catch (Exception ex) { Log.E("Preview, page: " + ex.GetType().Name); return; }
                 shownPage = page; shownDoc = doc;
             }
             float s = Math.Min((float)r.Width / shown.Width, (float)r.Height / shown.Height);
@@ -550,7 +550,7 @@ namespace GlucoPC
         {
             if (stale) return;
             stale = true;
-            Log.I("Vista previa de impresión desactualizada (" + why + ")");
+            Log.I("Print preview out of date (" + why + ")");
             if (job != null) job.Cancel();
             Refresh2();
             preview.Invalidate();
@@ -601,7 +601,7 @@ namespace GlucoPC
                 if (pdf != null)
                 {
                     SafeExport.Write(file, pdf);
-                    Log.I("Vista previa exportada a PDF: " + d.Kind + ", " + total + " páginas");
+                    Log.I("Preview exported to PDF: " + d.Kind + ", " + total + " pages");
                     status.Text = "";
                     Say(I18n.T("Informe exportado a:\n{0}", file), false);
                 }
@@ -655,7 +655,7 @@ namespace GlucoPC
                 stage = "submit";
                 sending = true;
                 pj.Submit(first, last, i => { List<PdfLink> links; lock (d) return d.Render(i, out links, i == warnAt); }, () => stale);
-                Log.I("Vista previa enviada a imprimir: " + d.Kind + ", " + (last - first + 1) + " páginas");
+                Log.I("Preview sent to the printer: " + d.Kind + ", " + (last - first + 1) + " pages");
             }
             catch (Exception ex)
             {

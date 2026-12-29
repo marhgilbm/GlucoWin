@@ -61,7 +61,7 @@ namespace GlucoPC
             {
                 Release rel = null; string err = null;
                 try { rel = Latest(); }
-                catch (Exception ex) { err = ex.Message; Log.E("Actualización: " + ex.Message); }
+                catch (Exception ex) { err = ex.Message; Log.E("Update: " + ex.Message); }
                 // busy stays set while the question is open, so a second check never shows a second prompt (F11)
                 try { owner.BeginInvoke(new Action(() => { try { Offer(owner, rel, err, manual); } finally { if (!downloading) busy = 0; } })); }
                 catch { busy = 0; }
@@ -128,22 +128,22 @@ namespace GlucoPC
             }
             if (rel.Version <= Mine() || rel.ExeUrl == null)
             {
-                Log.I("Actualización: " + Program.Version + " está al día (última " + rel.Tag + ")");
+                Log.I("Update: " + Program.Version + " is up to date (latest " + rel.Tag + ")");
                 if (manual) Show(owner, I18n.T("Ya tienes la última versión ({0}).", Program.Version), MessageBoxIcon.Information);
                 return;
             }
-            Log.I("Actualización disponible: " + rel.Tag);
+            Log.I("Update available: " + rel.Tag);
             if (rel.ManifestUrl == null || rel.SigUrl == null)
             {
                 // newer but not signed: never installed automatically
-                Log.I("Actualización " + rel.Tag + " sin firma: solo se avisa");
+                Log.I("Update " + rel.Tag + " not signed: notice only");
                 if (Ask(owner, I18n.T("GlucoWin {0} está disponible, pero esta versión no está firmada, así que no se instalará automáticamente.\n\n¿Abrir la página de descarga para actualizar a mano?", Beta.VersionLabel(rel.Version.ToString(3)))) == DialogResult.Yes)
                     OpenReleasePage(rel.Tag);
                 return;
             }
             if (Ask(owner, I18n.T("GlucoWin {0} está disponible (tienes la {1}).\n\n¿Descargarla e instalarla ahora? GlucoWin se cerrará y volverá a abrirse con la versión nueva. Tu configuración y tu historial se conservan.", Beta.VersionLabel(rel.Version.ToString(3)), Program.Version)) != DialogResult.Yes)
             {
-                Log.I("Actualización a " + rel.Tag + " rechazada");
+                Log.I("Update to " + rel.Tag + " declined");
                 return;
             }
             downloading = true; // busy is already set by Check
@@ -151,14 +151,14 @@ namespace GlucoPC
             {
                 string file = null, error = null;
                 try { file = Download(rel); }
-                catch (Exception ex) { error = ex.Message; Log.E("Descarga de la actualización: " + ex.Message); }
+                catch (Exception ex) { error = ex.Message; Log.E("Update download: " + ex.Message); }
                 try
                 {
                     owner.BeginInvoke(new Action(() =>
                     {
                         busy = 0; downloading = false;
                         if (file == null) { Show(owner, I18n.T("No se pudo descargar la actualización: ") + error, MessageBoxIcon.Warning); return; }
-                        Log.I("Actualización descargada y verificada (firma, tamaño, SHA-256, versión): " + rel.Tag + "; se instala");
+                        Log.I("Update downloaded and verified (signature, size, SHA-256, version): " + rel.Tag + "; installing");
                         try
                         {
                             var p = Process.Start(file, "/autoupdate");

@@ -68,7 +68,7 @@ namespace GlucoPC
                 FileStream dataLock;
                 if (!Paths.LockData(5000, out dataLock))
                 {
-                    Log.I("Otra copia de GlucoWin usa la carpeta de datos (otra sesión de Windows de esta cuenta)");
+                    Log.I("Another copy of GlucoWin uses the data folder (another Windows session of this account)");
                     if (!minimized)
                     {
                         I18n.Init("");
@@ -80,8 +80,8 @@ namespace GlucoPC
                 using (dataLock)
                 try
                 {
-                    Log.I("GlucoWin iniciado" + (minimized ? " (inicio con Windows)" : ""));
-                    if (Paths.DirIsLink) Log.I("La carpeta de datos es un enlace (junction o enlace simbólico); los archivos dentro nunca se siguen como enlaces");
+                    Log.I("GlucoWin started" + (minimized ? " (started with Windows)" : ""));
+                    if (Paths.DirIsLink) Log.I("The data folder is a link (junction or symbolic link); files inside it are never followed as links");
                     Application.ThreadException += (s, e) => Log.E("UI: " + e.Exception);
                     AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.E("Fatal: " + e.ExceptionObject);
                     using (var g = Graphics.FromHwnd(IntPtr.Zero)) OverlayForm.Dpi = g.DpiX / 96f;
@@ -102,7 +102,7 @@ namespace GlucoPC
                 }
                 catch (Exception ex)
                 {
-                    Log.E("Fatal en el inicio: " + ex);
+                    Log.E("Fatal at startup: " + ex);
                     MessageBox.Show(I18n.T("GlucoWin no pudo iniciarse:") + "\n" + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }

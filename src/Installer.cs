@@ -55,7 +55,7 @@ namespace GlucoPC
             s.InstallOffered = true;
             s.Save();
             if (s.StartWithWindows) Autostart.Set(true, Exe);
-            Log.I((update ? "Actualizado a " + Program.Version + " en " : "Instalado en ") + Dir);
+            Log.I((update ? "Updated to " + Program.Version + " in " : "Installed in ") + Dir);
             return Exe;
         }
 
@@ -151,14 +151,14 @@ namespace GlucoPC
 
         public static bool HandOver(bool auto)
         {
-            if (auto && !IsUpdaterCopy(Application.ExecutablePath)) { Log.I("/autoupdate ignorado: no es una copia del actualizador"); auto = false; }
+            if (auto && !IsUpdaterCopy(Application.ExecutablePath)) { Log.I("/autoupdate ignored: this is not a copy made by the updater"); auto = false; }
             string installed = InstalledExe; // GlucoPC's install counts too: it is updated to GlucoWin
             if (RunningInstalled || installed == null) return false;
             var mine = typeof(Program).Assembly.GetName().Version;
             var inst = InstalledVersion(installed);
             if (mine <= inst)
             {
-                Log.I("Versión instalada " + inst.ToString(3) + " >= " + Program.Version + ": se abre la instalada");
+                Log.I("Installed version " + inst.ToString(3) + " >= " + Program.Version + ": opening the installed one");
                 StartInstalled(installed);
                 return true;
             }
@@ -169,7 +169,7 @@ namespace GlucoPC
             if (!auto && MessageBox.Show(I18n.T("Hay una versión nueva de GlucoWin.\n\nInstalada: {0}\nNueva: {1}\n\n¿Actualizar ahora? GlucoWin se cerrará y volverá a abrirse. Tu configuración y tu historial se conservan.", from, Program.Version),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
-                Log.I("Actualización a " + Program.Version + " rechazada");
+                Log.I("Update to " + Program.Version + " declined");
                 return false;
             }
             if (!CloseRunning())
@@ -283,7 +283,7 @@ namespace GlucoPC
                 if (Directory.Exists(OldDir) && Directory.GetFileSystemEntries(OldDir).Length == 0) Directory.Delete(OldDir);
             }
             catch (Exception ex) { Log.E("Remove GlucoPC program: " + ex.Message); }
-            if (found) Log.I("Instalación de GlucoPC sustituida por GlucoWin");
+            if (found) Log.I("GlucoPC installation replaced by GlucoWin");
         }
 
         /// <summary>"GlucoWin.exe /uninstall" (from Windows' installed apps): asks, closes the running copy,
@@ -321,9 +321,9 @@ namespace GlucoPC
             {
                 string dir = Paths.Dir;
                 if (!Directory.Exists(dir)) return 0;
-                if (Paths.DirIsLink) { Log.E("Datos no borrados: la carpeta de datos es un enlace"); return 1; }
+                if (Paths.DirIsLink) { Log.E("Data not deleted: the data folder is a link"); return 1; }
                 FileStream held;
-                if (!Paths.LockData(0, out held)) { Log.E("Datos no borrados: otra copia de GlucoWin usa la carpeta"); return 1; }
+                if (!Paths.LockData(0, out held)) { Log.E("Data not deleted: another copy of GlucoWin uses the folder"); return 1; }
                 using (held)
                 {
                     foreach (var e in new DirectoryInfo(dir).GetFileSystemInfos())
@@ -437,7 +437,7 @@ namespace GlucoPC
             }
             catch (Exception ex) { failed++; Log.E("Remove program files: " + ex.Message); }
             if (File.Exists(Exe)) failed++;
-            Log.I("Desinstalado" + (failed > 0 ? " (" + failed + " elementos no se pudieron quitar)" : ""));
+            Log.I("Uninstalled" + (failed > 0 ? " (" + failed + " items could not be removed)" : ""));
             return failed;
         }
     }

@@ -26,7 +26,7 @@ namespace GlucoPC.Tests
                 Ok(!r.Contains("SENTINEL") && !r.Contains("someone.sentinel") && !r.Contains("1a2b3c4d-1111") && !r.Contains("0123456789abcdef0123"),
                     "redacted: " + l + " -> " + r);
             }
-            string normal = "Fuente LibreLinkUp: Error HTTP 503";
+            string normal = "Source LibreLinkUp: Error HTTP 503";
             Eq(normal, Safe.Redact(normal), "ordinary diagnostics unchanged");
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Ok(!Safe.Redact("moved " + home + @"\AppData\x").Contains(home), "user folder hidden");
