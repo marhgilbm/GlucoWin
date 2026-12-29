@@ -105,7 +105,7 @@ Installed copies check for updates once a day, ask first, and since version 2.9.
 | [Translations and log messages](docs/dev/LOCALIZATION.md) | How texts are translated, and how to write a message that is also logged |
 | [Website help](https://glucowin.macuha.com/#help) | Frequently asked questions |
 
-Ask questions and report problems in [GitHub Issues](https://github.com/marhgilbm/GlucoWin/issues). Never include passwords, personal details, glucose readings or screenshots with health information. Report security problems privately instead, as [SECURITY.md](SECURITY.md) explains.
+Ask questions and report problems in [GitHub Issues](https://github.com/marhgilbm/GlucoWin/issues). GlucoWin's troubleshooting log (`log.txt`, in *General → Data → Open folder*) is written in English whatever language the app shows. Never include passwords, personal details, glucose readings or screenshots with health information. Report security problems privately instead, as [SECURITY.md](SECURITY.md) explains.
 
 ## 🔒 Privacy and safety
 

@@ -199,7 +199,7 @@ It sends no analytics or usage data. Settings, encrypted credentials and glucose
 
 **Screen sharing:** by default GlucoWin asks Windows to keep its windows out of screen sharing, recordings and screenshots (Teams, Zoom, Discord and similar; Windows 10 version 2004 or later). This is best effort: it depends on Windows and on how the other program captures the screen, so it isn't guaranteed to hide GlucoWin every time. Turn it off in *General → Data → Hide when sharing the screen*.
 
-The log file (`log.txt` in the same folder) helps solve problems. It is designed never to contain glucose values, passwords or tokens, and names and e-mail addresses are removed from it (logs written by older versions may still contain names or server messages); you can delete it in *General → Data*. The *Donate with PayPal* button only opens PayPal's page in your browser; GlucoWin sends PayPal nothing.
+The log file (`log.txt` in the same folder) helps solve problems. GlucoWin writes it in English whatever language the app shows (from version 2.10.13). It is designed never to contain glucose values, passwords or tokens, and names and e-mail addresses are removed from it (logs written by older versions may still contain names or server messages); you can delete it in *General → Data*. The *Donate with PayPal* button only opens PayPal's page in your browser; GlucoWin sends PayPal nothing.
 
 The official text is the [Privacy Policy](https://glucowin.macuha.com/privacy/).
 

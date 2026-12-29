@@ -196,4 +196,4 @@ To follow more than one person (for example your children), open **People** in t
 - Open your Nightscout address in a browser on the PC to check that the site works.
 - If you use a token, check that its subject has the **readable** role.
 
-**Still stuck?** Open **General → Data → Open folder** and look at `log.txt`, which describes each connection attempt (it never contains your password). You can also open an [Issue](https://github.com/marhgilbm/GlucoWin/issues), describing your source and the error, but **never include your password or personal data**.
+**Still stuck?** Open **General → Data → Open folder** and look at `log.txt`, which describes each connection attempt in English (it never contains your password). You can also open an [Issue](https://github.com/marhgilbm/GlucoWin/issues), describing your source and the error, but **never include your password or personal data**.
