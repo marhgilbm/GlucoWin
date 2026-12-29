@@ -521,7 +521,7 @@
 547|Perfil de glicose (AGP)
 548|Baixas e altas por dia
 549|No alvo por hora do dia
-550|Por dia da semana
+550|No alvo por dia da semana
 551|O seu dia típico: todas as leituras do intervalo sobrepostas em 24 horas. A linha é a mediana; a faixa escura contém a metade central das leituras (25–75 %) e a clara 90 % (5–95 %). Uma faixa larga indica que a essa hora a glicose varia muito de um dia para o outro.
 552|Para cada dia, quantas vezes ficou abaixo do seu intervalo alvo ({0}) e quantas acima dele, durante pelo menos 15 minutos seguidos. Passe o rato sobre um dia para ver os episódios e a sua duração total.
 553|Cada barra mostra a percentagem do tempo com dados abaixo, dentro e acima do seu intervalo alvo ({0}) nessa hora. O tempo sem dados não é contado.

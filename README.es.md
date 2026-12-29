@@ -40,7 +40,7 @@ Juggluco y xDrip+ en Android, y Ottai, también usan la opción de Nightscout, y
 | 🔔 **Alarmas configurables** | Muy baja, baja, alta, muy alta, subida o bajada rápida y sin datos, con sonido, animaciones en el overlay o ambas cosas, además de periodo inactivo y posponer. |
 | 👨‍👩‍👧 **Varias personas** | Sigue a tu familia, cada persona con su cuenta, su historial y sus alarmas. El overlay las muestra a todas a la vez. |
 | 📊 **Panel y estadísticas** | Historial de hasta un año o todo, tiempo en rango, media, GMI y variabilidad, con los valores exactos al pasar el ratón. |
-| 📈 **10 informes** | Lecturas por día, Lecturas por intervalo de fechas, GMI por día, Media por hora del día, Perfil de glucosa (AGP), Bajas y altas por día, En rango por hora del día, Por día de la semana, Rango diario y Distribución. |
+| 📈 **10 informes** | Lecturas por día, Lecturas por intervalo de fechas, GMI por día, Media por hora del día, Perfil de glucosa (AGP), Bajas y altas por día, En rango por hora del día, En rango por día de la semana, Rango diario y Distribución. |
 | 🩺 **Informe para la consulta médica** | Unas pocas páginas impresas para tu cita, con vista previa página a página. |
 | 🖨️ **PDF, impresión y CSV** | Imprime o guarda cualquier tarjeta en PDF, siempre en horizontal, o exporta sus cifras a CSV. |
 | 🎨 **15 temas, 13 idiomas** | Temas oscuros y claros, cuatro de ellos aptos para daltonismo, y el idioma de Windows detectado automáticamente. |

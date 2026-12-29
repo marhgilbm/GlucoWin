@@ -521,7 +521,7 @@
 547|Profil glikemii (AGP)
 548|Niskie i wysokie wg dni
 549|W zakresie wg godziny
-550|Wg dnia tygodnia
+550|W zakresie wg dnia tygodnia
 551|Twój typowy dzień: wszystkie odczyty z okresu nałożone na 24 godziny. Linia to mediana; ciemne pasmo obejmuje środkową połowę odczytów (25–75 %), a jasne 90 % (5–95 %). Szerokie pasmo oznacza, że o tej porze glukoza bardzo różni się z dnia na dzień.
 552|Dla każdego dnia: ile razy spadłeś poniżej zakresu docelowego ({0}) i ile razy go przekroczyłeś, przez co najmniej 15 minut z rzędu. Najedź na dzień, aby zobaczyć epizody i ich łączny czas.
 553|Każdy słupek pokazuje odsetek czasu z danymi poniżej, w obrębie i powyżej zakresu docelowego ({0}) w tej godzinie. Czas bez danych nie jest liczony.

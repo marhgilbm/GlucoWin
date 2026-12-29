@@ -2476,7 +2476,7 @@ namespace GlucoPC
             "Qué parte de las lecturas del intervalo cayó en cada franja de valores, en los colores de los valores; la zona de tu rango objetivo ({0}) va sombreada. Cuantas más lecturas se concentren en esa zona, mejor." };
 
         static readonly string[] DayViewNames = { "Lecturas por día", "Lecturas por intervalo de fechas", "GMI por día", "En rango por día", "Media por hora del día",
-            "Perfil de glucosa (AGP)", "Bajas y altas por día", "En rango por hora del día", "Por día de la semana", "Rango diario", "Distribución" };
+            "Perfil de glucosa (AGP)", "Bajas y altas por día", "En rango por hora del día", "En rango por día de la semana", "Rango diario", "Distribución" };
         internal static string DayViewName(int view) { return I18n.T(DayViewNames[view]); }
         /// <summary>Position of a view in the (alphabetical) drop-down.</summary>
         int DayItem(int view) { for (int i = 0; i < dayMode.Items.Count; i++) if (((UiItem)dayMode.Items[i]).Key == view.ToString()) return i; return 0; }

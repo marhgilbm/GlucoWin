@@ -523,7 +523,7 @@
 547|Profile ng glucose (AGP)
 548|Mga baba at taas kada araw
 549|Nasa saklaw ayon sa oras ng araw
-550|Ayon sa araw ng linggo
+550|Nasa saklaw ayon sa araw ng linggo
 551|Ang karaniwan mong araw: lahat ng reading sa saklaw ay inilatag sa 24 oras. Ang linya ay ang median; ang madilim na banda ay ang gitnang kalahati ng mga reading (25–75 %) at ang maliwanag ay 90 % (5–95 %). Kapag malapad ang banda, malaki ang pagbabago ng glucose sa oras na iyon mula araw-araw.
 552|Para sa bawat araw, ilang beses kang bumaba sa iyong target na saklaw ({0}) at ilang beses kang lumampas dito nang hindi bababa sa 15 minutong tuloy-tuloy. I-hover ang isang araw para makita ang mga episode at ang kabuuang tagal nito.
 553|Ipinapakita ng bawat bar ang porsyento ng oras na may data na mas mababa, nasa loob o mas mataas sa iyong target range ({0}) sa oras na iyon. Hindi kasama ang oras na walang data.

@@ -40,7 +40,7 @@ Juggluco and xDrip+ on Android, and Ottai, also use the Nightscout option, and a
 | 🔔 **Configurable alarms** | Very low, low, high, very high, rising or falling fast, and no data, with sound, overlay animations or both, plus quiet hours and snooze. |
 | 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. |
 | 📊 **Dashboard and statistics** | History up to a year or all of it, time in range, average, GMI and variability, with exact values when you hover. |
-| 📈 **10 reports** | Readings by day, Readings by date range, GMI by day, Average by hour of day, Glucose profile (AGP), Lows and highs by day, In range by hour of day, By day of the week, Daily range and Distribution. |
+| 📈 **10 reports** | Readings by day, Readings by date range, GMI by day, Average by hour of day, Glucose profile (AGP), Lows and highs by day, In range by hour of day, In range by day of the week, Daily range and Distribution. |
 | 🩺 **Doctor Visit Report** | A few printed pages for your appointment, previewed page by page. |
 | 🖨️ **PDF, printing and CSV** | Print or save any card as a PDF, always in landscape, or export its figures to CSV. |
 | 🎨 **15 themes, 13 languages** | Dark and light themes, four of them colour-blind friendly, and your Windows language detected automatically. |

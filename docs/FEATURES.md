@@ -19,7 +19,7 @@ Related guides: [Data source setup](SOURCES.md) · [PhoneBox](PHONEBOX.md) · [C
 | 🩺 **Glucose profile (AGP)** | Your typical day: median and spread of your readings at each time of day, the report diabetes clinics use. |
 | 📉 **Lows and highs by day** | How many times each day glucose stayed low or high for at least 15 minutes, and for how long. |
 | 🕒 **In range by hour of day** | Stacked low / in range / high bars for each hour: when lows and highs tend to happen. |
-| 📆 **By day of the week** | The same stacked bars for each weekday, with the average and number of readings. |
+| 📆 **In range by day of the week** | The same stacked bars for each weekday, with the average and number of readings. |
 | ⏰ **Average by hour of day** | The average glucose of each hour over any date range. |
 | 📶 **Daily range** | Each day's lowest-to-highest bar, coloured by range, with a mark at the average. |
 | 📊 **Distribution** | A histogram of your readings by value, with your target range shaded. |
@@ -32,7 +32,7 @@ Related guides: [Data source setup](SOURCES.md) · [PhoneBox](PHONEBOX.md) · [C
 | 📅 **Report period** | The last 7, 14, 30 or 90 days, or custom dates. |
 | ↔️ **Compare previous period** | Average, time in range, below and above range and data coverage, beside the same number of days just before. |
 | 🧩 **Choose the sections** | Statistics summary (with Compare previous period), History graph and Daily patterns (AGP) are ticked to start; untick any you don't need. |
-| 📊 **Seven more charts** (new in 2.10.12) | Add any chart from the Reports card: **GMI by day**, **Lows and highs by day**, **In range by hour of day**, **By day of the week**, **Average by hour of day**, **Daily range** and **Distribution**. They start unticked. |
+| 📊 **Seven more charts** (new in 2.10.12) | Add any chart from the Reports card: **GMI by day**, **Lows and highs by day**, **In range by hour of day**, **In range by day of the week**, **Average by hour of day**, **Daily range** and **Distribution**. They start unticked. |
 | 🔢 **Include data** (new in 2.10.12) | Under each of those charts, **Include data** adds the figures behind it as a table on the next page, for example one row per day or one row per hour. The 24 rows of the hourly tables fit on one page. |
 | 🕳️ **Gaps shown as gaps** (new in 2.10.12) | In the lows and highs table, a day without any readings shows dashes and **No data**, so it isn't mistaken for a day with no lows or highs. A chart with no readings in the period says so on its page. Every section of a report uses the same copy of your readings, up to the same moment, so their figures agree. |
 | 📋 **Optional pages** | Your raw readings in compact columns, and a glossary of the terms used, in alphabetical order. |
@@ -108,7 +108,7 @@ Related guides: [Data source setup](SOURCES.md) · [PhoneBox](PHONEBOX.md) · [C
 - **Glucose profile (AGP)**: all readings of a date range laid over one 24-hour day: the median line with shaded bands for the middle 50 % and 90 % of readings, the same view diabetes clinics use; hover for the half hour's figures, how many days and readings it's built from, and a note when it's limited (data from fewer than 2 days).
 - **Lows and highs by day**: for each day of a date range, how many times glucose stayed below or above your target range for at least 15 minutes; a gap in the data ends an episode; hover a day for the episodes and their total time.
 - **In range by hour of day**: a stacked bar for each hour of the day over a date range, as shares of time, showing when lows and highs tend to happen.
-- **By day of the week**: a stacked bar for each weekday over a date range, as shares of time, with the average and number of readings on hover.
+- **In range by day of the week**: a stacked bar for each weekday over a date range, as shares of time, with the average and number of readings on hover.
 - **Daily range**: a bar for each day of a date range from its lowest to its highest reading, coloured below, within and above your target range, with a mark at the average.
 - **Distribution**: a histogram of the readings in a date range by value (10 mg/dL or 0.5 mmol/L bands, each including its lower edge but not its upper edge), coloured like the values, with your target range shaded.
 - **Enlarge**: the ⤢ button at the top right of the **Reports** card opens it in a big window in the middle of the screen, with the same views, dates and hover numbers. Close it, press Esc or click the card's place on the Dashboard to bring it back.
@@ -120,7 +120,7 @@ Related guides: [Data source setup](SOURCES.md) · [PhoneBox](PHONEBOX.md) · [C
 **How the figures are worked out**
 
 - Each reading stands for the time until the next one, when that comes within twice the usual spacing of your readings; otherwise for one usual spacing. Longer gaps count as "no data", never as low, in range or high.
-- In-range shares (the ring, *In range by hour of day* and *By day of the week*) are shares of that covered time, so a sensor that sends a reading every minute doesn't weigh more than one that sends every 5 or 15 minutes. The average, GMI, variability, standard deviation, glucose profile and reading counts still use each reading once.
+- In-range shares (the ring, *In range by hour of day* and *In range by day of the week*) are shares of that covered time, so a sensor that sends a reading every minute doesn't weigh more than one that sends every 5 or 15 minutes. The average, GMI, variability, standard deviation, glucose profile and reading counts still use each reading once.
 - That usual spacing is estimated from your stored readings, because no data source says how often its history was recorded. Coverage figures (the GMI's 70 % rule, hovers and exports) are therefore marked *estimated*: regular gaps can make coverage look higher than it was.
 - Averages in mmol/L are converted before rounding, including the averaged points of a long History graph, and exports use your region's decimal mark.
 - A reading exactly at the end of a period counts in the next one, the same way in Statistics, GMI by day and every report.
@@ -164,7 +164,7 @@ The **Doctor Visit Report** puts the figures your care team usually asks about o
 1. **Choose the person** (only if you follow several people): pick them in **Person:** at the top of the Dashboard. The report is for that person only, and names them.
 2. **Open the report**: click **Doctor Visit Report** at the top right of the Dashboard. A preview of the first page opens.
 3. **Choose the period** in **Report period**: 7, 14, 30 or 90 days, or **Custom dates**, then click **Start date** and **End date** to pick them in the calendar (or use the arrow keys, Page Up and Page Down, and Enter). When the period ends today, today counts as a partial day.
-4. **Choose the sections**: **Statistics summary** (with **Compare previous period**), **History graph** and **Daily patterns (AGP)** are ticked to start. For a **short report**, leave it at that: about 3 pages. For a **fuller report**, tick any of the seven extra charts (**GMI by day**, **Lows and highs by day**, **In range by hour of day**, **By day of the week**, **Average by hour of day**, **Daily range**, **Distribution**), and tick **Include data** under a chart to add its figures as a table. **Include data** can only be ticked once its chart is ticked.
+4. **Choose the sections**: **Statistics summary** (with **Compare previous period**), **History graph** and **Daily patterns (AGP)** are ticked to start. For a **short report**, leave it at that: about 3 pages. For a **fuller report**, tick any of the seven extra charts (**GMI by day**, **Lows and highs by day**, **In range by hour of day**, **In range by day of the week**, **Average by hour of day**, **Daily range**, **Distribution**), and tick **Include data** under a chart to add its figures as a table. **Include data** can only be ticked once its chart is ticked.
 5. **Optional pages**: **Raw readings** lists every reading in compact columns, and **Glossary of terms** explains each figure. **Include data** is different: it shows only the figures behind one chart, such as one row per day, while **Raw readings** lists every reading. Raw readings can add many pages: 14 days from a sensor that reads every 5 minutes is about 4,000 readings, or around 25 more pages. Each extra chart adds a page, and its data at least one more. The preview shows the page count before you print.
 6. **Name and paper**: with one person, type a name in **Name on report (optional)** or leave it empty; with several people, tick **Hide person's name** if it shouldn't be on the pages or in the file name. Choose **Letter** or **A4**.
 7. **Check the preview** page by page with ‹ ›, then click **Save PDF…**, or **Print…** to open GlucoWin's Print window: choose the printer, the pages (all, the current page or a range) and the number of copies, and click **Print**. Reports always print in landscape. If the printer doesn't have the paper you chose, GlucoWin says so before printing: choose another printer, change the paper in the preview, or save a PDF instead.
@@ -238,8 +238,8 @@ The official text is the [Privacy Policy](https://glucowin.macuha.com/privacy/).
 | **Glucose profile (AGP)** | **GMI by day** | **Lows and highs by day** |
 |---|---|---|
 | ![Glucose profile (AGP)](reports/report-agp.png) | ![GMI by day](reports/report-gmi.png) | ![Lows and highs by day](reports/report-lows-highs.png) |
-| **In range by hour of day** | **By day of the week** | **Average by hour of day** |
-| ![In range by hour of day](reports/report-range-by-hour.png) | ![By day of the week](reports/report-weekday.png) | ![Average by hour of day](reports/report-hour-average.png) |
+| **In range by hour of day** | **In range by day of the week** | **Average by hour of day** |
+| ![In range by hour of day](reports/report-range-by-hour.png) | ![In range by day of the week](reports/report-weekday.png) | ![Average by hour of day](reports/report-hour-average.png) |
 | **Daily range** | **Distribution** | **Readings by day** |
 | ![Daily range](reports/report-daily-range.png) | ![Distribution](reports/report-distribution.png) | ![Readings by day](reports/report-readings-day.png) |
 

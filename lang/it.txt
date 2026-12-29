@@ -521,7 +521,7 @@
 547|Profilo glicemico (AGP)
 548|Basse e alte per giorno
 549|In range per ora del giorno
-550|Per giorno della settimana
+550|In range per giorno della settimana
 551|La tua giornata tipo: tutte le letture del periodo sovrapposte sulle 24 ore. La linea è la mediana; la fascia scura contiene la metà centrale delle letture (25–75 %) e quella chiara il 90 % (5–95 %). Una fascia ampia indica che a quell'ora la glicemia varia molto da un giorno all'altro.
 552|Per ogni giorno, quante volte sei sceso sotto il tuo intervallo obiettivo ({0}) e quante volte lo hai superato, per almeno 15 minuti di fila. Passa il mouse su un giorno per vedere gli episodi e la loro durata totale.
 553|Ogni barra mostra la percentuale del tempo con dati sotto, dentro e sopra il tuo intervallo obiettivo ({0}) in quell'ora. Il tempo senza dati non viene contato.

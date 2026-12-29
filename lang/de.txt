@@ -521,7 +521,7 @@
 547|Glukoseprofil (AGP)
 548|Tiefs und Hochs pro Tag
 549|Im Zielbereich nach Tageszeit
-550|Nach Wochentag
+550|Im Zielbereich nach Wochentag
 551|Dein typischer Tag: alle Messwerte des Zeitraums über 24 Stunden gelegt. Die Linie ist der Median; das dunkle Band enthält die mittlere Hälfte der Messwerte (25–75 %), das helle 90 % (5–95 %). Ein breites Band bedeutet, dass die Glukose zu dieser Uhrzeit von Tag zu Tag stark schwankt.
 552|Für jeden Tag, wie oft du mindestens 15 Minuten am Stück unter deinem Zielbereich ({0}) und wie oft darüber lagst. Fahre über einen Tag, um die Episoden und ihre Gesamtdauer zu sehen.
 553|Jeder Balken zeigt den Anteil der Zeit mit Daten unter, innerhalb und über deinem Zielbereich ({0}) in dieser Stunde. Zeit ohne Daten wird nicht mitgezählt.

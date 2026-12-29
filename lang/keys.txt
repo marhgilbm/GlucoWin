@@ -535,7 +535,7 @@
 547|Perfil de glucosa (AGP)
 548|Bajas y altas por día
 549|En rango por hora del día
-550|Por día de la semana
+550|En rango por día de la semana
 551|Tu día típico con todas las lecturas del intervalo puestas sobre 24 horas. La línea es la mediana; la banda oscura contiene la mitad central de las lecturas (25–75 %) y la clara el 90 % (5–95 %). Una banda ancha indica que a esa hora la glucosa varía mucho de un día a otro.
 552|Para cada día, cuántas veces bajaste de tu rango objetivo ({0}) y cuántas lo superaste durante al menos 15 minutos seguidos. Pasa el ratón por un día para ver los episodios y su duración total.
 553|Cada barra muestra el porcentaje del tiempo con datos por debajo, dentro y por encima de tu rango objetivo ({0}) en esa hora. El tiempo sin datos no se cuenta.

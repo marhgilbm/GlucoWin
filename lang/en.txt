@@ -523,7 +523,7 @@
 547|Glucose profile (AGP)
 548|Lows and highs by day
 549|In range by hour of day
-550|By day of the week
+550|In range by day of the week
 551|Your typical day, with all readings in the range laid over 24 hours. The line is the median; the dark band holds the middle half of the readings (25–75 %) and the light band 90 % of them (5–95 %). A wide band means glucose at that time varies a lot from day to day.
 552|For each day, how many times you went below your target range ({0}) and how many times above it, for at least 15 minutes in a row. Hover a day to see the episodes and their total time.
 553|Each bar shows the percentage of time with data spent below, within or above your target range ({0}) for that hour. Time without data is excluded.
