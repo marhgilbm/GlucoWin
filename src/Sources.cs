@@ -6,6 +6,10 @@ using System.Net;
 
 namespace GlucoPC
 {
+    /// <summary>One glucose provider. Fetch asks it once for the latest reading of the patient bound to this connection
+    /// and returns null when there is none, with the reason in Error. Writing a reason: GlucoWin's own words go through
+    /// Msg.T (translated for the window, English for log.txt), numbers and codes through Msg.Plain, and anything a server
+    /// or Windows wrote through Msg.External, so it is never altered before the log masks secrets in it (LOG-01).</summary>
     abstract class Source
     {
         Msg error = Msg.None;
@@ -146,6 +150,9 @@ namespace GlucoPC
     // =====================================================================
     // LibreLinkUp (follower) - API: https://libreview-unofficial.stoplight.io/
     // =====================================================================
+    /// <summary>A LibreLinkUp follower account: signs in, follows the service's region redirect, and reads the connection
+    /// of the patient bound to this GlucoWin connection (never another patient of the same account, see SourceBinding).
+    /// New terms or privacy steps are accepted for the user only if they switched that option on.</summary>
     class LibreSource : Source
     {
         public override string Name { get { return "LibreLinkUp"; } }

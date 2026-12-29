@@ -40,6 +40,8 @@ namespace GlucoPC
         SeparateAndDelete,
     }
 
+    /// <summary>Compares two versions of a connection's settings to say what changed (SourceChange): only options, only
+    /// the password, or who is followed. Works from the settings alone; it never contacts a server.</summary>
     static class SourceIdentity
     {
         static string U(string enc) { return (Crypto.Unprotect(enc) ?? "").Trim().ToLowerInvariant(); }
@@ -233,6 +235,8 @@ namespace GlucoPC
         }
     }
 
+    /// <summary>History IDs: the names of the history files. A new connection that may follow another person gets an ID
+    /// nothing on this PC has used, so its readings can never land in someone else's history.</summary>
     static class HistoryIds
     {
         /// <summary>A history ID no person, main history, history file, recovery copy or deletion record on this PC uses

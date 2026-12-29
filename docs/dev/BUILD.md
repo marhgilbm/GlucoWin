@@ -31,7 +31,7 @@ You can build `GlucoWin.exe` yourself from this source code, for example if you'
 
 - **Updates:** a copy you built and run from its build folder doesn't check for updates. If you install it (it offers to install itself), the installed copy checks this project's releases once a day and offers newer official versions; turn this off in **General → Updates** if you want to keep running your own build.
 - **Where things are:** `src/` holds the code (C# / WinForms), `lang/` the translations, and `tools/make_icon.ps1` generates the logo and icon.
-- **To add a language:** copy `lang/en.txt` to `lang/xx.txt` (`xx` = the language code), translate the text after the `|` on each line (keep the numbers), add the language to the `Languages` list in `src/I18n.cs`, then build again.
+- **To add a language or a text:** see [Translations and log messages](LOCALIZATION.md). English is the reference: `lang/keys.txt` holds the English texts by number and each `lang/xx.txt` their translations.
 
 Official releases are built by GitHub Actions from this repository's source code ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)), not on a personal computer.
 

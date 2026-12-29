@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 namespace GlucoPC
 {
-    /// <summary>"Modo ajuste": compact quick-settings panel opened from the tray or the overlay.
+    /// <summary>"Adjust mode": compact quick-settings panel opened from the tray or the overlay.
     /// While it is open the overlay is highlighted, can always be dragged and never ignores clicks.</summary>
     class QuickPanel : Form
     {

@@ -219,6 +219,10 @@ namespace GlucoPC
         }
     }
 
+    /// <summary>log.txt. Every line goes through W, which removes the configured secrets (Safe.Redact) before anything is
+    /// written. Lines are English: messages shown to the user are written with Msg, which carries the English twin, and
+    /// text from outside GlucoWin is written as it came, never translated (LOG-01). Never log credentials, patient IDs,
+    /// names, tokens or response bodies on purpose: the mask is the last line of defence, not the first.</summary>
     static class Log
     {
         static readonly object Lck = new object();

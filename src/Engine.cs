@@ -488,8 +488,8 @@ namespace GlucoPC
         /// <summary>Copies display, alarm and timing settings from the main settings, then the person's source.</summary>
         public void Sync(AppSettings main) { Sync(main, false); }
 
-        /// <summary>source = also the person's sign-in and server settings: only when the runner is made (after "Guardar y
-        /// conectar"), never while they are being edited, so a running poll never mixes old and new details (D01).</summary>
+        /// <summary>source = also the person's sign-in and server settings: only when the runner is made (after "Save and
+        /// connect"), never while they are being edited, so a running poll never mixes old and new details (D01).</summary>
         void Sync(AppSettings main, bool source)
         {
             if (srcFields == null) srcFields = PersonConfig.SourceFields;
@@ -503,7 +503,10 @@ namespace GlucoPC
         }
     }
 
-    /// <summary>Alarm logic similar to GDH: very low, low, high, very high, no data, rising/falling fast.</summary>
+    /// <summary>Alarm logic similar to GDH: very low, low, high, very high, no data, rising/falling fast. Check looks at
+    /// the current reading only while it is live (a valid value, not ahead of this PC's clock); each enabled condition fires at most
+    /// once per its repeat time. Snooze and the quiet hours hold every alarm except a very low one when "always sound very
+    /// low" is on. Fired passes the type code; the log names the code, the window the translated name.</summary>
     class AlarmManager
     {
         readonly AppSettings S;

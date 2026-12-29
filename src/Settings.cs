@@ -136,6 +136,9 @@ namespace GlucoPC
         public void CopyFrom(AppSettings s) { foreach (var x in Map) x[0].SetValue(this, x[1].GetValue(s, null), null); LibreStateEnc = ""; LibreBoundEnc = ""; MedBoundEnc = ""; }
     }
 
+    /// <summary>Alarm type codes. The codes are stable English words, saved in settings.json and written to log.txt;
+    /// Name gives the name shown in the chosen language (asked with the "alarm" context: several languages use another
+    /// word for an alarm than for a range, e.g. Spanish "Baja" and "Bajo").</summary>
     static class AlarmTypes
     {
         public const string VeryLow = "very_low", Low = "low", High = "high", VeryHigh = "very_high",

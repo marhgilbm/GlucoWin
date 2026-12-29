@@ -102,6 +102,7 @@ Installed copies check for updates once a day, ask first, and since version 2.9.
 | [PhoneBox](docs/PHONEBOX.md) | Your glucose on an Android phone |
 | [Calculation accuracy](docs/dev/CALCULATION_ACCURACY.md) | How the figures are calculated and tested |
 | [Build from source](docs/dev/BUILD.md) | Build `GlucoWin.exe` yourself |
+| [Translations and log messages](docs/dev/LOCALIZATION.md) | How texts are translated, and how to write a message that is also logged |
 | [Website help](https://glucowin.macuha.com/#help) | Frequently asked questions |
 
 Ask questions and report problems in [GitHub Issues](https://github.com/marhgilbm/GlucoWin/issues). Never include passwords, personal details, glucose readings or screenshots with health information. Report security problems privately instead, as [SECURITY.md](SECURITY.md) explains.

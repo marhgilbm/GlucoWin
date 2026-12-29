@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace GlucoPC.Tests
 {
-    /// <summary>The interactive scenarios (Aâ€“F of the Windows acceptance matrix) and the interactive regression tests.</summary>
+    /// <summary>The interactive scenarios (A–F of the Windows acceptance matrix) and the interactive regression tests.</summary>
     static partial class Ui
     {
         // ------------------------------------------------------------ dialogs: answered by the harness only as expected
@@ -200,7 +200,7 @@ namespace GlucoPC.Tests
             }
         }
 
-        /// <summary>A â€” target and capture (first cold run only), then B â€” the cold navigation sequence of a fresh process.</summary>
+        /// <summary>A — target and capture (first cold run only), then B — the cold navigation sequence of a fresh process.</summary>
         static void Cold()
         {
             Ui.Front();
@@ -251,7 +251,7 @@ namespace GlucoPC.Tests
             }
         }
 
-        /// <summary>B â€” warm navigation, at least 20 rounds with animations on and off.</summary>
+        /// <summary>B — warm navigation, at least 20 rounds with animations on and off.</summary>
         static void Warm()
         {
             int rounds = Ui.opts.ContainsKey("rounds") ? int.Parse(Ui.opts["rounds"]) : 20;

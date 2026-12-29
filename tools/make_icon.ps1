@@ -1,7 +1,7 @@
-﻿# Genera el logo de GlucoWin: app.ico (16-256 px) y logo.png (1024 px)
-# Diseño: cuadrado redondeado oscuro (pizarra) con la banda verde del rango objetivo y una línea de glucosa
-# que dibuja una "W" (de GlucoWin) en degradado verde -> cian, terminada en un punto: la lectura actual.
-# Sin gota de sangre (símbolo muy usado por otras apps de diabetes) ni cuadrados de colores (logo de Microsoft).
+﻿# Draws the GlucoWin logo: app.ico (16-256 px) and logo.png (1024 px).
+# Design: a dark rounded slate square with the green band of the target range and a glucose line
+# that draws a "W" (for GlucoWin) in a green-to-cyan gradient, ending in a dot: the current reading.
+# No blood drop (a symbol many other diabetes apps use) and no coloured squares (the Microsoft logo).
 param([string]$outDir = (Join-Path $PSScriptRoot '..'))
 Add-Type -AssemblyName System.Drawing
 
