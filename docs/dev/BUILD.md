@@ -1,6 +1,6 @@
 # Build GlucoWin from source
 
-**English** · [Español](BUILD.es.md) · [← README](../../README.md)
+[← README](../../README.md)
 
 You can build `GlucoWin.exe` yourself from this source code, for example if you'd rather not run a downloaded `.exe`.
 
@@ -16,14 +16,14 @@ You can build `GlucoWin.exe` yourself from this source code, for example if you'
 3. **Open the extracted folder** in File Explorer: the `GlucoWin-main` folder that contains `build.bat`.
 4. **Open a Command Prompt in that folder.** Click File Explorer's address bar (where the folder path is shown), type `cmd` and press **Enter**. A black Command Prompt window opens, already in that folder.
 5. **Build it.** In the Command Prompt, type `build.bat` and press **Enter**.
-6. **Wait a few seconds** until it shows `GlucoWin.exe creado correctamente.` ("GlucoWin.exe created successfully"; the build script's messages are in Spanish).
+6. **Wait a few seconds** until it shows `GlucoWin.exe built successfully.`
 7. **Done.** `GlucoWin.exe` is now in the same folder. Open it and it works like a downloaded copy: it offers to install itself (see [Install](../INSTALLATION.md#install)). Because you built it on your own PC, Windows usually doesn't show the "unknown file" warnings described in [Installing GlucoWin](../INSTALLATION.md#if-windows-or-your-antivirus-warns-you).
 
 > Double-clicking `build.bat` also builds it, but its window closes as soon as it finishes, so you can't see whether it worked. Running it from the Command Prompt (steps 4–5) keeps the result on screen.
 
 ## If it doesn't work
 
-- **`ERROR al compilar`** ("build error"): the lines above it say which file and line has the problem. With unchanged source code this shouldn't happen; download the ZIP again in case a file was damaged.
+- **`ERROR compiling`**: the lines above it say which file and line has the problem. With unchanged source code this shouldn't happen; download the ZIP again in case a file was damaged.
 - **`The system cannot find the path specified`** or `csc.exe` not found: .NET Framework 4.8 is missing, which can happen on old Windows 10 installs. Install it from [Microsoft's .NET Framework 4.8 page](https://dotnet.microsoft.com/download/dotnet-framework/net48) and try again.
 - **`'build.bat' is not recognized`**: the Command Prompt isn't in the right folder. Go back to step 3 and make sure the folder you open contains `build.bat`.
 

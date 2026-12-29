@@ -53,7 +53,8 @@ never real health data or real credentials. Record what was actually run; anythi
 
 ## 5. Publish
 
-1. Paste the release notes (Public Beta label, what changed, anything the user must do, known limitations).
+1. Paste the release notes (Public Beta label, what changed, anything the user must do, known limitations), in English
+   only: no Spanish or other translated sections. Only the app itself is translated.
 2. Publish as the **latest** release. Never mark it a pre-release: installed copies look for the latest release only.
 3. Check the live release: the files, the signed manifest and the checksum.
 4. Don't put a VirusTotal link in the release notes: the SHA-256 line is enough. The README and website keep the

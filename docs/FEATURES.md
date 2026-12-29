@@ -1,6 +1,6 @@
 # GlucoWin features
 
-**English** · [Español](FEATURES.es.md) · [← README](../README.md)
+[← README](../README.md)
 
 The full reference for what GlucoWin does. For a short overview, see the [README](../README.md). Screenshots use demo or fictional data.
 

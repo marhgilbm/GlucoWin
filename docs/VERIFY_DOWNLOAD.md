@@ -1,6 +1,6 @@
 # Verifying a GlucoWin download
 
-**English** · [Español](VERIFY_DOWNLOAD.es.md) · [← README](../README.md)
+[← README](../README.md)
 
 The only official source of `GlucoWin.exe` is this repository's [Releases page](https://github.com/marhgilbm/GlucoWin/releases). The website's download button leads to the same file. These checks show whether the file you have is the one published there.
 

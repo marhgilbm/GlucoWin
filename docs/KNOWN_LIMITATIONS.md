@@ -1,6 +1,6 @@
 # Public Beta: known limitations
 
-**English** · [Español](KNOWN_LIMITATIONS.es.md) · [← README](../README.md)
+[← README](../README.md)
 
 GlucoWin is a free Public Beta. This page lists what it can and can't promise, so you can decide how to use it safely.
 

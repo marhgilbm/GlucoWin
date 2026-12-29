@@ -1,6 +1,6 @@
 # Updating GlucoWin
 
-**English** · [Español](UPDATING.es.md) · [← README](../README.md)
+[← README](../README.md)
 
 How GlucoWin updates itself, how to update by hand, what to know before going back to an older version, and how a GlucoPC installation moves over.
 

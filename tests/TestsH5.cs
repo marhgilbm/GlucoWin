@@ -240,12 +240,10 @@ namespace GlucoPC.Tests
         {
             const string en = "GlucoWin is an independent, supplementary informational display.";
             const string enRest = "It is not designed or intended for diagnosis, treatment decisions, primary glucose monitoring or emergency alerts. Keep using your official CGM app, receiver or meter.";
-            const string es = "GlucoWin es una pantalla informativa complementaria e independiente.";
             const string enShort = "Supplementary informational display only. Not for diagnosis, treatment decisions, primary monitoring or emergency alerts.";
             var files = new Dictionary<string, string[]> {
-                { "README.md", new[] { en, enRest } }, { "README.es.md", new[] { es } }, { "LEEME.md", new[] { es } },
+                { "README.md", new[] { en, enRest } },
                 { @"docs\index.html", new[] { en, enRest } }, { @"docs\SOURCES.md", new[] { en } }, { @"docs\PHONEBOX.md", new[] { en } },
-                { @"docs\PHONEBOX.es.md", new[] { es } },
                 { "SECURITY.md", new[] { "GlucoWin is a supplementary informational display, not a primary monitoring or alerting system." } },
                 { @"tools\build-legal-pages.ps1", new[] { enShort } }, { @"docs\terms\index.html", new[] { enShort } }, { @"docs\privacy\index.html", new[] { enShort } },
                 { @"src\Pages.cs", new[] { "Solo es una pantalla informativa complementaria. No sirve para diagnosticar, decidir tratamientos, monitorizar la glucosa como sistema principal ni dar alertas de emergencia." } } };

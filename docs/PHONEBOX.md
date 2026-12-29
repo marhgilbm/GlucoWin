@@ -1,5 +1,3 @@
-<p align="center"><b>English</b> · <a href="PHONEBOX.es.md">Español</a></p>
-
 # 📱 See your glucose on an Android phone with PhoneBox (optional)
 
 GlucoWin can send your glucose and your alarms to an **old Android phone** on your desk, turned into an extra screen with **[PhoneBox](https://github.com/ersinkoc/phonebox)**.

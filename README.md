@@ -1,8 +1,6 @@
 <p align="center"><img src="docs/logo.png" width="96" alt="GlucoWin logo"></p>
 
 <h1 align="center">GlucoWin</h1>
-<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
-
 <p align="center"><b>Your glucose, always in sight.</b></p>
 <p align="center">GlucoWin is a Windows companion for people who use a CGM: your latest reading stays on screen in a small overlay, on top of work, videos and games.</p>
 <p align="center">Windows 10 and 11 · Free and open source · <a href="LICENSE">MIT license</a> · Public Beta</p>

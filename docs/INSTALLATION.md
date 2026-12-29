@@ -1,6 +1,6 @@
 # Installing GlucoWin
 
-**English** · [Español](INSTALLATION.es.md) · [← README](../README.md)
+[← README](../README.md)
 
 How to download, install, run and uninstall GlucoWin. Before you open a downloaded file, you can [verify it](VERIFY_DOWNLOAD.md).
 
