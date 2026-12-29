@@ -40,7 +40,7 @@ namespace GlucoPC
             if (has("/uninstall"))
             {
                 try { Installer.RunUninstall(); }
-                catch (Exception ex) { Log.E("Uninstall: " + ex); MessageBox.Show(ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                catch (Exception ex) { Log.E("Uninstall: " + Msg.LogDetail(ex)); MessageBox.Show(ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error); }
                 return;
             }
             bool minimized = has("/min");
@@ -48,7 +48,7 @@ namespace GlucoPC
             if (!minimized)
             {
                 try { if (Installer.HandOver(has("/autoupdate"))) return; } // /autoupdate: downloaded by the updater, the user already said yes
-                catch (Exception ex) { Log.E("Update check: " + ex); }
+                catch (Exception ex) { Log.E("Update check: " + Msg.LogDetail(ex)); }
             }
             bool created;
             using (var mutex = new Mutex(true, "GlucoPC-single-instance", out created))
@@ -82,8 +82,8 @@ namespace GlucoPC
                 {
                     Log.I("GlucoWin started" + (minimized ? " (started with Windows)" : ""));
                     if (Paths.DirIsLink) Log.I("The data folder is a link (junction or symbolic link); files inside it are never followed as links");
-                    Application.ThreadException += (s, e) => Log.E("UI: " + e.Exception);
-                    AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.E("Fatal: " + e.ExceptionObject);
+                    Application.ThreadException += (s, e) => Log.E("UI: " + Msg.LogDetail(e.Exception));
+                    AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.E("Fatal: " + Msg.LogDetail(e.ExceptionObject));
                     using (var g = Graphics.FromHwnd(IntPtr.Zero)) OverlayForm.Dpi = g.DpiX / 96f;
 
                     var settings = AppSettings.Load();
@@ -102,7 +102,7 @@ namespace GlucoPC
                 }
                 catch (Exception ex)
                 {
-                    Log.E("Fatal at startup: " + ex);
+                    Log.E("Fatal at startup: " + Msg.LogDetail(ex));
                     MessageBox.Show(I18n.T("GlucoWin no pudo iniciarse:") + "\n" + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
@@ -129,7 +129,7 @@ namespace GlucoPC
             try { RestartPath = Installer.Install(s); return true; }
             catch (Exception ex)
             {
-                Log.E("Install: " + ex);
+                Log.E("Install: " + Msg.LogDetail(ex));
                 MessageBox.Show(I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }

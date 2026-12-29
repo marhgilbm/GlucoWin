@@ -200,7 +200,7 @@ namespace GlucoPC
                 Directory.Move(OldDir, NewDir);
                 Dir = NewDir;
             }
-            catch (Exception ex) { Log.E("Move data folder " + OldDir + ": " + ex.Message); return; }
+            catch (Exception ex) { Log.E("Move data folder " + OldDir + ": " + Msg.LogMessage(ex)); return; }
             Log.I("Data moved from " + OldDir + " to " + NewDir);
             try
             {
@@ -215,7 +215,7 @@ namespace GlucoPC
                 WriteAtomic(f, new UTF8Encoding(false).GetBytes(text));
                 Log.I("File paths updated in settings.json");
             }
-            catch (Exception ex) { Log.E("Update paths in settings: " + ex.Message); }
+            catch (Exception ex) { Log.E("Update paths in settings: " + Msg.LogMessage(ex)); }
         }
     }
 
@@ -373,7 +373,8 @@ namespace GlucoPC
     {
         public int Code;
         public string Body;
-        public string Error = "";
+        /// <summary>Why there is no answer (Code -1), for the user and, in English, for the log.</summary>
+        public Msg Error = Msg.None;
         public bool Ok { get { return Code >= 200 && Code < 300; } }
     }
 
@@ -418,9 +419,9 @@ namespace GlucoPC
                         {
                             Uri next;
                             if (!Uri.TryCreate(cur, loc, out next) || !Safe.RedirectAllowed(cur, next))
-                            { r.Code = -1; r.Error = I18n.T("Redirección a otro servidor bloqueada por seguridad."); return r; }
-                            if (hop >= 5) { r.Code = -1; r.Error = I18n.T("Demasiadas redirecciones."); return r; }
-                            if (clock.ElapsedMilliseconds > TotalMs) throw new TimeoutException(I18n.T("El servidor tarda demasiado en responder."));
+                            { r.Code = -1; r.Error = Msg.T("Redirección a otro servidor bloqueada por seguridad."); return r; }
+                            if (hop >= 5) { r.Code = -1; r.Error = Msg.T("Demasiadas redirecciones."); return r; }
+                            if (clock.ElapsedMilliseconds > TotalMs) throw TooSlow();
                             // like browsers: 301/302/303 after a POST continue as a GET without the body
                             if (code != 307 && code != 308 && method == "POST") { method = "GET"; body = null; }
                             cur = next;
@@ -444,15 +445,21 @@ namespace GlucoPC
                 else
                 {
                     r.Code = -1;
-                    r.Error = ex.Message;
+                    r.Error = Msg.Of(ex); // a Windows or .NET network error: kept as it is
                 }
             }
             catch (Exception ex)
             {
                 r.Code = -1;
-                r.Error = ex.Message;
+                r.Error = Msg.Of(ex);
             }
             return r;
+        }
+
+        static TimeoutException TooSlow()
+        {
+            var m = Msg.T("El servidor tarda demasiado en responder.");
+            return Msg.Tag(new TimeoutException(m.Shown), m);
         }
 
         static HttpWebResponse Send(string method, Uri url, Dictionary<string, string> headers, string body, CookieContainer cookies, bool trustAll)
@@ -512,8 +519,8 @@ namespace GlucoPC
                 int n;
                 while ((n = rd.Read(buf, 0, buf.Length)) > 0)
                 {
-                    if (sb.Length + n > MaxBody) throw new InvalidDataException(I18n.T("Respuesta del servidor demasiado grande."));
-                    if (clock.ElapsedMilliseconds > TotalMs) throw new TimeoutException(I18n.T("El servidor tarda demasiado en responder."));
+                    if (sb.Length + n > MaxBody) { var m = Msg.T("Respuesta del servidor demasiado grande."); throw Msg.Tag(new InvalidDataException(m.Shown), m); }
+                    if (clock.ElapsedMilliseconds > TotalMs) throw TooSlow();
                     sb.Append(buf, 0, n);
                 }
                 return sb.ToString();
@@ -1379,17 +1386,17 @@ namespace GlucoPC
                     {
                         string arch = HistoryIntegrity.MoveArchive(dat, "unreadable");
                         HistoryIntegrity.Record(Stem, ex.Kind == "context" ? "context" : "unreadable", -1, arch);
-                        Log.E("Encrypted history unreadable on this PC (" + ex.Message + "): set aside as " + arch);
+                        Log.E("Encrypted history unreadable on this PC (" + Msg.LogMessage(ex) + "): set aside as " + arch);
                         datBroken = false; setAsideAtLoad = true; return true;
                     }
                     catch (Exception mx) { datBroken = true; Log.E("Encrypted history unreadable and could not be set aside: " + mx.GetType().Name); return false; }
                 }
                 // the key cannot be used right now: the file stays exactly as it is
                 datBroken = true;
-                Log.E("Encrypted history: " + ex.Message + "; kept unchanged");
+                Log.E("Encrypted history: " + Msg.LogMessage(ex) + "; kept unchanged");
                 return false;
             }
-            catch (Exception ex) { datBroken = true; Log.E("Could not read the encrypted history: " + ex.Message); return false; }
+            catch (Exception ex) { datBroken = true; Log.E("Could not read the encrypted history: " + Msg.LogMessage(ex)); return false; }
         }
 
         bool ReadCsv(List<GlucoseValue> list)
@@ -1510,7 +1517,7 @@ namespace GlucoPC
             {
                 // nothing could be checked: both files count as unread, so no save overwrites them until they are read
                 datBroken = csvBroken = true;
-                Log.E("Load history: " + ex.Message);
+                Log.E("Load history: " + Msg.LogMessage(ex));
                 SetState(HistoryState.Failing, "unreadable");
             }
         }
@@ -1588,7 +1595,7 @@ namespace GlucoPC
             catch (Exception ex)
             {
                 lock (lck) rewrite = true; // written again whole next time
-                Log.E("Could not convert the history (will retry): " + ex.Message);
+                Log.E("Could not convert the history (will retry): " + Msg.LogMessage(ex));
                 Hold("write", false);
                 return false;
             }
@@ -1696,12 +1703,12 @@ namespace GlucoPC
                     catch (Exception ex)
                     {
                         lock (lck) rewrite = true; // the file may be incomplete: write it whole next time
-                        Log.E("Save history: " + ex.Message);
+                        Log.E("Save history: " + Msg.LogMessage(ex));
                         Hold("write", false);
                     }
                 }
             }
-            catch (Exception ex) { Log.E("Save history: " + ex.Message); }
+            catch (Exception ex) { Log.E("Save history: " + Msg.LogMessage(ex)); }
         }
     }
 

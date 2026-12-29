@@ -155,13 +155,13 @@ namespace GlucoPC
                 {
                     pollReq = false;
                     try { Poll(); }
-                    catch (Exception ex) { LastError = "Error: " + ex.Message; Log.E(ex.ToString()); FireUpdated(); }
+                    catch (Exception ex) { LastError = "Error: " + ex.Message; Log.E(Msg.LogDetail(ex)); FireUpdated(); }
                     nextPoll = Mono() + NextDelayMs();
                 }
                 else
                 {
                     try { PromotePending(Store.Generation); }
-                    catch (Exception ex) { Log.E(ex.ToString()); }
+                    catch (Exception ex) { Log.E(Msg.LogDetail(ex)); }
                 }
                 long wait = nextPoll - Mono();
                 Reading p;
@@ -281,7 +281,7 @@ namespace GlucoPC
             finally { DataStore.EndPoll(); }
             bool wasUnknown = OwnerUnknown;
             OwnerUnknown = so.OwnerUnknown;
-            if (OwnerUnknown && !wasUnknown) Log.I(Pre + "Source " + so.Name + ": history without a known patient; none is chosen automatically");
+            if (OwnerUnknown && !wasUnknown) Log.I(Pre + "Source " + so.LogName + ": history without a known patient; none is chosen automatically");
             // stopped (person removed, GlucoWin closing), or the source, connection or history changed meanwhile: what was
             // fetched belongs to the old settings and is never stored, shown or alarmed (C09, D01, GW-18)
             if (!run || !Bound || Store.Closed || Store.Generation != gen)
@@ -296,7 +296,7 @@ namespace GlucoPC
                 // RC3: the binding could not be written: it is not used until it is (see above)
                 so.BoundNow = false;
                 LastError = UnsavedText();
-                Log.I(Pre + "Source " + so.Name + ": patient linked, not saved to disk");
+                Log.I(Pre + "Source " + so.LogName + ": patient linked, not saved to disk");
                 FireUpdated();
                 return;
             }
@@ -304,7 +304,7 @@ namespace GlucoPC
             {
                 // GW-20: the account's only patient was bound and nothing was taken in; once the binding is saved, poll again
                 so.BoundNow = false;
-                if (adopted) { Log.I(Pre + "Source " + so.Name + ": patient linked"); pollReq = true; return; }
+                if (adopted) { Log.I(Pre + "Source " + so.LogName + ": patient linked"); pollReq = true; return; }
             }
             LastPoll = Gl.Now();
             UnitMismatch = so.UnitMismatch;
@@ -313,10 +313,13 @@ namespace GlucoPC
             rateLimited = so.RateLimited;
             if (r == null || !Gl.Valid(r.Mgdl))
             {
-                LastError = string.IsNullOrEmpty(so.LastError) ? I18n.T("Sin datos nuevos.") : so.LastError;
+                // the message for the window and its English twin for the log are made together from this poll's own
+                // source and values (LOG-01, LOG-03): nothing is translated back, and the source's text is never changed
+                Msg err = so.Error.IsEmpty ? Msg.T("Sin datos nuevos.") : so.Error;
                 long back = BackoffMs(authFails, rateLimited);
-                if (back > 0) LastError += " " + I18n.T("Próximo intento en {0} min.", back / 60000);
-                Log.I(Pre + "Source " + so.Name + ": " + I18n.English(LastError));
+                if (back > 0) err = err + Msg.Plain(" ") + Msg.T("Próximo intento en {0} min.", back / 60000);
+                LastError = err.Shown;
+                Log.I(Pre + "Source " + so.LogName + ": " + err.English);
                 FireUpdated();
                 return;
             }
@@ -326,7 +329,7 @@ namespace GlucoPC
             {
                 // a reading without a (real) time is never shown as measured now (D02): it could be an old value
                 LastError = I18n.T("La fuente devolvió un valor sin hora de medición: no se muestra.");
-                Diag("notime", "Source " + so.Name + ": value without a valid time, discarded");
+                Diag("notime", "Source " + so.LogName + ": value without a valid time, discarded");
                 FireUpdated();
                 return;
             }
@@ -360,7 +363,7 @@ namespace GlucoPC
                     LastError = Store.DeletedBefore - now > ReadingRules.StoreAheadMs
                         ? I18n.T("El historial se borró cuando la hora de este PC estaba adelantada: hasta esa hora no se guardan lecturas nuevas. Comprueba la fecha y la hora de Windows.")
                         : I18n.T("Sin datos nuevos.");
-                    Diag("deleted", "Source " + so.Name + ": reading from before the history deletion, discarded");
+                    Diag("deleted", "Source " + so.LogName + ": reading from before the history deletion, discarded");
                     break;
             }
             CheckClockAfterPoll(now);
@@ -613,7 +616,7 @@ namespace GlucoPC
             }
             catch (Exception ex)
             {
-                Log.E("Sound: " + ex.Message);
+                Log.E("Sound: " + Msg.LogMessage(ex));
                 SystemSounds.Exclamation.Play();
             }
         }

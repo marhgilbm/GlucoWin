@@ -71,22 +71,31 @@ namespace GlucoPC
         /// Internet servers must use https; plain http is only accepted for this PC and the home network.</summary>
         public static string NightscoutBase(string raw, out string error)
         {
+            Msg m;
+            string b = NightscoutBase(raw, out m);
+            error = m == null ? null : m.Shown;
+            return b;
+        }
+
+        /// <summary>The same check, with the message in the chosen language and in English for the log.</summary>
+        public static string NightscoutBase(string raw, out Msg error)
+        {
             error = null;
             string u = (raw ?? "").Trim();
             if (u == "") return "";
             if (!u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !u.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                if (u.Contains("://")) { error = I18n.T("La URL de Nightscout no es válida."); return null; }
+                if (u.Contains("://")) { error = Msg.T("La URL de Nightscout no es válida."); return null; }
                 u = "https://" + u;
             }
             Uri uri;
             if (!Uri.TryCreate(u, UriKind.Absolute, out uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
                 || uri.HostNameType == UriHostNameType.Basic || uri.HostNameType == UriHostNameType.Unknown || uri.Host == "")
-            { error = I18n.T("La URL de Nightscout no es válida."); return null; }
+            { error = Msg.T("La URL de Nightscout no es válida."); return null; }
             if (uri.UserInfo != "" || uri.Query != "" || uri.Fragment != "")
-            { error = I18n.T("La URL de Nightscout no puede incluir usuario, contraseña, '?' ni '#': escribe el token en su propio campo."); return null; }
+            { error = Msg.T("La URL de Nightscout no puede incluir usuario, contraseña, '?' ni '#': escribe el token en su propio campo."); return null; }
             if (uri.Scheme == Uri.UriSchemeHttp && !IsLocalHost(uri.Host))
-            { error = I18n.T("Usa https:// para Nightscout en Internet. http:// solo se permite en este PC o en tu red local (p. ej. Juggluco / xDrip+)."); return null; }
+            { error = Msg.T("Usa https:// para Nightscout en Internet. http:// solo se permite en este PC o en tu red local (p. ej. Juggluco / xDrip+)."); return null; }
             return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
         }
 

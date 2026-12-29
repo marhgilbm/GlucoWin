@@ -11,24 +11,25 @@ namespace GlucoPC.Tests
     {
         static void Test_EnglishLog_SourceErrorsInEnglish()
         {
+            // LOG-01: the English line is made with the translated one from the same template and values (Msg), in every
+            // language; nothing translated is turned back into English
             string before = I18n.Lang;
             try
             {
-                I18n.Init("en");
-                string en = I18n.T("Dexcom: respuesta no válida.") + " " + I18n.T("Próximo intento en {0} min.", 5);
-                string enNet = I18n.T("Error HTTP ") + 503 + I18n.T(" (respuesta no válida)");
-                string enPick = I18n.T("Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.");
-                Ok(en.StartsWith("Dexcom") && !en.Contains("válida"), "the English texts exist: " + en);
-                foreach (var lang in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh", "en" })
+                const string en = "Dexcom: invalid response. Next attempt in 5 min.";
+                const string enNet = "HTTP error 503 (invalid response)";
+                const string enPick = "Choose this person's patient in People (Search): their account was copied from the main person.";
+                foreach (var lang in I18n.Languages.Select(l => l[0]))
                 {
                     I18n.Init(lang);
-                    string shown = I18n.T("Dexcom: respuesta no válida.") + " " + I18n.T("Próximo intento en {0} min.", 5);
-                    Eq(en, I18n.English(shown), lang + ": a composed error is logged in English");
-                    Eq(enNet, I18n.English(I18n.T("Error HTTP ") + 503 + I18n.T(" (respuesta no válida)")), lang + ": a network error, built as the app builds it");
-                    Eq(enPick, I18n.English(I18n.T("Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.")), lang + ": a whole message");
-                    Eq("Medtrum: server says no", I18n.English("Medtrum: server says no"), lang + ": text from the server is kept as it is");
-                    Eq("", I18n.English(""), lang + ": empty stays empty");
-                    Ok(I18n.English(null) == null, lang + ": null stays null");
+                    var composed = Msg.T("Dexcom: respuesta no válida.") + Msg.Plain(" ") + Msg.T("Próximo intento en {0} min.", 5);
+                    Eq(en, composed.English, lang + ": a composed error is logged in English");
+                    Eq(I18n.T("Dexcom: respuesta no válida.") + " " + I18n.T("Próximo intento en {0} min.", 5), composed.Shown, lang + ": and shown in its language");
+                    var net = Msg.T("Error HTTP ") + Msg.Plain("503") + Msg.T(" (respuesta no válida)");
+                    Eq(enNet, net.English, lang + ": a network error, built as the app builds it");
+                    Eq(enPick, Msg.T("Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.").English, lang + ": a whole message");
+                    Eq("Medtrum: server says no", (Msg.Plain("Medtrum: ") + Msg.External("server says no")).English, lang + ": text from the server is kept as it is");
+                    Ok(Msg.None.IsEmpty && Msg.None.English == "" && Msg.None.Shown == "", lang + ": no message is empty");
                 }
             }
             finally { I18n.Init(before); }

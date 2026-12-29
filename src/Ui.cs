@@ -200,7 +200,7 @@ namespace GlucoPC
                 bgPath = s.UiBgImage;
                 if (bgImage != null) { bgImage.Dispose(); bgImage = null; }
                 try { bgImage = Media.LoadImage(bgPath); } // a local picture only, checked (GW-11, B16)
-                catch (Exception ex) { Log.E("Background: " + ex.Message); }
+                catch (Exception ex) { Log.E("Background: " + Msg.LogMessage(ex)); }
             }
             Anim.Enabled = s.UiAnimations;
             Anim.Speed = Math.Max(0.25, s.UiAnimSpeed / 100.0);

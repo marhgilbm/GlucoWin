@@ -592,7 +592,7 @@ namespace GlucoPC
                         tr.Dispose();
                     });
                 }
-                catch (Exception ex) { Log.E("Transition: " + ex.Message); }
+                catch (Exception ex) { Log.E("Transition: " + Msg.LogMessage(ex)); }
             }
         }
 
@@ -1122,7 +1122,7 @@ namespace GlucoPC
             {
                 foreach (var f in idle)
                     try { DataStore.ConvertIdle(f, inactive.Contains(f)); }
-                    catch (Exception ex) { Log.E("Person's history: " + ex.Message); }
+                    catch (Exception ex) { Log.E("Person's history: " + Msg.LogMessage(ex)); }
             });
         }
 

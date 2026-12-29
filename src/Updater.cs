@@ -61,7 +61,7 @@ namespace GlucoPC
             {
                 Release rel = null; string err = null;
                 try { rel = Latest(); }
-                catch (Exception ex) { err = ex.Message; Log.E("Update: " + ex.Message); }
+                catch (Exception ex) { err = ex.Message; Log.E("Update: " + Msg.LogMessage(ex)); }
                 // busy stays set while the question is open, so a second check never shows a second prompt (F11)
                 try { owner.BeginInvoke(new Action(() => { try { Offer(owner, rel, err, manual); } finally { if (!downloading) busy = 0; } })); }
                 catch { busy = 0; }
@@ -86,7 +86,7 @@ namespace GlucoPC
         {
             var h = new Dictionary<string, string> { { "Accept", "application/vnd.github+json" }, { "User-Agent", "GlucoWin/" + Program.Version } };
             var r = Http.Request("GET", "https://api.github.com/repos/" + Repo + "/releases/latest", h, null, null, false);
-            if (!r.Ok) throw new Exception(r.Error != "" ? r.Error : "HTTP " + r.Code);
+            if (!r.Ok) { var em = r.Error.IsEmpty ? Msg.Plain("HTTP " + r.Code) : r.Error; throw Msg.Tag(new Exception(em.Shown), em); }
             return ParseRelease(r.Body);
         }
 
@@ -151,7 +151,7 @@ namespace GlucoPC
             {
                 string file = null, error = null;
                 try { file = Download(rel); }
-                catch (Exception ex) { error = ex.Message; Log.E("Update download: " + ex.Message); }
+                catch (Exception ex) { error = ex.Message; Log.E("Update download: " + Msg.LogMessage(ex)); }
                 try
                 {
                     owner.BeginInvoke(new Action(() =>

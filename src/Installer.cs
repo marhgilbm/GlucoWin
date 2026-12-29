@@ -74,7 +74,7 @@ namespace GlucoPC
                     i.CopyTo(o);
                     o.Flush(true);
                 }
-                if (Sha256(tmp) != Sha256(src)) throw new IOException(I18n.T("La copia del programa no coincide con el original."));
+                if (Sha256(tmp) != Sha256(src)) { var em = Msg.T("La copia del programa no coincide con el original."); throw Msg.Tag(new IOException(em.Shown), em); }
                 if (File.Exists(dest))
                 {
                     if (File.Exists(old)) File.Delete(old);
@@ -185,7 +185,7 @@ namespace GlucoPC
             }
             catch (Exception ex)
             {
-                Log.E("Update: " + ex);
+                Log.E("Update: " + Msg.LogDetail(ex));
                 MessageBox.Show(I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return true;
@@ -199,7 +199,7 @@ namespace GlucoPC
             {
                 if (!createShortcuts && !File.Exists(l)) continue;
                 try { Shortcut.Create(l, Exe, "", "GlucoWin"); }
-                catch (Exception ex) { Log.E("Shortcut " + l + ": " + ex.Message); }
+                catch (Exception ex) { Log.E("Shortcut " + l + ": " + Msg.LogMessage(ex)); }
             }
             try
             {
@@ -217,7 +217,7 @@ namespace GlucoPC
                     k.SetValue("EstimatedSize", (int)(new FileInfo(Exe).Length / 1024), RegistryValueKind.DWord);
                 }
             }
-            catch (Exception ex) { Log.E("Uninstall entry: " + ex.Message); }
+            catch (Exception ex) { Log.E("Uninstall entry: " + Msg.LogMessage(ex)); }
             DeleteLegacyFiles();
         }
 
@@ -234,7 +234,7 @@ namespace GlucoPC
                     if (k != null && (k.GetValue("DisplayVersion") as string) == Program.Version) return;
                 Register(false);
             }
-            catch (Exception ex) { Log.E("Install repair: " + ex.Message); }
+            catch (Exception ex) { Log.E("Install repair: " + Msg.LogMessage(ex)); }
         }
 
         static void DeleteLegacyFiles(string dir = null)
@@ -262,7 +262,7 @@ namespace GlucoPC
                     if (!File.Exists(pair[1])) Shortcut.Create(pair[1], Exe, "", "GlucoWin");
                     File.Delete(pair[0]);
                 }
-                catch (Exception ex) { Log.E("Replace shortcut " + pair[0] + ": " + ex.Message); }
+                catch (Exception ex) { Log.E("Replace shortcut " + pair[0] + ": " + Msg.LogMessage(ex)); }
             }
             if (Autostart.HasOld())
             {
@@ -275,14 +275,14 @@ namespace GlucoPC
                     if (k != null) found = true;
                 Registry.CurrentUser.DeleteSubKeyTree(OldUninstallKey, false);
             }
-            catch (Exception ex) { Log.E("Remove GlucoPC uninstall entry: " + ex.Message); }
+            catch (Exception ex) { Log.E("Remove GlucoPC uninstall entry: " + Msg.LogMessage(ex)); }
             try
             {
                 if (File.Exists(OldExe)) { found = true; File.Delete(OldExe); }
                 DeleteLegacyFiles(OldDir);
                 if (Directory.Exists(OldDir) && Directory.GetFileSystemEntries(OldDir).Length == 0) Directory.Delete(OldDir);
             }
-            catch (Exception ex) { Log.E("Remove GlucoPC program: " + ex.Message); }
+            catch (Exception ex) { Log.E("Remove GlucoPC program: " + Msg.LogMessage(ex)); }
             if (found) Log.I("GlucoPC installation replaced by GlucoWin");
         }
 
@@ -383,7 +383,7 @@ namespace GlucoPC
                 s.StartWithWindows = false;
                 s.Save();
             }
-            catch (Exception ex) { Log.E("Reset install settings: " + ex.Message); }
+            catch (Exception ex) { Log.E("Reset install settings: " + Msg.LogMessage(ex)); }
         }
 
         /// <summary>Asks the running copy to exit normally (it saves first) and waits for it.
@@ -407,7 +407,7 @@ namespace GlucoPC
                             catch (Exception ex) { Log.E("Close running copy: " + ex.GetType().Name); }
                         }
             }
-            catch (Exception ex) { Log.E("Close running copy: " + ex.Message); }
+            catch (Exception ex) { Log.E("Close running copy: " + Msg.LogMessage(ex)); }
             return allClosed;
         }
 
@@ -422,7 +422,7 @@ namespace GlucoPC
                 try { if (File.Exists(l)) File.Delete(l); } catch (Exception ex) { failed++; Log.E("Remove shortcut: " + ex.GetType().Name); }
             }
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); }
-            catch (Exception ex) { failed++; Log.E("Remove uninstall entry: " + ex.Message); }
+            catch (Exception ex) { failed++; Log.E("Remove uninstall entry: " + Msg.LogMessage(ex)); }
             DeleteLegacyFiles();
             try
             {
@@ -435,7 +435,7 @@ namespace GlucoPC
                 try { if (File.Exists(Exe + ".old")) File.Delete(Exe + ".old"); } catch { }
                 if (Directory.Exists(Dir) && Directory.GetFileSystemEntries(Dir).Length == 0) Directory.Delete(Dir);
             }
-            catch (Exception ex) { failed++; Log.E("Remove program files: " + ex.Message); }
+            catch (Exception ex) { failed++; Log.E("Remove program files: " + Msg.LogMessage(ex)); }
             if (File.Exists(Exe)) failed++;
             Log.I("Uninstalled" + (failed > 0 ? " (" + failed + " items could not be removed)" : ""));
             return failed;

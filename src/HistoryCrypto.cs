@@ -102,7 +102,7 @@ namespace GlucoPC
             {
                 if (Problem == null) Problem = "unavailable"; // e.g. the key could not be created (disk, permissions)
                 lock (lk) { if (failedLogged) return false; failedLogged = true; } // logged once per run, not on every save
-                Log.E("History encryption not available: " + ex.Message);
+                Log.E("History encryption not available: " + Msg.LogMessage(ex));
                 return false;
             }
         }

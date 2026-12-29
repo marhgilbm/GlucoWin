@@ -541,7 +541,7 @@ namespace GlucoPC
                     }
                 }
             }
-            catch (Exception ex) { Log.E("Load settings: " + ex.Message); }
+            catch (Exception ex) { Log.E("Load settings: " + Msg.LogMessage(ex)); }
             return new AppSettings();
         }
 
@@ -620,7 +620,7 @@ namespace GlucoPC
                     for (int i = 0; i < arr.Length && i < s.People.Count; i++)
                         if (s.People[i] != null) any |= MigratePlain(arr[i], s.People[i]);
             }
-            catch (Exception ex) { Log.E("Migrate settings: " + ex.Message); }
+            catch (Exception ex) { Log.E("Migrate settings: " + Msg.LogMessage(ex)); }
             return any;
         }
 
@@ -887,7 +887,7 @@ namespace GlucoPC
                 }
                 return true;
             }
-            catch (Exception ex) { Log.E("Save settings: " + ex.Message); return false; }
+            catch (Exception ex) { Log.E("Save settings: " + Msg.LogMessage(ex)); return false; }
         }
     }
 }

@@ -74,10 +74,10 @@ namespace GlucoPC
         public static Plan Prepare(string text, AppSettings current, Func<string, bool> historyExists)
         {
             var s = Json.De<AppSettings>(text);
-            if (s == null) throw new InvalidDataException(I18n.T("archivo vacío"));
+            if (s == null) { var em = Msg.T("archivo vacío"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
             AppSettings.MigrateCopyMarkers(text, s); // four-fixes 1: an earlier build's plain-text copy marker becomes the wait
             var bad = Safe.SettingsProblems(s);
-            if (bad.Count > 0) throw new InvalidDataException(I18n.T("valores no válidos: ") + string.Join(", ", bad));
+            if (bad.Count > 0) { var em = Msg.T("valores no válidos: ") + Msg.Plain(string.Join(", ", bad)); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
             var plan = new Plan { Settings = s };
 
             // consent and weaker connections are never taken from a file (B02): the user turns them on here, knowingly

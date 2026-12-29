@@ -52,7 +52,7 @@ namespace GlucoPC.Tests
                 if (!Release.Wait(15000)) throw new TimeoutException("test gate never released");
                 Returning.Set();
                 if (BoundNow) return null; // as the real sources: the binding is saved before any reading (GW-20)
-                if (pid == null) { LastError = Med ? NoPatient(s.MedPatientId, s.MedBoundEnc) : NoPatient(s.LibrePatientId, s.LibreBoundEnc); return null; }
+                if (pid == null) { Error = Med ? NoPatient(s.MedPatientId, s.MedBoundEnc) : NoPatient(s.LibrePatientId, s.LibreBoundEnc); return null; }
                 lock (l) requests.Add(pid);
                 return new Reading { Time = Gl.Now() - 60000, Mgdl = PbMg(pid), Rate = 0, Source = Name };
             }

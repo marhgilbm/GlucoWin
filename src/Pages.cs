@@ -1013,7 +1013,7 @@ namespace GlucoPC
             try { HistoryCrypto.ResetKey(); }
             catch (Exception ex)
             {
-                Log.E("New key: " + ex.Message);
+                Log.E("New key: " + Msg.LogMessage(ex));
                 MessageBox.Show(m, I18n.T("No se pudo crear la clave nueva:") + " " + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1254,7 +1254,7 @@ namespace GlucoPC
                     new FlatBtn(I18n.T("Instalar"), true, delegate
                     {
                         try { Program.RestartPath = Installer.Install(S); m.BeginInvoke(new Action(m.ExitApp)); }
-                        catch (Exception ex) { Log.E("Install: " + ex); MessageBox.Show(m, I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin"); }
+                        catch (Exception ex) { Log.E("Install: " + Msg.LogDetail(ex)); MessageBox.Show(m, I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin"); }
                     }) { Anchor = AnchorStyles.Right });
 
             if (Installer.RunningInstalled)
@@ -1415,7 +1415,7 @@ namespace GlucoPC
             donate.Controls.Add(new FlatBtn(I18n.T("Donar con PayPal"), true, "\uEB51", delegate
             {
                 try { Process.Start(DonateUrl); }
-                catch (Exception ex) { Log.E("Open PayPal: " + ex.Message); }
+                catch (Exception ex) { Log.E("Open PayPal: " + Msg.LogMessage(ex)); }
             }) { Margin = new Padding(0) });
             a.Full(donate);
             AboutAnchor = a;
@@ -1512,13 +1512,13 @@ namespace GlucoPC
                 if (dlg.ShowDialog(m) != DialogResult.OK) return;
                 try
                 {
-                    if (new FileInfo(dlg.FileName).Length > HistoryBackup.MaxBytes) throw new Exception(I18n.T("el archivo es demasiado grande"));
+                    if (new FileInfo(dlg.FileName).Length > HistoryBackup.MaxBytes) { var em = Msg.T("el archivo es demasiado grande"); throw Msg.Tag(new Exception(em.Shown), em); }
                     HistoryBackup.Parsed p;
                     try { using (var rd = new StreamReader(dlg.FileName, System.Text.Encoding.UTF8, true)) p = HistoryBackup.Parse(rd); }
-                    catch (FormatException) { throw new Exception(I18n.T("no es una copia ni una exportación de GlucoWin")); }
+                    catch (FormatException) { var em = Msg.T("no es una copia ni una exportación de GlucoWin"); throw Msg.Tag(new Exception(em.Shown), em); }
                     var stores = m.HistoryStores();
                     string mainLabel = I18n.T("Persona principal");
-                    if (p.Rows.Count == 0) throw new Exception(I18n.T("el archivo no tiene lecturas válidas ({0} filas no válidas)", p.Invalid));
+                    if (p.Rows.Count == 0) { var em = Msg.T("el archivo no tiene lecturas válidas ({0} filas no válidas)", p.Invalid); throw Msg.Tag(new Exception(em.Shown), em); }
                     // nothing is written until the user has seen and confirmed where every person's readings go (R-05)
                     var plan = HistoryBackup.Plan(p, stores.Select(x => Tuple.Create(x.Item1, x.Item2)).ToList(), mainLabel);
                     if (!PreviewRestore(m, plan, RestoreTargets(stores, mainLabel))) { Log.I("History restore cancelled"); return; }
@@ -1662,7 +1662,7 @@ namespace GlucoPC
                 var buf = new byte[MaxImportBytes + 1];
                 int n = 0, k;
                 while (n < buf.Length && (k = fs.Read(buf, n, buf.Length - n)) > 0) n += k;
-                if (n > MaxImportBytes) throw new InvalidDataException(I18n.T("archivo demasiado grande"));
+                if (n > MaxImportBytes) { var em = Msg.T("archivo demasiado grande"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
                 return new System.Text.UTF8Encoding(false, true).GetString(buf, 0, n).TrimStart('\uFEFF');
             }
         }

@@ -46,9 +46,9 @@ namespace GlucoPC
                     k.DeleteValue(OldName, false);
                 }
             }
-            catch (Exception ex) { Log.E("Autostart registry: " + ex.Message); }
+            catch (Exception ex) { Log.E("Autostart registry: " + Msg.LogMessage(ex)); }
             try { if (File.Exists(LegacyLink)) File.Delete(LegacyLink); }
-            catch (Exception ex) { Log.E("Autostart old shortcut: " + ex.Message); }
+            catch (Exception ex) { Log.E("Autostart old shortcut: " + Msg.LogMessage(ex)); }
         }
 
         /// <summary>After uninstalling: removes GlucoWin's (and GlucoPC's) entry from Task Manager's start-up choices.</summary>
@@ -59,7 +59,7 @@ namespace GlucoPC
                 using (var k = Registry.CurrentUser.OpenSubKey(ApprovedKey, true))
                     if (k != null) { k.DeleteValue(Name, false); k.DeleteValue(OldName, false); }
             }
-            catch (Exception ex) { Log.E("Autostart Task Manager choice: " + ex.Message); }
+            catch (Exception ex) { Log.E("Autostart Task Manager choice: " + Msg.LogMessage(ex)); }
         }
 
         /// <summary>The Run entry starts exactly this program (so keeping it up to date changes nothing else).</summary>
@@ -101,7 +101,7 @@ namespace GlucoPC
                     k.DeleteValue(OldName, false);
                 }
             }
-            catch (Exception ex) { Log.E("Autostart Task Manager choice: " + ex.Message); }
+            catch (Exception ex) { Log.E("Autostart Task Manager choice: " + Msg.LogMessage(ex)); }
         }
     }
 
