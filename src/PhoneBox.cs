@@ -54,7 +54,7 @@ namespace GlucoPC
             {
                 { "value", Gl.Fmt(r.Mgdl, mmol) },
                 { "unit", Gl.Unit(mmol) },
-                { "title", string.IsNullOrEmpty(person) ? I18n.T("Glucosa") : person },
+                { "title", string.IsNullOrEmpty(person) ? I18n.T("Glucose") : person },
                 { "sub", sub.ToString() },
                 { "level", level },
                 { "ttl", ttl }

@@ -22,8 +22,8 @@ namespace GlucoPC
             get
             {
                 return OwnFolder
-                    ? I18n.T("Esta carpeta no se puede usar para exportar: es la carpeta de datos o del programa de GlucoWin. Elige otra carpeta.")
-                    : I18n.T("Este lugar no se puede usar de forma segura (un enlace, un nombre especial o una carpeta no válida). Elige otra carpeta.");
+                    ? I18n.T("This folder can't be used for exports: it's GlucoWin's data or program folder. Choose another folder.")
+                    : I18n.T("This location can't be used safely (a link, a special name or an invalid folder). Choose another folder.");
             }
         }
     }

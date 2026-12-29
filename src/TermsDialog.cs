@@ -39,7 +39,7 @@ namespace GlucoPC
         public TermsDialog(LegalDoc terms, LegalDoc privacy, TermsGate.Result why, AppSettings s, bool minimized)
         {
             this.terms = terms; this.privacy = privacy; this.s = s;
-            Text = I18n.T("GlucoWin: Términos y condiciones");
+            Text = I18n.T("GlucoWin: Terms and Conditions");
             Icon = Draw.AppIcon;
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
@@ -62,37 +62,37 @@ namespace GlucoPC
             Action<Control> below = c => { Bottom.RowCount++; Bottom.RowStyles.Add(new RowStyle(SizeType.AutoSize)); Bottom.Controls.Add(c, 0, Bottom.RowCount - 1); };
             Action<Control> add = c => { t.RowCount++; t.RowStyles.Add(new RowStyle(SizeType.AutoSize)); t.Controls.Add(c, 0, t.RowCount - 1); };
 
-            add(Lbl(I18n.T("Bienvenido a GlucoWin"), Theme.Title, Theme.Fg));
+            add(Lbl(I18n.T("Welcome to GlucoWin"), Theme.Title, Theme.Fg));
             if (why == TermsGate.Result.Reacceptance)
-                add(Lbl(I18n.T("Los Términos y condiciones han cambiado. Lee la versión nueva y acéptala para seguir usando GlucoWin. Tu aceptación anterior se conserva como estaba."), Theme.Base, Theme.Fg));
+                add(Lbl(I18n.T("The Terms and Conditions have changed. Read the new version and accept it to keep using GlucoWin. Your earlier acceptance is kept as it was."), Theme.Base, Theme.Fg));
             else if (why == TermsGate.Result.RecordUnreadable)
-                add(Lbl(I18n.T("No se pudo leer el registro de tu aceptación anterior en este PC, así que hay que aceptar los Términos de nuevo. El registro se guarda aparte; tu configuración y tu historial no cambian."), Theme.Base, Theme.Fg));
+                add(Lbl(I18n.T("The record of your earlier acceptance on this PC could not be read, so the Terms need to be accepted again. The record is kept aside; your settings and history don't change."), Theme.Base, Theme.Fg));
             else if (why == TermsGate.Result.LegacyRecord)
-                add(Lbl(I18n.T("GlucoWin ahora protege el registro de tu aceptación con tu cuenta de Windows. Revisa y acepta los Términos de nuevo en este PC. Tu historial de glucosa y tu configuración no cambian."), Theme.Base, Theme.Fg));
+                add(Lbl(I18n.T("GlucoWin now protects your acceptance record with your Windows account. Please review and accept the Terms again on this PC. Your glucose history and settings are not affected."), Theme.Base, Theme.Fg));
             if (Legal.Preview)
-                add(Box(I18n.T("VERSIÓN DE PRUEBA: estos Términos son un borrador sin validez y no se han publicado. No es una versión para distribuir."), Color.FromArgb(150, 40, 40), Color.White));
+                add(Box(I18n.T("PREVIEW BUILD: these Terms are a draft with no effect and have not been published. Not for distribution."), Color.FromArgb(150, 40, 40), Color.White));
 
             // the safety notice: prominent, always readable offline, separate from the binding text
             var safety = new Panel { Dock = DockStyle.Fill, AutoSize = true, BackColor = Theme.Card, Padding = new Padding(Theme.S(14), Theme.S(10), Theme.S(14), Theme.S(10)), Margin = new Padding(0, Theme.S(8), 0, Theme.S(8)) };
             safety.Paint += (o, e) => { using (var p = new Pen(Theme.Accent, Theme.S(2))) e.Graphics.DrawRectangle(p, 1, 1, safety.Width - 3, safety.Height - 3); };
             var st = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, BackColor = Theme.Card };
             safetyText = st; safetyPanel = safety;
-            st.Controls.Add(Lbl(I18n.T("Aviso importante de seguridad médica"), Theme.Bold, Theme.Fg));
-            st.Controls.Add(Lbl(I18n.T("GlucoWin es solo una pantalla complementaria de glucosa. Las lecturas y las alertas pueden ser inexactas, llegar tarde, faltar o no estar disponibles. No dependas de GlucoWin para decisiones médicas, para vigilancia de emergencias ni como tu único monitor o alarma de glucosa. Usa siempre tu dispositivo de glucosa oficial y su app, y sigue las indicaciones de tu profesional de la salud."), Theme.Base, Theme.Fg));
+            st.Controls.Add(Lbl(I18n.T("Important medical safety notice"), Theme.Bold, Theme.Fg));
+            st.Controls.Add(Lbl(I18n.T("GlucoWin is intended as a supplementary glucose display only. Readings and alerts may be inaccurate, delayed, missing or unavailable. Do not rely on GlucoWin for medical decisions, emergency monitoring or as your sole glucose monitor or alarm. Always use your official glucose monitoring device/application and follow your healthcare professional's guidance."), Theme.Base, Theme.Fg));
             safety.Controls.Add(st);
-            safety.AccessibleName = I18n.T("Aviso importante de seguridad médica");
+            safety.AccessibleName = I18n.T("Important medical safety notice");
             add(safety);
 
             // which text: title, version, effective date, language, and where else to read it
-            string date = terms.Approved && !string.IsNullOrEmpty(terms.EffectiveDate) ? terms.EffectiveDate : I18n.T("borrador, sin fecha de entrada en vigor");
-            add(Lbl(I18n.T("Términos y condiciones de GlucoWin") + "  ·  " + I18n.T("Versión {0}", terms.Version) + "  ·  "
-                + I18n.T("En vigor desde: {0}", date) + "  ·  " + I18n.T("Idioma: {0}", terms.LanguageName), Theme.Small, Theme.Dim));
+            string date = terms.Approved && !string.IsNullOrEmpty(terms.EffectiveDate) ? terms.EffectiveDate : I18n.T("draft, no effective date");
+            add(Lbl(I18n.T("GlucoWin Terms and Conditions") + "  ·  " + I18n.T("Version {0}", terms.Version) + "  ·  "
+                + I18n.T("Effective date: {0}", date) + "  ·  " + I18n.T("Language: {0}", terms.LanguageName), Theme.Small, Theme.Dim));
             if (terms.Language != I18n.Lang && I18n.Lang != null)
-                add(Lbl(I18n.T("Los Términos solo están disponibles en el idioma indicado; no hay una traducción revisada."), Theme.Small, Theme.Dim));
+                add(Lbl(I18n.T("The Terms are only available in the language shown; there is no reviewed translation."), Theme.Small, Theme.Dim));
             var links = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Theme.Bg, Margin = new Padding(0, 0, 0, Theme.S(6)) };
-            links.Controls.Add(Link(I18n.T("Leer la Política de privacidad"), delegate { LegalViewer.Open(this, privacy); }));
-            if (terms.Approved) links.Controls.Add(Link(I18n.T("Versión publicada de estos Términos"), delegate { OpenUrl(terms.Url); }));
-            if (privacy.Approved) links.Controls.Add(Link(I18n.T("Política de privacidad en el sitio web"), delegate { OpenUrl(privacy.Url); }));
+            links.Controls.Add(Link(I18n.T("Read the Privacy Policy"), delegate { LegalViewer.Open(this, privacy); }));
+            if (terms.Approved) links.Controls.Add(Link(I18n.T("Published version of these Terms"), delegate { OpenUrl(terms.Url); }));
+            if (privacy.Approved) links.Controls.Add(Link(I18n.T("Privacy Policy on the website"), delegate { OpenUrl(privacy.Url); }));
             add(links);
 
             var text = new RichTextBox
@@ -100,7 +100,7 @@ namespace GlucoPC
                 // an explicit font: inheriting the dialog's font later would reset the headings and bold text to plain
                 Font = Theme.Base, Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Input, ForeColor = Theme.Fg,
                 ScrollBars = RichTextBoxScrollBars.Vertical, DetectUrls = false, TabStop = true, ShortcutsEnabled = true,
-                AccessibleName = I18n.T("Texto completo de los Términos y condiciones")
+                AccessibleName = I18n.T("Full text of the Terms and Conditions")
             };
             Render(text, terms.Text);
             Doc = text;
@@ -110,13 +110,13 @@ namespace GlucoPC
 
             if (Beta.PublicBeta) add(Box(Beta.Notice, Theme.Card, Theme.Fg));
 
-            AgreeBox = Check(I18n.T("He leído y acepto los Términos y condiciones de GlucoWin."));
-            SafetyBox = Check(I18n.T("Entiendo que GlucoWin es solo complementario y que nunca debe ser mi único monitor ni mi única alarma de glucosa."));
+            AgreeBox = Check(I18n.T("I have read and agree to the GlucoWin Terms and Conditions."));
+            SafetyBox = Check(I18n.T("I understand that GlucoWin is supplementary only and must never be my sole glucose monitor or alarm."));
             below(AgreeBox); below(SafetyBox);
 
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, BackColor = Theme.Bg, Margin = new Padding(0, Theme.S(8), 0, 0) };
-            AgreeButton = Btn(I18n.T("Aceptar y continuar"), true);
-            DeclineButton = Btn(I18n.T("Rechazar y salir"), false);
+            AgreeButton = Btn(I18n.T("Agree && Continue"), true);
+            DeclineButton = Btn(I18n.T("Decline && Exit"), false);
             AgreeButton.Enabled = false;
             AgreeButton.Click += delegate { TryAccept(); };
             DeclineButton.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
@@ -125,7 +125,7 @@ namespace GlucoPC
             if (HistoryReader.Any(s))
             {
                 // the user's own readings stay theirs, whether or not they accept
-                ExportButton = Btn(I18n.T("Guardar una copia de mi historial..."), false);
+                ExportButton = Btn(I18n.T("Save a copy of my history..."), false);
                 ExportButton.Click += delegate { ExportHistory(); };
                 buttons.Controls.Add(ExportButton);
             }
@@ -180,13 +180,13 @@ namespace GlucoPC
             {
                 // Windows could not protect the record: nothing is saved in plain text instead
                 Log.E("Terms: the acceptance could not be protected with this Windows account");
-                TermsGate.Message(I18n.T("Windows no pudo proteger el registro de tu aceptación con tu cuenta, así que no se ha guardado y GlucoWin no puede iniciarse. Cierra la sesión de Windows y vuelve a entrar, y vuelve a intentarlo, o pulsa Rechazar y salir."));
+                TermsGate.Message(I18n.T("Windows could not protect your acceptance record with your account, so it was not saved and GlucoWin cannot start. Sign out of Windows and back in, then try again, or click Decline and exit."));
                 return false;
             }
             catch (Exception ex)
             {
                 Log.E("Terms: the acceptance could not be saved (" + ex.GetType().Name + ")");
-                TermsGate.Message(I18n.T("No se pudo guardar tu aceptación en este PC, así que GlucoWin no puede iniciarse. Comprueba que hay espacio libre y que la carpeta de datos de GlucoWin se puede escribir, y vuelve a intentarlo, o pulsa Rechazar y salir."));
+                TermsGate.Message(I18n.T("Your acceptance could not be saved on this PC, so GlucoWin can't start. Check that there is free space and that GlucoWin's data folder can be written to, then try again, or choose Decline & Exit."));
                 return false;
             }
             Accepted = true;
@@ -369,7 +369,7 @@ namespace GlucoPC
     {
         LegalViewer(LegalDoc d)
         {
-            string title = d.Kind == "privacy" ? I18n.T("Política de privacidad de GlucoWin") : I18n.T("Términos y condiciones de GlucoWin");
+            string title = d.Kind == "privacy" ? I18n.T("GlucoWin Privacy Policy") : I18n.T("GlucoWin Terms and Conditions");
             Text = "GlucoWin: " + title;
             Icon = Draw.AppIcon;
             StartPosition = FormStartPosition.CenterParent;
@@ -378,22 +378,22 @@ namespace GlucoPC
             Size = new Size(Math.Min(Theme.S(760), wa.Width - 40), Math.Min(Theme.S(800), wa.Height - 40));
             MinimumSize = new Size(Theme.S(420), Theme.S(360));
             Padding = new Padding(Theme.S(16));
-            string date = d.Approved && !string.IsNullOrEmpty(d.EffectiveDate) ? d.EffectiveDate : I18n.T("borrador, sin fecha de entrada en vigor");
+            string date = d.Approved && !string.IsNullOrEmpty(d.EffectiveDate) ? d.EffectiveDate : I18n.T("draft, no effective date");
             var info = new Label
             {
                 Dock = DockStyle.Top, AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Small, Padding = new Padding(0, 0, 0, Theme.S(8)),
-                Text = title + "  ·  " + I18n.T("Versión {0}", d.Version) + "  ·  " + I18n.T("En vigor desde: {0}", date) + "  ·  " + I18n.T("Idioma: {0}", d.LanguageName)
-                    + (d.Valid ? "" : "\n" + I18n.T("No se pudo verificar este documento.")) + "\nSHA-256: " + (d.Sha256 ?? "")
+                Text = title + "  ·  " + I18n.T("Version {0}", d.Version) + "  ·  " + I18n.T("Effective date: {0}", date) + "  ·  " + I18n.T("Language: {0}", d.LanguageName)
+                    + (d.Valid ? "" : "\n" + I18n.T("This document could not be verified.")) + "\nSHA-256: " + (d.Sha256 ?? "")
             };
             var box = new RichTextBox { Font = Theme.Base, Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Input, ForeColor = Theme.Fg, DetectUrls = false, AccessibleName = title };
             if (d.Valid) TermsDialog.Render(box, d.Text);
-            var close = TermsDialog.Btn(I18n.T("Cerrar"), true);
+            var close = TermsDialog.Btn(I18n.T("Close"), true);
             close.Click += delegate { Close(); };
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = Theme.Bg, Padding = new Padding(0, Theme.S(8), 0, 0) };
             bottom.Controls.Add(close);
             if (d.Approved)
             {
-                var online = TermsDialog.Btn(I18n.T("Abrir la versión publicada"), false);
+                var online = TermsDialog.Btn(I18n.T("Open the published version"), false);
                 online.Click += delegate { try { Process.Start(d.Url); } catch (Exception ex) { Log.E("Open link: " + ex.GetType().Name); } };
                 bottom.Controls.Add(online);
             }

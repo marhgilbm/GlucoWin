@@ -95,16 +95,16 @@ namespace GlucoPC
         {
             switch (k)
             {
-                case "pulse": return I18n.T("Latido");
-                case "heart": return I18n.T("Latido doble (corazón)");
-                case "shake": return I18n.T("Temblor");
-                case "bounce": return I18n.T("Rebote");
-                case "swing": return I18n.T("Balanceo");
-                case "flash": return I18n.T("Destello");
-                case "glow": return I18n.T("Resplandor");
-                case "tint": return I18n.T("Color pulsante");
+                case "pulse": return I18n.T("Pulse");
+                case "heart": return I18n.T("Double beat (heart)");
+                case "shake": return I18n.T("Shake");
+                case "bounce": return I18n.T("Bounce");
+                case "swing": return I18n.T("Swing");
+                case "flash": return I18n.T("Flash");
+                case "glow": return I18n.T("Glow");
+                case "tint": return I18n.T("Pulsing colour");
             }
-            return I18n.T("Ninguna");
+            return I18n.T("None");
         }
 
         readonly System.Windows.Forms.Timer fxTimer = new System.Windows.Forms.Timer { Interval = 33 };
@@ -170,16 +170,16 @@ namespace GlucoPC
         {
             switch (k)
             {
-                case "siren": return I18n.T("Sirena (rojo y azul)");
-                case "hazard": return I18n.T("Franjas de peligro");
-                case "scan": return I18n.T("Escáner");
-                case "beat": return I18n.T("Latido rojo");
-                case "shake": return I18n.T("Terremoto");
-                case "rainbow": return I18n.T("Arcoíris");
-                case "neon": return I18n.T("Borde de neón");
-                case "glitch": return I18n.T("Interferencia");
+                case "siren": return I18n.T("Siren (red and blue)");
+                case "hazard": return I18n.T("Hazard stripes");
+                case "scan": return I18n.T("Scanner");
+                case "beat": return I18n.T("Red heartbeat");
+                case "shake": return I18n.T("Earthquake");
+                case "rainbow": return I18n.T("Rainbow");
+                case "neon": return I18n.T("Neon border");
+                case "glitch": return I18n.T("Interference");
             }
-            return I18n.T("Parpadeo");
+            return I18n.T("Flashing");
         }
 
         DateTime alarmStart;
@@ -497,28 +497,28 @@ namespace GlucoPC
         public ContextMenuStrip CreateMenu(bool tray)
         {
             var m = new ContextMenuStrip();
-            var adj = new ToolStripMenuItem(I18n.T("Modo ajuste (ajuste rápido)..."), null, delegate { main.ShowQuick(); });
+            var adj = new ToolStripMenuItem(I18n.T("Adjust mode (quick settings)..."), null, delegate { main.ShowQuick(); });
             adj.Font = new Font(adj.Font, FontStyle.Bold);
             m.Items.Add(adj);
-            m.Items.Add(I18n.T("Abrir GlucoWin"), null, delegate { main.ShowMain(); });
-            m.Items.Add(I18n.T("Configuración completa..."), null, delegate { main.ShowSettings(3); });
+            m.Items.Add(I18n.T("Open GlucoWin"), null, delegate { main.ShowMain(); });
+            m.Items.Add(I18n.T("All settings..."), null, delegate { main.ShowSettings(3); });
             if (Beta.PublicBeta) m.Items.Add((main.BetaNoticePending ? "\u25CF " : "") + Beta.Label + "...", null, delegate { main.ShowAbout(true); });
             m.Items.Add(new ToolStripSeparator());
-            var show = new ToolStripMenuItem(I18n.T("Mostrar overlay (Ctrl+Alt+G)"), null, delegate { S.OvEnabled = !S.OvEnabled; main.SettingsChanged(false); });
+            var show = new ToolStripMenuItem(I18n.T("Show overlay (Ctrl+Alt+G)"), null, delegate { S.OvEnabled = !S.OvEnabled; main.SettingsChanged(false); });
             m.Items.Add(show);
-            var op = new ToolStripMenuItem(I18n.T("Opacidad general"));
+            var op = new ToolStripMenuItem(I18n.T("Overall opacity"));
             foreach (int v in new[] { 100, 90, 80, 70, 60, 50, 40, 30, 20 })
             {
                 int vv = v;
                 op.DropDownItems.Add(new ToolStripMenuItem(v + " %", null, delegate { S.OvOpacity = vv; main.SettingsChanged(false); }) { Tag = vv });
             }
-            var bg = new ToolStripMenuItem(I18n.T("Opacidad del fondo"));
+            var bg = new ToolStripMenuItem(I18n.T("Background opacity"));
             foreach (int v in new[] { 0, 10, 20, 35, 50, 65, 80, 100 })
             {
                 int vv = v;
                 bg.DropDownItems.Add(new ToolStripMenuItem(v + " %", null, delegate { S.OvBgOpacity = vv; main.SettingsChanged(false); }) { Tag = vv });
             }
-            var sz = new ToolStripMenuItem(I18n.T("Tamaño"));
+            var sz = new ToolStripMenuItem(I18n.T("Size"));
             foreach (int v in new[] { 60, 80, 100, 125, 150, 200, 250, 300 })
             {
                 int vv = v;
@@ -526,29 +526,29 @@ namespace GlucoPC
             }
             m.Items.Add(op); m.Items.Add(bg); m.Items.Add(sz);
             m.Items.Add(new ToolStripSeparator());
-            var clock = new ToolStripMenuItem(I18n.T("Mostrar reloj (Ctrl+Alt+R)"), null, delegate { S.OvShowClock = !S.OvShowClock; main.SettingsChanged(false); });
-            var chart = new ToolStripMenuItem(I18n.T("Mostrar mini gráfico"), null, delegate { S.OvShowChart = !S.OvShowChart; main.SettingsChanged(false); });
-            var vert = new ToolStripMenuItem(I18n.T("Diseño vertical"), null, delegate { S.OvVertical = !S.OvVertical; main.SettingsChanged(false); });
-            var lockp = new ToolStripMenuItem(I18n.T("Bloquear posición (Ctrl+Alt+L)"), null, delegate { S.OvLocked = !S.OvLocked; main.SettingsChanged(false); });
-            var thru = new ToolStripMenuItem(I18n.T("Ignorar clics (Ctrl+Alt+T)"), null, delegate { S.OvClickThrough = !S.OvClickThrough; main.SettingsChanged(false); });
+            var clock = new ToolStripMenuItem(I18n.T("Show clock (Ctrl+Alt+R)"), null, delegate { S.OvShowClock = !S.OvShowClock; main.SettingsChanged(false); });
+            var chart = new ToolStripMenuItem(I18n.T("Show mini chart"), null, delegate { S.OvShowChart = !S.OvShowChart; main.SettingsChanged(false); });
+            var vert = new ToolStripMenuItem(I18n.T("Vertical layout"), null, delegate { S.OvVertical = !S.OvVertical; main.SettingsChanged(false); });
+            var lockp = new ToolStripMenuItem(I18n.T("Lock position (Ctrl+Alt+L)"), null, delegate { S.OvLocked = !S.OvLocked; main.SettingsChanged(false); });
+            var thru = new ToolStripMenuItem(I18n.T("Click-through (Ctrl+Alt+T)"), null, delegate { S.OvClickThrough = !S.OvClickThrough; main.SettingsChanged(false); });
             m.Items.Add(clock); m.Items.Add(chart); m.Items.Add(vert); m.Items.Add(lockp); m.Items.Add(thru);
             m.Items.Add(new ToolStripSeparator());
-            var unit = new ToolStripMenuItem(I18n.T("Unidad mmol/L"), null, delegate { S.UseMmol = !S.UseMmol; main.SettingsChanged(false); });
+            var unit = new ToolStripMenuItem(I18n.T("Unit mmol/L"), null, delegate { S.UseMmol = !S.UseMmol; main.SettingsChanged(false); });
             m.Items.Add(unit);
             if (tray)
             {
-                var sn = new ToolStripMenuItem(I18n.T("Posponer alarmas"));
+                var sn = new ToolStripMenuItem(I18n.T("Snooze alarms"));
                 foreach (int mn in new[] { 30, 60, 90, 120, 240 }) { int mm = mn; sn.DropDownItems.Add(mn + I18n.T(" min"), null, delegate { main.Snooze(mm); }); }
-                sn.DropDownItems.Add(I18n.T("Reanudar alarmas"), null, delegate { main.Alarms.SnoozeUntil = 0; });
+                sn.DropDownItems.Add(I18n.T("Resume alarms"), null, delegate { main.Alarms.SnoozeUntil = 0; });
                 m.Items.Add(sn);
-                silentItem = new ToolStripMenuItem(I18n.T("Modo notificación (sin sonido)"), null, delegate { S.AlarmSilent = !S.AlarmSilent; S.Save(); main.RebuildPages(); });
+                silentItem = new ToolStripMenuItem(I18n.T("Notification mode (no sound)"), null, delegate { S.AlarmSilent = !S.AlarmSilent; S.Save(); main.RebuildPages(); });
                 m.Items.Add(silentItem);
-                m.Items.Add(I18n.T("Actualizar ahora"), null, delegate { main.Engine.PollNow(false); });
+                m.Items.Add(I18n.T("Refresh now"), null, delegate { main.Engine.PollNow(false); });
             }
-            var auto = new ToolStripMenuItem(I18n.T("Iniciar al encender el PC"), null, delegate { S.StartWithWindows = !S.StartWithWindows; Autostart.Set(S.StartWithWindows); S.Save(); });
+            var auto = new ToolStripMenuItem(I18n.T("Start when the PC starts"), null, delegate { S.StartWithWindows = !S.StartWithWindows; Autostart.Set(S.StartWithWindows); S.Save(); });
             m.Items.Add(auto);
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(I18n.T("Salir"), null, delegate { main.RequestExit(); });
+            m.Items.Add(I18n.T("Exit"), null, delegate { main.RequestExit(); });
             m.Opening += delegate
             {
                 show.Checked = S.OvEnabled; clock.Checked = S.OvShowClock; chart.Checked = S.OvShowChart; vert.Checked = S.OvVertical;

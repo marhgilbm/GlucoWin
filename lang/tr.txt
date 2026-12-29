@@ -414,10 +414,10 @@
 440|Birden fazla kişinin glikozunu aynı anda takip et (aile, çocuklar, eş...).
 441|Birden fazla kişi
 442|Birden fazla kişiyi takip et
-443|Kapalı: GlucoWin yalnızca "Veri kaynağı"ndaki kişiyi gösterir.
+443|Kapalı: GlucoWin yalnızca \"Veri kaynağı\"ndaki kişiyi gösterir.
 444|İstediğin kadar kişi eklemek için aç. Her birinin kendi hesabı veya sunucusu, geçmişi ve alarmları olur.
 445|Ana kişinin adı
-446|"Veri kaynağı"ndaki kişi. İsteğe bağlı.
+446|\"Veri kaynağı\"ndaki kişi. İsteğe bağlı.
 447|Herkesi katmanda göster
 448|Ana değerin altında kişi başına bir satır.
 449|Kişi {0}
@@ -426,7 +426,7 @@
 452|Ana kişinin hesabını kullan
 453|Kişiyi kaldır
 454|{0} kaldırılsın mı? Bu bilgisayardaki ayarları ve geçmişi silinecek.
-455|"Ana kişinin hesabını kullan", aynı hesapla birden fazla kişiyi takip ediyorsan işe yarar: sonra "Ara"ya bas ve hastayı seç.
+455|\"Ana kişinin hesabını kullan\", aynı hesapla birden fazla kişiyi takip ediyorsan işe yarar: sonra \"Ara\"ya bas ve hastayı seç.
 456|Kişi ekle
 457|İstediğin kadar kişi ekleyebilirsin. Parolalar Windows kullanıcınla şifrelenerek saklanır.
 458|Telefona gönder (PhoneBox)

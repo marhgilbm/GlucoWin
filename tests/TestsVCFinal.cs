@@ -44,7 +44,7 @@ namespace GlucoPC.Tests
                 var f = VfForm(s);
                 var st = VfStore(VnFixture(now));
                 DateTime a = new DateTime(2026, 12, 18), b = new DateTime(2026, 12, 26);
-                string noData = I18n.T("Sin datos");
+                string noData = I18n.T("No data");
                 Ok(!string.IsNullOrEmpty(noData), "VC08: the note has a translation (" + noData + ")");
                 var expected = new Dictionary<string, string>
                 {

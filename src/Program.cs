@@ -72,7 +72,7 @@ namespace GlucoPC
                     if (!minimized)
                     {
                         I18n.Init("");
-                        MessageBox.Show(I18n.T("GlucoWin ya está abierto en otra sesión de Windows de esta cuenta (por ejemplo, por escritorio remoto). Ciérralo allí primero."),
+                        MessageBox.Show(I18n.T("GlucoWin is already open in another Windows session of this account (for example, through remote desktop). Close it there first."),
                             "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     return;
@@ -103,7 +103,7 @@ namespace GlucoPC
                 catch (Exception ex)
                 {
                     Log.E("Fatal at startup: " + Msg.LogDetail(ex));
-                    MessageBox.Show(I18n.T("GlucoWin no pudo iniciarse:") + "\n" + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(I18n.T("GlucoWin could not start:") + "\n" + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             // only now, with the single-instance lock closed, can another copy start normally
@@ -124,13 +124,13 @@ namespace GlucoPC
             if (s.InstallOffered || Installer.RunningInstalled) return false;
             s.InstallOffered = true;
             s.Save();
-            if (MessageBox.Show(I18n.T("¿Instalar GlucoWin en este PC?\n\nSe copiará a tu carpeta de programas, con accesos directos en el menú Inicio y en el escritorio, y se iniciará con Windows. No necesita permisos de administrador.\n\nTambién puedes hacerlo más tarde desde la configuración de GlucoWin."),
+            if (MessageBox.Show(I18n.T("Install GlucoWin on this PC?\n\nIt will be copied to your programs folder, with shortcuts in the Start menu and on the desktop, and will start with Windows. No administrator rights needed.\n\nYou can also do this later from GlucoWin's settings."),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
             try { RestartPath = Installer.Install(s); return true; }
             catch (Exception ex)
             {
                 Log.E("Install: " + Msg.LogDetail(ex));
-                MessageBox.Show(I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(I18n.T("Could not install: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
         }

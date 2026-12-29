@@ -74,36 +74,36 @@ namespace GlucoPC
         public static Plan Prepare(string text, AppSettings current, Func<string, bool> historyExists)
         {
             var s = Json.De<AppSettings>(text);
-            if (s == null) { var em = Msg.T("archivo vacío"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
+            if (s == null) { var em = Msg.T("empty file"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
             AppSettings.MigrateCopyMarkers(text, s); // four-fixes 1: an earlier build's plain-text copy marker becomes the wait
             var bad = Safe.SettingsProblems(s);
-            if (bad.Count > 0) { var em = Msg.T("valores no válidos: ") + Msg.Plain(string.Join(", ", bad)); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
+            if (bad.Count > 0) { var em = Msg.T("invalid values: ") + Msg.Plain(string.Join(", ", bad)); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
             var plan = new Plan { Settings = s };
 
             // consent and weaker connections are never taken from a file (B02): the user turns them on here, knowingly
             if (s.LibreAcceptTerms || (s.People != null && s.People.Any(p => p != null && p.LibreAcceptTerms)))
-                plan.Dropped.Add(I18n.T("Aceptar términos y privacidad de LibreLinkUp por mí"));
+                plan.Dropped.Add(I18n.T("Accept LibreLinkUp terms and privacy for me"));
             if (s.NsTrustAll || (s.People != null && s.People.Any(p => p != null && p.NsTrustAll)))
-                plan.Dropped.Add(I18n.T("Aceptar certificados no válidos de Nightscout"));
+                plan.Dropped.Add(I18n.T("Accept invalid Nightscout certificates"));
             s.LibreAcceptTerms = false; s.NsTrustAll = false;
             if (!LibreSource.VersionOk(s.LibreVersion)) s.LibreVersion = "4.17.0";
 
             // protected values made by another Windows account or PC cannot be used here (B03): cleared, not kept
             if (Foreign(s.LibreUserEnc, s.LibrePassEnc, s.LibreStateEnc, s.DexUserEnc, s.DexPassEnc, s.MedUserEnc, s.MedPassEnc, s.NsSecretEnc, s.NsTokenEnc, s.LibreBoundEnc, s.MedBoundEnc))
             {
-                plan.Dropped.Add(I18n.T("Usuarios y contraseñas guardados en otro PC o cuenta de Windows"));
+                plan.Dropped.Add(I18n.T("Usernames and passwords saved on another PC or Windows account"));
                 s.LibreUserEnc = ""; s.LibrePassEnc = ""; s.LibreStateEnc = ""; s.DexUserEnc = ""; s.DexPassEnc = "";
                 s.MedUserEnc = ""; s.MedPassEnc = ""; s.NsSecretEnc = ""; s.NsTokenEnc = ""; s.LibreBoundEnc = ""; s.MedBoundEnc = "";
             }
 
             // pictures and sounds: only files GlucoWin saved in its own folder on this PC (B11, B16)
-            if (!OwnMedia(s.UiBgImage, Media.ImageFolder)) { if (!string.IsNullOrEmpty(s.UiBgImage)) plan.Dropped.Add(I18n.T("Imagen de fondo")); s.UiBgImage = ""; }
-            if (!OwnMedia(s.OvBgImage, Media.ImageFolder)) { if (!string.IsNullOrEmpty(s.OvBgImage)) plan.Dropped.Add(I18n.T("Imagen dentro del overlay")); s.OvBgImage = ""; }
+            if (!OwnMedia(s.UiBgImage, Media.ImageFolder)) { if (!string.IsNullOrEmpty(s.UiBgImage)) plan.Dropped.Add(I18n.T("Background image")); s.UiBgImage = ""; }
+            if (!OwnMedia(s.OvBgImage, Media.ImageFolder)) { if (!string.IsNullOrEmpty(s.OvBgImage)) plan.Dropped.Add(I18n.T("Image inside the overlay")); s.OvBgImage = ""; }
             if (s.Alarms != null)
                 foreach (var a in s.Alarms)
                     if (a != null && !OwnMedia(a.SoundFile, Media.SoundFolder))
                     {
-                        if (!string.IsNullOrEmpty(a.SoundFile)) plan.Dropped.Add(I18n.T("Sonido de alarma"));
+                        if (!string.IsNullOrEmpty(a.SoundFile)) plan.Dropped.Add(I18n.T("Alarm sound"));
                         a.SoundFile = "";
                     }
 
@@ -152,7 +152,7 @@ namespace GlucoPC
                     if (!LibreSource.VersionOk(p.LibreVersion)) p.LibreVersion = "4.17.0";
                     if (Foreign(p.LibreUserEnc, p.LibrePassEnc, p.LibreStateEnc, p.DexUserEnc, p.DexPassEnc, p.MedUserEnc, p.MedPassEnc, p.NsSecretEnc, p.NsTokenEnc, p.LibreBoundEnc, p.MedBoundEnc))
                     {
-                        string item = I18n.T("Usuarios y contraseñas guardados en otro PC o cuenta de Windows");
+                        string item = I18n.T("Usernames and passwords saved on another PC or Windows account");
                         if (!plan.Dropped.Contains(item)) plan.Dropped.Add(item);
                         p.LibreUserEnc = ""; p.LibrePassEnc = ""; p.LibreStateEnc = ""; p.DexUserEnc = ""; p.DexPassEnc = "";
                         p.MedUserEnc = ""; p.MedPassEnc = ""; p.NsSecretEnc = ""; p.NsTokenEnc = ""; p.LibreBoundEnc = ""; p.MedBoundEnc = "";
@@ -173,10 +173,10 @@ namespace GlucoPC
                 }
 
             // less private than now: confirmed by the user first (B15)
-            if (current.EncryptHistory && !s.EncryptHistory) plan.Sensitive.Add(I18n.T("El historial de glucosa se guardará sin cifrar."));
-            if (current.HideFromCapture && !s.HideFromCapture) plan.Sensitive.Add(I18n.T("GlucoWin se verá al compartir la pantalla o en grabaciones."));
-            if (!current.PhoneBoxEnabled && s.PhoneBoxEnabled) plan.Sensitive.Add(I18n.T("Las lecturas se enviarán a PhoneBox."));
-            if (!current.StartWithWindows && s.StartWithWindows) plan.Sensitive.Add(I18n.T("GlucoWin arrancará con Windows."));
+            if (current.EncryptHistory && !s.EncryptHistory) plan.Sensitive.Add(I18n.T("Glucose history will be saved unencrypted."));
+            if (current.HideFromCapture && !s.HideFromCapture) plan.Sensitive.Add(I18n.T("GlucoWin will be visible when sharing the screen or in recordings."));
+            if (!current.PhoneBoxEnabled && s.PhoneBoxEnabled) plan.Sensitive.Add(I18n.T("Readings will be sent to PhoneBox."));
+            if (!current.StartWithWindows && s.StartWithWindows) plan.Sensitive.Add(I18n.T("GlucoWin will start with Windows."));
             return plan;
         }
 

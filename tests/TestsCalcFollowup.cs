@@ -46,10 +46,10 @@ namespace GlucoPC.Tests
 
             // the export carries the coverage basis as a machine-readable word
             var rows = ReportCalc.GmiRows(est, day, false, EnCa);
-            int bc = Array.IndexOf(rows[0], I18n.T("Base de la cobertura"));
+            int bc = Array.IndexOf(rows[0], I18n.T("Coverage basis"));
             Ok(bc > 0 && rows[1][bc] == "estimated", "CALC10: the GMI by day CSV says the coverage is estimated");
             var rowsOne = ReportCalc.GmiRows(one, day, false, EnCa);
-            Ok(rowsOne[1][bc] == "verified" && rowsOne[1][1] == "" && rowsOne[1][Array.IndexOf(rowsOne[0], I18n.T("Cobertura (%)"))] == "6.7",
+            Ok(rowsOne[1][bc] == "verified" && rowsOne[1][1] == "" && rowsOne[1][Array.IndexOf(rowsOne[0], I18n.T("Coverage (%)"))] == "6.7",
                 "CALC10: the verified 1-minute row: blank GMI, coverage 6.7, basis verified");
 
             // the Statistics card's path: the same window, the same answer
@@ -257,16 +257,18 @@ namespace GlucoPC.Tests
         /// describe were shares of readings.</summary>
         static void Test_Calc14_StackedHelpDescribesTime()
         {
-            var keys = System.IO.File.ReadAllLines(@"lang\keys.txt");
+            var keys = System.IO.File.ReadAllLines(@"lang\es.txt");
             string k553 = keys.First(l => l.StartsWith("553|")), k554 = keys.First(l => l.StartsWith("554|"));
             Ok(k553.Contains("del tiempo con datos") && !k553.Contains("parte de lecturas"), "CALC14: key 553 describes time with data");
             Ok(k554.Contains("del tiempo con datos") && !k554.Contains("parte de lecturas"), "CALC14: key 554 describes time with data");
             string mf = System.IO.File.ReadAllText(@"src\MainForm.cs");
-            Ok(mf.Contains("\"" + k553.Substring(4) + "\"") && mf.Contains("\"" + k554.Substring(4) + "\""), "CALC14: the help in the code is the new text");
-            string en = System.IO.File.ReadAllLines(@"lang\en.txt").First(l => l.StartsWith("553|"));
+            var refs = System.IO.File.ReadAllLines(@"lang\keys.txt");
+            string r553 = refs.First(l => l.StartsWith("553|")), r554 = refs.First(l => l.StartsWith("554|"));
+            Ok(mf.Contains("\"" + r553.Substring(4) + "\"") && mf.Contains("\"" + r554.Substring(4) + "\""), "CALC14: the help in the code is the new text");
+            string en = r553; // English is the reference text in keys.txt
             Eq("553|Each bar shows the percentage of time with data spent below, within or above your target range ({0}) for that hour. Time without data is excluded.",
                 en, "CALC14: English 553 is the agreed text");
-            foreach (var code in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+            foreach (var code in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
             {
                 var lines = System.IO.File.ReadAllLines(@"lang\" + code + ".txt");
                 Ok(lines.Any(l => l.StartsWith("553|")) && lines.Any(l => l.StartsWith("554|")), "CALC14: " + code + " has 553 and 554");

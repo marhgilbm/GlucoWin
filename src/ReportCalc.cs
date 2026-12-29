@@ -39,7 +39,7 @@ namespace GlucoPC
         public static string CoverageLabel(double fraction, CoverageBasis b)
         {
             string pct = (fraction * 100).ToString("0") + " %";
-            return b == CoverageBasis.Verified ? I18n.T("Cobertura: {0}", pct) : I18n.T("Cobertura estimada: {0}", pct);
+            return b == CoverageBasis.Verified ? I18n.T("Coverage: {0}", pct) : I18n.T("Estimated coverage: {0}", pct);
         }
 
         // ------------------------------------------------------------------ Statistics card
@@ -132,16 +132,16 @@ namespace GlucoPC
         {
             var inv = CultureInfo.InvariantCulture;
             string u = " (" + Gl.Unit(mmol) + ")";
-            var t = new List<string[]> { new[] { I18n.T("Fecha"), "GMI (%)", "GMI (mmol/mol)", I18n.T("Media de 14 días") + u, I18n.T("Cobertura (%)"),
-                I18n.T("Base de la cobertura"), I18n.T("Nota") } };
+            var t = new List<string[]> { new[] { I18n.T("Date"), "GMI (%)", "GMI (mmol/mol)", I18n.T("14-day average") + u, I18n.T("Coverage (%)"),
+                I18n.T("Coverage basis"), I18n.T("Note") } };
             for (int k = 0; k < d.Gmi.Length; k++)
             {
                 string day = first.Date.AddDays(k).ToString("yyyy-MM-dd", inv);
-                string cov = Pct(d.Coverage[k] * 100, ci), basis = Tag(d.Basis[k]), note = d.Partial[k] ? I18n.T("(hoy, parcial)") : "";
+                string cov = Pct(d.Coverage[k] * 100, ci), basis = Tag(d.Basis[k]), note = d.Partial[k] ? I18n.T("(today, partial)") : "";
                 if (d.Gmi[k].HasValue)
                     t.Add(new[] { day, Pct(d.Gmi[k].Value, ci), Math.Round((d.Gmi[k].Value - 2.15) * 10.929).ToString(inv), Mean(d.Mean[k], mmol, ci), cov, basis, note });
                 else
-                    t.Add(new[] { day, "", "", "", cov, basis, (I18n.T("Datos insuficientes") + " " + note).Trim() });
+                    t.Add(new[] { day, "", "", "", cov, basis, (I18n.T("Insufficient Data") + " " + note).Trim() });
             }
             return t;
         }
@@ -155,11 +155,11 @@ namespace GlucoPC
         {
             var inv = CultureInfo.InvariantCulture;
             string u = " (" + Gl.Unit(mmol) + ")";
-            var head = new List<string> { firstHeader, I18n.T("Bajo") + " (%)", I18n.T("En rango") + " (%)", I18n.T("Alto") + " (%)" };
-            if (meanMg != null) head.Add(I18n.T("Media") + u);
-            head.Add(I18n.T("Lecturas"));
-            head.Add(I18n.T("Cobertura (%)"));
-            head.Add(I18n.T("Base de la cobertura"));
+            var head = new List<string> { firstHeader, I18n.T("Low") + " (%)", I18n.T("In range") + " (%)", I18n.T("High") + " (%)" };
+            if (meanMg != null) head.Add(I18n.T("Average") + u);
+            head.Add(I18n.T("Readings"));
+            head.Add(I18n.T("Coverage (%)"));
+            head.Add(I18n.T("Coverage basis"));
             var t = new List<string[]> { head.ToArray() };
             for (int k = 0; k < slots.Length; k++)
             {

@@ -59,7 +59,7 @@ namespace GlucoPC.Tests
                         Ok(period != null && period.Items.Count == 5, k + "the card's ranges plus one more");
                         if (period == null) continue;
                         Ok(Enumerable.Range(0, 4).All(i => (string)period.Items[i] == t.RangeNames[i]), k + "the card's ranges first, in order");
-                        Eq(I18n.T("Fechas personalizadas"), period.Items[4] as string, k + "Custom dates last, even with only short ranges");
+                        Eq(I18n.T("Custom dates"), period.Items[4] as string, k + "Custom dates last, even with only short ranges");
                         Eq("24 h", period.SelectedItem as string, k + "starts on the card's range");
                         var sp = VrField<DateField>(dlg, "startPick"); var ep = VrField<DateField>(dlg, "endPick");
                         var row = VrField<Panel>(dlg, "customRow");
@@ -101,7 +101,7 @@ namespace GlucoPC.Tests
                         ep.Value = a.AddDays(-2);
                         dlg.FlushPending();
                         d = VrDoc(dlg);
-                        Ok(d.Error != null && d.Error.Contains(I18n.T("La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior.")), k + "reversed dates: a clear reason");
+                        Ok(d.Error != null && d.Error.Contains(I18n.T("The end date is before the start date. Choose an end date on or after the start date.")), k + "reversed dates: a clear reason");
                         dlg.RequestPrint(); dlg.RequestSave();
                         Ok(pr.Asked == 0 && pr.Submitted == 0 && rec.Saves.Count == 0, k + "reversed dates: no print window, no page, no file");
                         Eq(24, kind == ExportKind.History ? t.HistoryHours : t.StatsHours, k + "the card's range is still unchanged");
@@ -254,7 +254,7 @@ namespace GlucoPC.Tests
                 // the Doctor Visit Report keeps its own limit
                 string err;
                 Ok(ExportPeriods.Visit(new ExportOptions { PeriodDays = 0, CustomStart = a, CustomEnd = b }, today, now, out err) == null
-                    && err == I18n.T("El periodo puede tener como máximo {0} días. Acorta el intervalo.", ExportPeriods.MaxDays), "EP3: the Doctor Visit Report still refuses 548 days");
+                    && err == I18n.T("The period can be at most {0} days. Choose a shorter range.", ExportPeriods.MaxDays), "EP3: the Doctor Visit Report still refuses 548 days");
             });
         }
 
@@ -285,7 +285,7 @@ namespace GlucoPC.Tests
                     Eq(printers[1], w.PrinterList.AccessibleDescription, "EP4: the whole name for screen readers");
 
                     // a long message: wrapped inside the window, buttons still in view
-                    string longMsg = string.Concat(Enumerable.Repeat(I18n.T("Esta impresora no tiene papel {0}. Elige otra impresora, o cancela para cambiar el papel en la vista previa o guardar un PDF.", "A4") + " ", 3));
+                    string longMsg = string.Concat(Enumerable.Repeat(I18n.T("This printer has no {0} paper. Choose another printer, or cancel to change the paper in the preview or save a PDF.", "A4") + " ", 3));
                     w.Check = p => longMsg;
                     Ok(!w.TryAccept(), "EP4: refused while there is a problem");
                     w.PerformLayout();

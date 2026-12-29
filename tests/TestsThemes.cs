@@ -75,7 +75,7 @@ namespace GlucoPC.Tests
             var keys = File.ReadAllLines(@"lang\keys.txt");
             foreach (var n in added)
             {
-                var key = keys.FirstOrDefault(l => l.EndsWith("|" + n));
+                var key = keys.FirstOrDefault(l => l.EndsWith("|" + Theme.TitleKey(n))); // theme ids stay Spanish in settings; their titles are English keys
                 Ok(key != null, "Themes: " + n + " has a translation key");
                 if (key == null) continue;
                 string id = key.Substring(0, key.IndexOf('|')) + "|";

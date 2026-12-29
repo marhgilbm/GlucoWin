@@ -70,15 +70,15 @@ namespace GlucoPC.Tests
                 Ok(Encoding.ASCII.GetString(ReportPdf.Build(bmp, CultureInfo.GetCultureInfo("de-DE"))).Contains("/MediaBox [0 0 842 595]"), "PDF: de-DE: A4, landscape");
 
             string mf = File.ReadAllText(@"src\MainForm.cs"), rp = File.ReadAllText(@"src\Reports.cs");
-            Ok(mf.Contains("dayPdf = new IconBtn(") && mf.Contains("I18n.T(\"Exportar a PDF\")"), "PDF: the Reports card has a PDF button");
+            Ok(mf.Contains("dayPdf = new IconBtn(") && mf.Contains("I18n.T(\"Export to PDF\")"), "PDF: the Reports card has a PDF button");
             Ok(rp.Contains("return ReportPdf.Build(") && rp.Contains("pdf = BuildReportPdf(snap, out rows);") && rp.Contains("SafeExport.Write(dlg.FileName, pdf);"), "PDF: the file is written the safe way, like the CSV");
             string lang = I18n.Lang;
             try
             {
-                foreach (var code in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var code in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(code);
-                    Ok(I18n.T("Exportar a PDF") != "Exportar a PDF" && I18n.T(ReportPdfFooterKey) != ReportPdfFooterKey && (code == "pt" || I18n.T("Página {0} de {1}") != "Página {0} de {1}") && (code == "fil" || I18n.T("{0}: datos") != "{0}: datos"), "PDF: texts translated to " + code);
+                    Ok(I18n.T("Export to PDF") != "Export to PDF" && I18n.T(ReportPdfFooterKey) != ReportPdfFooterKey && (code == "pt" || I18n.T("Page {0} of {1}") != "Page {0} of {1}") && (code == "fil" || I18n.T("{0}: data") != "{0}: data"), "PDF: texts translated to " + code);
                 }
             }
             finally { I18n.Init(lang); }
@@ -225,6 +225,6 @@ namespace GlucoPC.Tests
             return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
         }
 
-        const string ReportPdfFooterKey = "Creado con GlucoWin el {0}. Solo informativo, no validado clínicamente: tu app del MCG, receptor o glucómetro sigue siendo la referencia.";
+        const string ReportPdfFooterKey = "Created with GlucoWin on {0}. For information only, not clinically validated: your CGM app, receiver or meter remains the reference.";
     }
 }

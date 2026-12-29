@@ -483,9 +483,9 @@ namespace GlucoPC
             {
                 Log.E("Terms: the built-in legal documents could not be verified (terms " + (terms == null ? "missing" : terms.Problem ?? "ok")
                     + ", privacy " + (privacy == null ? "missing" : privacy.Problem ?? "ok") + ")");
-                Message(I18n.T("Esta copia de GlucoWin está dañada: no se pudieron verificar sus Términos y condiciones o su Política de privacidad incorporados.\n\nDescarga GlucoWin de nuevo desde la página oficial.") + "\n\n" + Beta.KeepPrimary());
+                Message(I18n.T("This copy of GlucoWin is damaged: its built-in Terms and Conditions or Privacy Policy could not be verified.\n\nDownload GlucoWin again from the official page.") + "\n\n" + Beta.KeepPrimary());
                 // a copy of the history can still be saved: offline, read-only, not acceptance and not monitoring
-                if (HistoryReader.Any(s) && Ask(I18n.T("¿Guardar una copia de tu historial antes de cerrar?")))
+                if (HistoryReader.Any(s) && Ask(I18n.T("Save a copy of your history before closing?")))
                     HistoryExport.Run(null, s);
                 return false;
             }
@@ -530,19 +530,19 @@ namespace GlucoPC
         public const string KnownIssuesUrl = "https://github.com/marhgilbm/GlucoWin/issues";
         public const string FeedbackUrl = "https://github.com/marhgilbm/GlucoWin/issues/new/choose";
 
-        public static string Label { get { return I18n.T("Beta pública"); } }
+        public static string Label { get { return I18n.T("Public Beta"); } }
         /// <summary>"v2.9.0 • Public Beta" (just "v2.9.0" once the beta ends).</summary>
         public static string VersionLabel(string version) { return "v" + version + (PublicBeta ? " • " + Label : ""); }
         public static string Notice
         {
             get
             {
-                return I18n.T("GlucoWin está en beta pública. Las lecturas pueden llegar tarde o faltar, y las alertas pueden fallar. Sigue usando la app oficial de tu MCG o tu receptor. No dependas de GlucoWin para decisiones de tratamiento ni para alertas de emergencia.");
+                return I18n.T("GlucoWin is in Public Beta. Readings can be delayed or missing, and alerts may fail. Keep using your official CGM app or receiver. Do not rely on GlucoWin for treatment decisions or emergency alerts.");
             }
         }
         public static string KeepPrimary()
         {
-            return I18n.T("GlucoWin no está mostrando lecturas ni alarmas. Sigue usando tu dispositivo de glucosa oficial y su app, con sus alarmas.");
+            return I18n.T("GlucoWin is not showing readings or alarms. Keep using your official glucose monitoring device and its app, with its alarms.");
         }
     }
 
@@ -649,28 +649,28 @@ namespace GlucoPC
         {
             HistoryReader.Result r;
             try { r = HistoryReader.ReadAll(s); }
-            catch (Exception ex) { Log.E("History export: " + ex.GetType().Name); Say(owner, I18n.T("No se pudo guardar la copia: ") + ex.GetType().Name); return false; }
+            catch (Exception ex) { Log.E("History export: " + ex.GetType().Name); Say(owner, I18n.T("Could not save the backup: ") + ex.GetType().Name); return false; }
             if (r.Count == 0)
             {
                 Say(owner, r.AnyFile
-                    ? I18n.T("No se pudo leer ninguna lectura del historial en este PC, así que no se ha guardado ninguna copia. Los archivos del historial no se han modificado.")
-                    : I18n.T("No hay lecturas para exportar."));
+                    ? I18n.T("No readings could be read from the history on this PC, so no copy was saved. The history files have not been changed.")
+                    : I18n.T("There are no readings to export."));
                 return false;
             }
             bool partial = !r.Complete;
-            if (partial && !Ask(owner, I18n.T("Parte del historial no se pudo leer en este PC: {0}. La copia estará INCOMPLETA. Los archivos del historial no se modificarán.\n\n¿Guardar una copia parcial de todos modos?", Missing(r))))
+            if (partial && !Ask(owner, I18n.T("Part of the history could not be read on this PC: {0}. The copy will be INCOMPLETE. The history files will not be changed.\n\nSave a partial copy anyway?", Missing(r))))
                 return false;
             string name = "GlucoWin-backup-" + DateTime.Now.ToString("yyyy-MM-dd") + (partial ? "-partial" : "") + ".csv";
             string path = Pick(owner, name);
             if (path == null) return false;
             try { SafeExport.WriteText(path, HistoryBackup.Build(r.People)); }
             catch (ExportRefusedException ex) { Say(owner, ex.UserMessage); return false; }
-            catch (Exception ex) { Say(owner, I18n.T("No se pudo guardar la copia: ") + ex.Message); return false; }
+            catch (Exception ex) { Say(owner, I18n.T("Could not save the backup: ") + ex.Message); return false; }
             Log.I("History export without monitoring: " + r.Count + " readings" + (partial ? ", partial" : ""));
             Say(owner, (partial
-                    ? I18n.T("Copia PARCIAL guardada: {0} lecturas. Faltan las partes del historial que no se pudieron leer.", r.Count)
-                    : I18n.T("Copia guardada: {0} lecturas.", r.Count))
-                + "\n\n" + I18n.T("El archivo no está cifrado: guárdalo en un lugar seguro."));
+                    ? I18n.T("PARTIAL copy saved: {0} readings. The parts of the history that could not be read are missing.", r.Count)
+                    : I18n.T("Backup saved: {0} readings.", r.Count))
+                + "\n\n" + I18n.T("The file is not encrypted: keep it somewhere safe."));
             return true;
         }
 
@@ -678,18 +678,18 @@ namespace GlucoPC
         internal static string Missing(HistoryReader.Result r)
         {
             var l = new List<string>();
-            if (r.Unreadable > 0) l.Add(I18n.T("archivos ilegibles: {0}", r.Unreadable));
-            if (r.DamagedLines > 0) l.Add(I18n.T("bloques dañados: {0}", r.DamagedLines));
-            if (r.MalformedRows > 0) l.Add(I18n.T("filas no válidas: {0}", r.MalformedRows));
-            if (r.KnownGaps > 0) l.Add(I18n.T("partes que ya no se pudieron leer antes (copias de recuperación): {0}", r.KnownGaps));
+            if (r.Unreadable > 0) l.Add(I18n.T("unreadable files: {0}", r.Unreadable));
+            if (r.DamagedLines > 0) l.Add(I18n.T("damaged blocks: {0}", r.DamagedLines));
+            if (r.MalformedRows > 0) l.Add(I18n.T("invalid rows: {0}", r.MalformedRows));
+            if (r.KnownGaps > 0) l.Add(I18n.T("parts that already couldn't be read earlier (recovery copies): {0}", r.KnownGaps));
             return string.Join(", ", l);
         }
 
         static string Pick(System.Windows.Forms.IWin32Window owner, string name)
         {
             if (PickHook != null) return PickHook(name);
-            using (var dlg = new System.Windows.Forms.SaveFileDialog { Filter = I18n.T("Historial") + " (*.csv)|*.csv", FileName = name,
-                Title = I18n.T("Guardar una copia SIN CIFRAR del historial") })
+            using (var dlg = new System.Windows.Forms.SaveFileDialog { Filter = I18n.T("History") + " (*.csv)|*.csv", FileName = name,
+                Title = I18n.T("Save an UNENCRYPTED copy of the history") })
                 return dlg.ShowDialog(owner) == System.Windows.Forms.DialogResult.OK ? dlg.FileName : null;
         }
 

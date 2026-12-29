@@ -203,12 +203,12 @@ namespace GlucoPC.Tests
         }
 
         static readonly string[] CalcTexts = {
-            "Nota", "(en curso)", "(continúa después del periodo)", "Rango objetivo no válido",
-            "El mínimo debe ser menor que el máximo. Este cambio no se guarda hasta corregirlo.",
-            "El rango objetivo guardado no es válido: el mínimo no es menor que el máximo. Corrígelo aquí; mientras tanto no se muestran porcentajes por rango.",
-            "Porcentaje del tiempo con datos", "Sin datos: {0} del periodo", "(hoy, parcial)", "Cobertura: {0}", "Cobertura (%)",
-            "Hasta (sin incluir)", "Datos de {0} de {1} días", "Limitado: datos de menos de 2 días", "Ventana de cálculo: {0}",
-            "Cobertura estimada: {0}", "Base de la cobertura", MainForm.CoverageNote, MainForm.EpisodeLengthNote, MainForm.AgpDaysNote };
+            "Note", "(ongoing)", "(continues after the period)", "Invalid target range",
+            "The minimum must be lower than the maximum. This change isn't saved until you correct it.",
+            "The saved target range isn't valid: the minimum isn't lower than the maximum. Correct it here; until then, no range percentages are shown.",
+            "Share of the time with data", "No data: {0} of the period", "(today, partial)", "Coverage: {0}", "Coverage (%)",
+            "To (not included)", "Data from {0} of {1} days", "Limited: data from fewer than 2 days", "Calculated from: {0}",
+            "Estimated coverage: {0}", "Coverage basis", MainForm.CoverageNote, MainForm.EpisodeLengthNote, MainForm.AgpDaysNote };
 
         static void Test_Calc_NewTextsTranslated()
         {
@@ -216,11 +216,11 @@ namespace GlucoPC.Tests
             var cul = System.Threading.Thread.CurrentThread.CurrentCulture; var ui = System.Threading.Thread.CurrentThread.CurrentUICulture; var dcul = System.Globalization.CultureInfo.DefaultThreadCurrentCulture;
             try
             {
-                foreach (var code in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var code in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(code);
-                    foreach (var es in CalcTexts)
-                        Ok(I18n.T(es) != es || code == "it" && es == "Nota" || code == "pt" && (es == "Nota" || es.StartsWith("Cobertura")), "CALC: \"" + es + "\" is translated in " + code);
+                    foreach (var en in CalcTexts)
+                        Ok(I18n.T(en) != en, "CALC: \"" + en + "\" is translated in " + code);
                 }
             }
             finally { I18n.Init(lang); System.Threading.Thread.CurrentThread.CurrentCulture = cul; System.Threading.Thread.CurrentThread.CurrentUICulture = ui; System.Globalization.CultureInfo.DefaultThreadCurrentCulture = dcul; }

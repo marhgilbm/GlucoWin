@@ -155,7 +155,7 @@ namespace GlucoPC.Tests
                     Eq(null, d.Error, "data: no error");
                     Eq("stats,history,agp,report,report,table", string.Join(",", V21010PageTitles(d)), "data: the table right after its own chart, only for the chart that asks");
                     var tp = d.Pages.Last();
-                    Eq(I18n.T("{0}: datos", "view 10"), tp.Title, "data: titled like the Reports card's own data pages");
+                    Eq(I18n.T("{0}: data", "view 10"), tp.Title, "data: titled like the Reports card's own data pages");
                     Eq(d.Pages[4].Chart, tp.Chart, "data: the table belongs to its chart");
                     List<PdfLink> links;
                     using (var page = d.Render(d.Count - 1, out links, false)) Ok(page != null, "data: the table page renders");
@@ -186,7 +186,7 @@ namespace GlucoPC.Tests
         static void Test_VCharts_03_Glossary()
         {
             Func<ExportOptions, List<string>> names = o => ExportGlossary.For(ExportKind.Visit, o, -1, false).Select(t => t.Name).ToList();
-            string gmi = I18n.T("Indicador de gestión de la glucosa (GMI)"), episode = I18n.T("Episodio bajo o alto"), tir = I18n.T("Tiempo en rango (TIR)");
+            string gmi = I18n.T("Glucose management indicator (GMI)"), episode = I18n.T("Low or high episode"), tir = I18n.T("Time in range (TIR)");
             var plain = new ExportOptions { Stats = false };
             Ok(!names(plain).Contains(gmi) && !names(plain).Contains(episode) && !names(plain).Contains(tir), "glossary: no chart terms without charts");
             var g = new ExportOptions { Stats = false }; g.SetView(2, true);
@@ -215,14 +215,14 @@ namespace GlucoPC.Tests
                     var stack = new Stack<Control>(); stack.Push(dlg);
                     while (stack.Count > 0) { var c = stack.Pop(); var cb = c as CheckBox; if (cb != null) boxes.Add(cb); foreach (Control k in c.Controls) stack.Push(k); }
                     Func<string, CheckBox> box = n => boxes.FirstOrDefault(b => b.AccessibleName == n);
-                    Ok(box(I18n.T("Gráfico del historial")) != null && box(I18n.T("Gráfico del historial")).Checked, "dialog: History graph ticked");
-                    Ok(box(I18n.T("Patrones diarios (AGP)")) != null && box(I18n.T("Patrones diarios (AGP)")).Checked, "dialog: AGP ticked");
+                    Ok(box(I18n.T("History graph")) != null && box(I18n.T("History graph")).Checked, "dialog: History graph ticked");
+                    Ok(box(I18n.T("Daily patterns (AGP)")) != null && box(I18n.T("Daily patterns (AGP)")).Checked, "dialog: AGP ticked");
                     foreach (var v in ExportOptions.VisitViews)
                     {
                         var b = box(MainForm.DayViewName(v));
                         Ok(b != null && !b.Checked, "dialog: " + MainForm.DayViewName(v) + " offered, unticked");
                     }
-                    string data = I18n.T("Incluir los datos");
+                    string data = I18n.T("Include data");
                     foreach (var v in ExportOptions.VisitViews)
                     {
                         var chart = box(MainForm.DayViewName(v));
@@ -288,7 +288,7 @@ namespace GlucoPC.Tests
                     dlg.CreateControl();
                     var all = new List<CheckBox>(); var stack = new Stack<Control>(); stack.Push(dlg);
                     while (stack.Count > 0) { var c = stack.Pop(); var cb = c as CheckBox; if (cb != null) all.Add(cb); foreach (Control k in c.Controls) stack.Push(k); }
-                    var stats = all.First(b => b.Text == I18n.T("Resumen de estadísticas"));
+                    var stats = all.First(b => b.Text == I18n.T("Statistics summary"));
                     stats.Checked = false;
                     var off = all.Where(b => !b.Enabled).ToList();
                     Ok(off.Count == ExportOptions.VisitViews.Length + 1, "DR: " + themeName + ": Compare and every Include data are switched off (" + off.Count + ")");

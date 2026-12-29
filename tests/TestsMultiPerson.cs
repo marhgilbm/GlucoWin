@@ -271,19 +271,19 @@ namespace GlucoPC.Tests
         static void Test_MP02_NewTextsTranslated()
         {
             var keys = File.ReadAllLines(@"lang\keys.txt");
-            foreach (var es in new[] { "También: {0}", "Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.",
-                "{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \\\"Buscar\\\" y elige el paciente de {0}: cada persona necesita el suyo.",
-                "{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}.",
-                "Clave del widget de PhoneBox", "Se asigna al guardar",
-                "Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos.",
-                "Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal." })
+            foreach (var en in new[] { "Also: {0}", "This window appears because the overlay doesn't show this person and this alarm is only shown as an animation.",
+                "{0} and {1} follow the same patient (or none chosen) with the same {2} account. Click \\\"Search\\\" and choose {0}'s patient: each person needs their own.",
+                "{0} and {1} use the same {2} connection, so they would show the same readings. Change or remove {0}'s connection.",
+                "PhoneBox widget key", "Given when saved",
+                "Until you fix it, both show the same readings. Change it in People or Data source.",
+                "Choose this person's patient in People (Search): their account was copied from the main person." })
             {
-                var k = keys.FirstOrDefault(l => l.EndsWith("|" + es));
-                Ok(k != null, "key exists: " + es.Substring(0, 12));
+                var k = keys.FirstOrDefault(l => l.EndsWith("|" + en));
+                Ok(k != null, "key exists: " + en.Substring(0, 12));
                 if (k == null) continue;
                 string id = k.Substring(0, k.IndexOf('|') + 1);
                 foreach (var f in Directory.GetFiles("lang", "*.txt").Where(f => !f.EndsWith("keys.txt")))
-                    Ok(File.ReadAllLines(f).Any(l => l.StartsWith(id) && l.Length > id.Length), Path.GetFileName(f) + " translates " + es.Substring(0, 12));
+                    Ok(File.ReadAllLines(f).Any(l => l.StartsWith(id) && l.Length > id.Length), Path.GetFileName(f) + " translates " + en.Substring(0, 12));
             }
         }
 
@@ -438,11 +438,11 @@ namespace GlucoPC.Tests
             Eq(l[ps[0].Id], "Sam (2)", "a person with the main person's name is told apart");
             Eq(l[ps[1].Id], "sam (3)", "case and spaces don't make a name different");
             Eq(l[ps[2].Id], "Sam? (4)", "a name that only differs by a character not allowed in file names is told apart");
-            Eq(l[ps[3].Id], I18n.T("Persona {0}", 4), "a blank name is 'Person N', as on the People page");
-            Eq(l[ps[4].Id], I18n.T("Persona {0}", 5), "a name of spaces is blank");
+            Eq(l[ps[3].Id], I18n.T("Person {0}", 4), "a blank name is 'Person N', as on the People page");
+            Eq(l[ps[4].Id], I18n.T("Person {0}", 5), "a name of spaces is blank");
             Eq(l[ps[5].Id], "Ann", "a name used once is unchanged");
             Eq(l[ps[6].Id], "Sam (2) (2)", "a name that looks like a suffix is never given twice");
-            Eq(l[ps[7].Id], I18n.T("Persona {0}", 8), "a name with nothing usable in a file name falls back to 'Person N'");
+            Eq(l[ps[7].Id], I18n.T("Person {0}", 8), "a name with nothing usable in a file name falls back to 'Person N'");
 
             var tags = ps.Select(p => MainForm.FileTag(l[p.Id]).ToUpperInvariant()).ToList();
             tags.Add(MainForm.FileTag(l[""]).ToUpperInvariant());
@@ -451,9 +451,9 @@ namespace GlucoPC.Tests
 
             s.MainName = "";
             l = PeopleNames.Labels(s);
-            Eq(l[""], I18n.T("Persona principal"), "a main person without a name is 'Main person'");
-            s.People.Add(MpP(I18n.T("Persona principal").ToUpperInvariant(), true));
-            Eq(PeopleNames.Labels(s)[s.People.Last().Id], I18n.T("Persona principal").ToUpperInvariant() + " (2)", "a person named like the main person's label is told apart");
+            Eq(l[""], I18n.T("Main person"), "a main person without a name is 'Main person'");
+            s.People.Add(MpP(I18n.T("Main person").ToUpperInvariant(), true));
+            Eq(PeopleNames.Labels(s)[s.People.Last().Id], I18n.T("Main person").ToUpperInvariant() + " (2)", "a person named like the main person's label is told apart");
 
             string en = File.ReadAllText(@"src\Engine.cs");
             Ok(en.Contains("public volatile string Label;"), "each runner keeps its label (set on the window's thread, read by the poll thread)");
@@ -1413,7 +1413,7 @@ namespace GlucoPC.Tests
             Ok(MainForm.SideTipText("Sam (2)", old, false).StartsWith("Sam (2): 75 mg/dL"), "MP08-N: a stale reading keeps the full label");
             Ok(MainForm.SideTipText(null, r, false) == null, "MP08-N: one person: no tooltip");
             string mf = File.ReadAllText(@"src\MainForm.cs");
-            Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName = t ?? I18n.T(\"Glucosa\");"), "MP08-N: tooltip and accessible name change together");
+            Ok(mf.Contains("sideTip.SetToolTip(sideStatus, t);") && mf.Contains("sideStatus.AccessibleName = t ?? I18n.T(\"Glucose\");"), "MP08-N: tooltip and accessible name change together");
         }
 
 

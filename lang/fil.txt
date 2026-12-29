@@ -416,10 +416,10 @@
 440|Sundan ang glucose ng ilang tao nang sabay-sabay (pamilya, anak, kapareha...).
 441|Ilang tao
 442|Sundan ang ilang tao
-443|Naka-off: ang tao lang sa "Pinagkukunan ng data" ang ipinapakita ng GlucoWin.
+443|Naka-off: ang tao lang sa \"Pinagkukunan ng data\" ang ipinapakita ng GlucoWin.
 444|I-on ito para magdagdag ng kahit ilang tao. Bawat isa ay may sariling account o server, kasaysayan at mga alarma.
 445|Pangalan ng pangunahing tao
-446|Ang nasa "Pinagkukunan ng data". Opsyonal.
+446|Ang nasa \"Pinagkukunan ng data\". Opsyonal.
 447|Ipakita ang lahat sa overlay
 448|Isang linya bawat tao sa ilalim ng pangunahing halaga.
 449|Tao {0}
@@ -428,7 +428,7 @@
 452|Gamitin ang account ng pangunahing tao
 453|Alisin ang tao
 454|Alisin si {0}? Mabubura ang kanyang mga setting at kasaysayan sa PC na ito.
-455|Nakakatulong ang "Gamitin ang account ng pangunahing tao" kung marami kang sinusundan gamit ang iisang account: pagkatapos ay pindutin ang "Hanapin" at piliin ang pasyente.
+455|Nakakatulong ang \"Gamitin ang account ng pangunahing tao\" kung marami kang sinusundan gamit ang iisang account: pagkatapos ay pindutin ang \"Hanapin\" at piliin ang pasyente.
 456|Magdagdag ng tao
 457|Maaari kang magdagdag ng kahit ilang tao. Naka-encrypt ang mga password gamit ang iyong Windows user.
 458|Ipadala sa telepono (PhoneBox)

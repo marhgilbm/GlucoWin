@@ -419,8 +419,8 @@ namespace GlucoPC
                         {
                             Uri next;
                             if (!Uri.TryCreate(cur, loc, out next) || !Safe.RedirectAllowed(cur, next))
-                            { r.Code = -1; r.Error = Msg.T("Redirección a otro servidor bloqueada por seguridad."); return r; }
-                            if (hop >= 5) { r.Code = -1; r.Error = Msg.T("Demasiadas redirecciones."); return r; }
+                            { r.Code = -1; r.Error = Msg.T("Redirect to another server blocked for security."); return r; }
+                            if (hop >= 5) { r.Code = -1; r.Error = Msg.T("Too many redirects."); return r; }
                             if (clock.ElapsedMilliseconds > TotalMs) throw TooSlow();
                             // like browsers: 301/302/303 after a POST continue as a GET without the body
                             if (code != 307 && code != 308 && method == "POST") { method = "GET"; body = null; }
@@ -458,7 +458,7 @@ namespace GlucoPC
 
         static TimeoutException TooSlow()
         {
-            var m = Msg.T("El servidor tarda demasiado en responder.");
+            var m = Msg.T("The server is taking too long to respond.");
             return Msg.Tag(new TimeoutException(m.Shown), m);
         }
 
@@ -519,7 +519,7 @@ namespace GlucoPC
                 int n;
                 while ((n = rd.Read(buf, 0, buf.Length)) > 0)
                 {
-                    if (sb.Length + n > MaxBody) { var m = Msg.T("Respuesta del servidor demasiado grande."); throw Msg.Tag(new InvalidDataException(m.Shown), m); }
+                    if (sb.Length + n > MaxBody) { var m = Msg.T("Server response too large."); throw Msg.Tag(new InvalidDataException(m.Shown), m); }
                     if (clock.ElapsedMilliseconds > TotalMs) throw TooSlow();
                     sb.Append(buf, 0, n);
                 }
@@ -634,7 +634,7 @@ namespace GlucoPC
         public static string T(DateTime d, bool seconds)
         {
             if (Use24) return d.ToString(seconds ? "HH:mm:ss" : "HH:mm");
-            return d.ToString(seconds ? "h:mm:ss" : "h:mm") + " " + (d.Hour < 12 ? I18n.T("a. m.") : I18n.T("p. m."));
+            return d.ToString(seconds ? "h:mm:ss" : "h:mm") + " " + (d.Hour < 12 ? I18n.T("a.m.") : I18n.T("p.m."));
         }
         public static string T(long ms) { return T(Local(ms), false); }
         /// <summary>Tests only: replaces the clock (never set by GlucoWin itself).</summary>

@@ -85,17 +85,17 @@ namespace GlucoPC
             if (u == "") return "";
             if (!u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !u.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                if (u.Contains("://")) { error = Msg.T("La URL de Nightscout no es válida."); return null; }
+                if (u.Contains("://")) { error = Msg.T("The Nightscout URL is not valid."); return null; }
                 u = "https://" + u;
             }
             Uri uri;
             if (!Uri.TryCreate(u, UriKind.Absolute, out uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
                 || uri.HostNameType == UriHostNameType.Basic || uri.HostNameType == UriHostNameType.Unknown || uri.Host == "")
-            { error = Msg.T("La URL de Nightscout no es válida."); return null; }
+            { error = Msg.T("The Nightscout URL is not valid."); return null; }
             if (uri.UserInfo != "" || uri.Query != "" || uri.Fragment != "")
-            { error = Msg.T("La URL de Nightscout no puede incluir usuario, contraseña, '?' ni '#': escribe el token en su propio campo."); return null; }
+            { error = Msg.T("The Nightscout URL cannot include a user name, password, '?' or '#': type the token in its own field."); return null; }
             if (uri.Scheme == Uri.UriSchemeHttp && !IsLocalHost(uri.Host))
-            { error = Msg.T("Usa https:// para Nightscout en Internet. http:// solo se permite en este PC o en tu red local (p. ej. Juggluco / xDrip+)."); return null; }
+            { error = Msg.T("Use https:// for Nightscout on the internet. http:// is only allowed on this PC or your local network (e.g. Juggluco / xDrip+)."); return null; }
             return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
         }
 

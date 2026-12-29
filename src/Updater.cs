@@ -123,13 +123,13 @@ namespace GlucoPC
         {
             if (rel == null)
             {
-                if (manual) Show(owner, I18n.T("No se pudo buscar actualizaciones: ") + err, MessageBoxIcon.Warning);
+                if (manual) Show(owner, I18n.T("Could not check for updates: ") + err, MessageBoxIcon.Warning);
                 return;
             }
             if (rel.Version <= Mine() || rel.ExeUrl == null)
             {
                 Log.I("Update: " + Program.Version + " is up to date (latest " + rel.Tag + ")");
-                if (manual) Show(owner, I18n.T("Ya tienes la última versión ({0}).", Program.Version), MessageBoxIcon.Information);
+                if (manual) Show(owner, I18n.T("You have the latest version ({0}).", Program.Version), MessageBoxIcon.Information);
                 return;
             }
             Log.I("Update available: " + rel.Tag);
@@ -137,11 +137,11 @@ namespace GlucoPC
             {
                 // newer but not signed: never installed automatically
                 Log.I("Update " + rel.Tag + " not signed: notice only");
-                if (Ask(owner, I18n.T("GlucoWin {0} está disponible, pero esta versión no está firmada, así que no se instalará automáticamente.\n\n¿Abrir la página de descarga para actualizar a mano?", Beta.VersionLabel(rel.Version.ToString(3)))) == DialogResult.Yes)
+                if (Ask(owner, I18n.T("GlucoWin {0} is available, but this version is not signed, so it will not be installed automatically.\n\nOpen the download page to update by hand?", Beta.VersionLabel(rel.Version.ToString(3)))) == DialogResult.Yes)
                     OpenReleasePage(rel.Tag);
                 return;
             }
-            if (Ask(owner, I18n.T("GlucoWin {0} está disponible (tienes la {1}).\n\n¿Descargarla e instalarla ahora? GlucoWin se cerrará y volverá a abrirse con la versión nueva. Tu configuración y tu historial se conservan.", Beta.VersionLabel(rel.Version.ToString(3)), Program.Version)) != DialogResult.Yes)
+            if (Ask(owner, I18n.T("GlucoWin {0} is available (you have {1}).\n\nDownload and install it now? GlucoWin will close and reopen with the new version. Your settings and history are kept.", Beta.VersionLabel(rel.Version.ToString(3)), Program.Version)) != DialogResult.Yes)
             {
                 Log.I("Update to " + rel.Tag + " declined");
                 return;
@@ -157,7 +157,7 @@ namespace GlucoPC
                     owner.BeginInvoke(new Action(() =>
                     {
                         busy = 0; downloading = false;
-                        if (file == null) { Show(owner, I18n.T("No se pudo descargar la actualización: ") + error, MessageBoxIcon.Warning); return; }
+                        if (file == null) { Show(owner, I18n.T("Could not download the update: ") + error, MessageBoxIcon.Warning); return; }
                         Log.I("Update downloaded and verified (signature, size, SHA-256, version): " + rel.Tag + "; installing");
                         try
                         {

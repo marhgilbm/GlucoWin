@@ -86,9 +86,8 @@ namespace GlucoPC.Tests
         /// when an assertion inside throws.</summary>
         static void Eng13With(string lang, string[] secrets, Action body)
         {
-            string before = I18n.Lang;
+            var state = I18nTestState.Capture();
             var oldSecrets = Log.Secrets;
-            var culture = Thread.CurrentThread.CurrentUICulture;
             try
             {
                 I18n.Init(lang);
@@ -98,8 +97,7 @@ namespace GlucoPC.Tests
             finally
             {
                 Log.Secrets = oldSecrets;
-                I18n.Init(before);
-                Thread.CurrentThread.CurrentUICulture = culture;
+                I18nTestState.Restore(state);  // language, texts and the four cultures, exactly as they were
                 Gl.Clock = null;
             }
         }
@@ -208,7 +206,7 @@ namespace GlucoPC.Tests
                 }
             });
             // the English twin is made from the template, whatever the length of a value put into it
-            var m = Msg.T("Próximo intento en {0} min.", new string('9', 100000));
+            var m = Msg.T("Next attempt in {0} min.", new string('9', 100000));
             Ok(m.English.StartsWith("Next attempt in 999") && m.English.EndsWith(" min."), "LOG-02: a value is put into the English template once, not translated");
         }
 
@@ -225,8 +223,8 @@ namespace GlucoPC.Tests
                     long at = Eng13LogSize();
                     e.Poll();
                     string log = Eng13LogSince(at);
-                    string shownStatus = I18n.T("Sin conexión: "), shownBusy = I18n.T("Demasiadas solicitudes (HTTP 429). Espera unos minutos o aumenta el intervalo.");
-                    string shownRetry = I18n.T("Próximo intento en {0} min.", 15);
+                    string shownStatus = I18n.T("Offline: "), shownBusy = I18n.T("Too many requests (HTTP 429). Wait a few minutes or increase the interval.");
+                    string shownRetry = I18n.T("Next attempt in {0} min.", 15);
                     Ok(log.Contains("[P1] Source LibreLinkUp: Too many requests (HTTP 429). Wait a few minutes or increase the interval. Next attempt in 15 min."),
                         "LOG-04 " + lang + ": the log is English: " + log.Trim());
                     Eq(shownBusy + " " + shownRetry, e.LastError, "LOG-04 " + lang + ": the window shows the message in its language");

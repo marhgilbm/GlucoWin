@@ -22,6 +22,9 @@ namespace GlucoPC.Tests
             Directory.CreateDirectory(dir);
             Environment.SetEnvironmentVariable("GLUCOWIN_DATA", dir);
             Console.WriteLine("Data folder: " + dir);
+            // The suite was written when Spanish was the language before I18n.Init, with the machine's culture. English is the
+            // default now; the suite keeps its starting point (Spanish texts, culture untouched) so its Spanish fixtures still hold.
+            I18nTestState.StartSpanishTexts();
             int methods = 0;
             // GLUCOWIN_TEST_ONLY=<prefix>: runs only the tests whose names start with it (for quick iteration); such a run is
             // never reported as "ALL PASSED" and never exits 0, so it cannot pass for a full run

@@ -170,7 +170,7 @@ namespace GlucoPC.Tests
                     var today = localNow.Date;
                     var st = VrStore(VrSeries(new DateTime(2026, 11, 20), localNow, t => 90 + (int)((t / 300000) % 70)));
                     var t1 = ExportTarget.For(ExportKind.Visit, st);
-                    string exported = I18n.T("Informe exportado a:\n{0}", "").Split('\n')[0];
+                    string exported = I18n.T("Report exported to:\n{0}", "").Split('\n')[0];
                     string tmp = Path.Combine(Paths.Dir, "vrfinal-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".pdf");
                     foreach (var path in new[] { "save", "print" })
                     foreach (var change in new[] { "options", "dashboard", "none" })

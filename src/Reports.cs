@@ -60,8 +60,8 @@ namespace GlucoPC
             int n = slots.Length;
             Func<int, long> tLow = k => slots[k].BandMs[0] + slots[k].BandMs[1], tIn = k => slots[k].BandMs[2],
                 tHigh = k => slots[k].BandMs[3] + slots[k].BandMs[4];
-            if (!Stats.TargetsValid(S.TargetMin, S.TargetMax)) { DayNoData(g, rc, "Rango objetivo no válido"); return; }
-            if (!Enumerable.Range(0, n).Any(k => slots[k].CoveredMs > 0)) { DayNoData(g, rc, "Sin datos en este periodo"); return; }
+            if (!Stats.TargetsValid(S.TargetMin, S.TargetMax)) { DayNoData(g, rc, "Invalid target range"); return; }
+            if (!Enumerable.Range(0, n).Any(k => slots[k].CoveredMs > 0)) { DayNoData(g, rc, "No data in this period"); return; }
             Color ok = Draw.C(S.ColorOk), lowC = Draw.C(S.ColorAlarm), highC = Draw.C(S.ColorOut);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var f = Theme.F(8.5f, FontStyle.Regular))
@@ -118,18 +118,18 @@ namespace GlucoPC
                     {
                         double pIn = tIn(hover) * 100.0 / tot, pLow = tLow(hover) * 100.0 / tot, pHigh = tHigh(hover) * 100.0 / tot;
                         using (var pen = new Pen(Theme.Fg, Theme.S(1.5f))) g.DrawRectangle(pen, px - bw / 2, ptop, bw, bottom - ptop);
-                        var lines = new List<string> { I18n.T("En rango") + " " + pIn.ToString("0") + " %", when(hover),
-                            I18n.T("Alto") + " " + pHigh.ToString("0") + " %  ·  " + I18n.T("Bajo") + " " + pLow.ToString("0") + " %" };
-                        lines.Add(I18n.T("Porcentaje del tiempo con datos"));
+                        var lines = new List<string> { I18n.T("In range") + " " + pIn.ToString("0") + " %", when(hover),
+                            I18n.T("High") + " " + pHigh.ToString("0") + " %  ·  " + I18n.T("Low") + " " + pLow.ToString("0") + " %" };
+                        lines.Add(I18n.T("Share of the time with data"));
                         string more = extra != null ? extra(hover) : null;
                         if (!string.IsNullOrEmpty(more)) lines.Add(more);
-                        lines.Add(I18n.T("{0} lecturas", slots[hover].Samples));
+                        lines.Add(I18n.T("{0} readings", slots[hover].Samples));
                         long w = slots[hover].WindowMs, unknown = slots[hover].UnknownMs;
                         if (w > 0) lines.Add(ReportCalc.CoverageLabel(slots[hover].CoveredMs / (double)w, ReportCalc.BasisOf(slots[hover].Estimated, slots[hover].CoveredMs)));
-                        if (w > 0 && unknown > 0) lines.Add(I18n.T("Sin datos: {0} del periodo", (unknown * 100.0 / w).ToString("0") + " %"));
+                        if (w > 0 && unknown > 0) lines.Add(I18n.T("No data: {0} of the period", (unknown * 100.0 / w).ToString("0") + " %"));
                         DrawTip(g, px, ptop + Theme.S(4), bounds, ok, lines.ToArray());
                     }
-                    else DrawTip(g, px, (ptop + bottom) / 2, bounds, Theme.Dim, I18n.T("Sin datos en este periodo"), when(hover));
+                    else DrawTip(g, px, (ptop + bottom) / 2, bounds, Theme.Dim, I18n.T("No data in this period"), when(hover));
                 }
             }
         }
@@ -173,7 +173,7 @@ namespace GlucoPC
                 k =>
                 {
                     int tot = wdN[k];
-                    return tot == 0 ? null : I18n.T("Media") + " " + Gl.FmtAvg(wdSum[k] / tot, S.UseMmol) + " " + Gl.Unit(S.UseMmol);
+                    return tot == 0 ? null : I18n.T("Average") + " " + Gl.FmtAvg(wdSum[k] / tot, S.UseMmol) + " " + Gl.Unit(S.UseMmol);
                 });
         }
 
@@ -211,7 +211,7 @@ namespace GlucoPC
             ComputeAgp();
             var rc = DayPlotRect();
             bool any = Enumerable.Range(0, AgpBins).Any(b => !double.IsNaN(agp[b, 2]));
-            if (!any) { DayNoData(g, rc, agpAny ? "Datos insuficientes" : "Sin datos en este periodo"); return; }
+            if (!any) { DayNoData(g, rc, agpAny ? "Insufficient Data" : "No data in this period"); return; }
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var f = Theme.Small;
             string lo = Gl.Fmt(S.TargetMin, S.UseMmol), hi = Gl.Fmt(S.TargetMax, S.UseMmol);
@@ -267,16 +267,16 @@ namespace GlucoPC
                 // GW-CALC-09: how much data the point rests on, the half hours it is computed from, and a flag when it comes
                 // from fewer than 2 days (not a typical day)
                 int rangeDays = (int)(dayEnd - dayStart).TotalDays + 1;
-                string data = I18n.T("Datos de {0} de {1} días", agpRes.Days[b], rangeDays) + " · " + I18n.T("{0} lecturas", agpRes.N[b]);
-                string window = I18n.T("Ventana de cálculo: {0}", AgpWindow(b));
-                if (double.IsNaN(agp[b, 2])) DrawTip(g, px, (plot.Y + plot.Bottom) / 2, bounds, Theme.Dim, I18n.T("Datos insuficientes"), when, data);
+                string data = I18n.T("Data from {0} of {1} days", agpRes.Days[b], rangeDays) + " · " + I18n.T("{0} readings", agpRes.N[b]);
+                string window = I18n.T("Calculated from: {0}", AgpWindow(b));
+                if (double.IsNaN(agp[b, 2])) DrawTip(g, px, (plot.Y + plot.Bottom) / 2, bounds, Theme.Dim, I18n.T("Insufficient Data"), when, data);
                 else
                 {
                     int med = (int)Math.Round(agp[b, 2]);
                     Color c = Draw.ValueColor(S, med);
                     using (var br = new SolidBrush(c)) g.FillEllipse(br, px - Theme.S(4), Y(med) - Theme.S(4), Theme.S(8), Theme.S(8));
                     Func<int, string> F = p => Gl.FmtAvg(agp[b, p], S.UseMmol);
-                    DrawTip(g, px, Y(med), bounds, c, I18n.T("Mediana") + " " + Gl.FmtAvg(agp[b, 2], S.UseMmol) + " " + Gl.Unit(S.UseMmol), when,
+                    DrawTip(g, px, Y(med), bounds, c, I18n.T("Median") + " " + Gl.FmtAvg(agp[b, 2], S.UseMmol) + " " + Gl.Unit(S.UseMmol), when,
                         "25–75 %:  " + F(1) + " – " + F(3), "5–95 %:  " + F(0) + " – " + F(4), data, window,
                         agpRes.Limited[b] ? agpRes.LimitNote(b) : null);
                 }
@@ -321,7 +321,7 @@ namespace GlucoPC
         /// <summary>"(ongoing)" or "(continues after the period)" for a day whose episode time is cut at now or at the end.</summary>
         string EpisodeNote(int k)
         {
-            return evClipped[k] ? I18n.T("(continúa después del periodo)") : evOngoing[k] ? I18n.T("(en curso)") : "";
+            return evClipped[k] ? I18n.T("(continues after the period)") : evOngoing[k] ? I18n.T("(ongoing)") : "";
         }
 
         /// <summary>"Low episodes: 2 (1 h 05 min)"; just "Low episodes: 0" when there were none.</summary>
@@ -340,9 +340,9 @@ namespace GlucoPC
         void PaintEventsCard(Graphics g)
         {
             var rc = DayPlotRect();
-            if (!Stats.TargetsValid(S.TargetMin, S.TargetMax)) { DayNoData(g, rc, "Rango objetivo no válido"); return; }
+            if (!Stats.TargetsValid(S.TargetMin, S.TargetMax)) { DayNoData(g, rc, "Invalid target range"); return; }
             ComputeEvents();
-            if (DayRangeValues().Count == 0) { DayNoData(g, rc, "Sin datos en este periodo"); return; }
+            if (DayRangeValues().Count == 0) { DayNoData(g, rc, "No data in this period"); return; }
             int days = evLowN.Length;
             Color lowC = Draw.C(S.ColorAlarm), highC = Draw.C(S.ColorOut);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -394,8 +394,8 @@ namespace GlucoPC
                     string note = EpisodeNote(hover);
                     DrawTip(g, px, ptop + Theme.S(4), RectangleF.FromLTRB(rc.X, rc.Y, rc.Right, rc.Bottom), Theme.Fg,
                         dayStart.AddDays(hover).ToString("ddd d MMM") + (note != "" ? "  " + note : ""),
-                        Episodes("Episodios bajos: {0} ({1})", evLowN[hover], evLowMs[hover]),
-                        Episodes("Episodios altos: {0} ({1})", evHighN[hover], evHighMs[hover]));
+                        Episodes("Low episodes: {0} ({1})", evLowN[hover], evLowMs[hover]),
+                        Episodes("High episodes: {0} ({1})", evHighN[hover], evHighMs[hover]));
                 }
             }
         }
@@ -430,7 +430,7 @@ namespace GlucoPC
             ComputeDailyRange();
             var rc = DayPlotRect();
             int days = drN.Length;
-            if (drN.All(n => n == 0)) { DayNoData(g, rc, "Sin datos en este periodo"); return; }
+            if (drN.All(n => n == 0)) { DayNoData(g, rc, "No data in this period"); return; }
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Color ok = Draw.C(S.ColorOk), lowC = Draw.C(S.ColorAlarm), highC = Draw.C(S.ColorOut);
             using (var f = Theme.F(8.5f, FontStyle.Regular))
@@ -486,14 +486,14 @@ namespace GlucoPC
                     float px = X(hover);
                     var bounds = RectangleF.FromLTRB(rc.X, rc.Y, rc.Right, rc.Bottom);
                     string when = dayStart.AddDays(hover).ToString("ddd d MMM");
-                    if (drN[hover] == 0) DrawTip(g, px, (ptop + bottom) / 2, bounds, Theme.Dim, I18n.T("Sin datos en este periodo"), when);
+                    if (drN[hover] == 0) DrawTip(g, px, (ptop + bottom) / 2, bounds, Theme.Dim, I18n.T("No data in this period"), when);
                     else
                     {
                         int avg = (int)Math.Round(drSum[hover] / drN[hover]);
                         string u = " " + Gl.Unit(S.UseMmol);
                         DrawTip(g, px, Y(drMax[hover]), bounds, Draw.ValueColor(S, avg),
                             Gl.Fmt(drMin[hover], S.UseMmol) + " – " + Gl.Fmt(drMax[hover], S.UseMmol) + u, when,
-                            I18n.T("Media") + " " + Gl.FmtAvg(drSum[hover] / drN[hover], S.UseMmol) + u, I18n.T("{0} lecturas", drN[hover]));
+                            I18n.T("Average") + " " + Gl.FmtAvg(drSum[hover] / drN[hover], S.UseMmol) + u, I18n.T("{0} readings", drN[hover]));
                     }
                 }
             }
@@ -535,7 +535,7 @@ namespace GlucoPC
         {
             ComputeDistribution();
             var rc = DayPlotRect();
-            if (distTotal == 0) { DayNoData(g, rc, "Sin datos en este periodo"); return; }
+            if (distTotal == 0) { DayNoData(g, rc, "No data in this period"); return; }
             g.SmoothingMode = SmoothingMode.AntiAlias;
             int bins = distN.Length;
             using (var f = Theme.F(8.5f, FontStyle.Regular))
@@ -597,7 +597,7 @@ namespace GlucoPC
                     double pct = distN[hover] * 100.0 / distTotal;
                     DrawTip(g, px, Y(pct), RectangleF.FromLTRB(rc.X, rc.Y, rc.Right, rc.Bottom),
                         Draw.ValueColor(S, (int)Math.Round((a + z) / 2)),
-                        pct.ToString(pct < 1 && pct > 0 ? "0.0" : "0") + " %", band, I18n.T("{0} lecturas", distN[hover]));
+                        pct.ToString(pct < 1 && pct > 0 ? "0.0" : "0") + " %", band, I18n.T("{0} readings", distN[hover]));
                 }
             }
         }
@@ -624,7 +624,7 @@ namespace GlucoPC
                 case 0:
                 case 1:
                     {
-                        t.Add(new[] { I18n.T("Fecha y hora"), "mg/dL", "mmol/L" });
+                        t.Add(new[] { I18n.T("Date and time"), "mg/dL", "mmol/L" });
                         foreach (var v in DayRangeValues())
                             t.Add(new[] { Gl.Local(v.Time).ToString("yyyy-MM-dd HH:mm:ss", inv), v.Mgdl.ToString(inv), (v.Mgdl / Gl.Factor).ToString("0.0", ci) });
                         break;
@@ -640,7 +640,7 @@ namespace GlucoPC
                 case 4:
                     {
                         ComputeHours();
-                        t.Add(new[] { I18n.T("Hora"), I18n.T("Media") + u, I18n.T("Lecturas") });
+                        t.Add(new[] { I18n.Tc("clock", "Time"), I18n.T("Average") + u, I18n.T("Readings") });
                         for (int h = 0; h < 24; h++) if (hourCnt[h] > 0) t.Add(new[] { Hour(h), V(hourAvg[h]), hourCnt[h].ToString(inv) });
                         break;
                     }
@@ -649,12 +649,12 @@ namespace GlucoPC
                         ComputeAgp();
                         // GW-CALC-09: the same meaning as on screen: no percentiles where there is too little data (blank,
                         // never 0), and the days and readings behind each half hour, flagged when limited
-                        t.Add(new[] { I18n.T("Hora"), "5 %" + u, "25 %" + u, I18n.T("Mediana") + u, "75 %" + u, "95 %" + u, I18n.T("Días"), I18n.T("Lecturas"), I18n.T("Nota") });
+                        t.Add(new[] { I18n.Tc("clock", "Time"), "5 %" + u, "25 %" + u, I18n.T("Median") + u, "75 %" + u, "95 %" + u, I18n.T("Days"), I18n.T("Readings"), I18n.T("Note") });
                         for (int b = 0; b < AgpBins; b++)
                             if (agpRes.N[b] > 0)
                                 t.Add(new[] { (b / 2).ToString("00") + ":" + (b % 2 * 30).ToString("00"), V(agp[b, 0]), V(agp[b, 1]), V(agp[b, 2]), V(agp[b, 3]), V(agp[b, 4]),
                                     agpRes.Days[b].ToString(inv), agpRes.N[b].ToString(inv),
-                                    double.IsNaN(agp[b, 2]) ? I18n.T("Datos insuficientes") : agpRes.LimitNote(b) });
+                                    double.IsNaN(agp[b, 2]) ? I18n.T("Insufficient Data") : agpRes.LimitNote(b) });
                         if (!agpRes.Any) return null;
                         break;
                     }
@@ -662,11 +662,11 @@ namespace GlucoPC
                     {
                         if (!Stats.TargetsValid(S.TargetMin, S.TargetMax)) return null;
                         ComputeEvents();
-                        t.Add(new[] { I18n.T("Fecha"), I18n.T("Episodios bajos"), I18n.T("Minutos bajo el rango"), I18n.T("Episodios altos"), I18n.T("Minutos sobre el rango"), I18n.T("Nota") });
+                        t.Add(new[] { I18n.T("Date"), I18n.T("Low episodes"), I18n.T("Minutes below range"), I18n.T("High episodes"), I18n.T("Minutes above range"), I18n.T("Note") });
                         for (int k = 0; k < evLowN.Length; k++)
                         {
                             // VC-08: on paper a day without any observed time is "No data", not four zeros; the CSV keeps its numbers
-                            if (tableForPdf && evNoData[k]) { const string dash = "\u2014"; t.Add(new[] { Day(k), dash, dash, dash, dash, I18n.T("Sin datos") }); continue; }
+                            if (tableForPdf && evNoData[k]) { const string dash = "\u2014"; t.Add(new[] { Day(k), dash, dash, dash, dash, I18n.T("No data") }); continue; }
                             t.Add(new[] { Day(k), evLowN[k].ToString(inv), (evLowMs[k] / 60000).ToString(inv), evHighN[k].ToString(inv), (evHighMs[k] / 60000).ToString(inv), EpisodeNote(k) });
                         }
                         if (DayRangeValues().Count == 0) return null;
@@ -681,7 +681,7 @@ namespace GlucoPC
                         // GW-CALC-03/10: shares of covered time, the exact number of readings, the slot's coverage and what it
                         // rests on (ReportCalc, the same figures as on screen)
                         var dtf = CultureInfo.CurrentCulture.DateTimeFormat;
-                        t.AddRange(ReportCalc.StackedRows(hours ? I18n.T("Hora") : I18n.T("Día de la semana"), hours ? tirHour : wdTime,
+                        t.AddRange(ReportCalc.StackedRows(hours ? I18n.Tc("clock", "Time") : I18n.T("Day of the week"), hours ? tirHour : wdTime,
                             k => hours ? Hour(k) : dtf.GetDayName(WeekdayAt(k)),
                             hours ? (Func<int, double>)null : k => wdN[k] > 0 ? wdSum[k] / wdN[k] : double.NaN, S.UseMmol, ci));
                         break;
@@ -689,7 +689,7 @@ namespace GlucoPC
                 case 9:
                     {
                         ComputeDailyRange();
-                        t.Add(new[] { I18n.T("Fecha"), I18n.T("Mínimo") + u, I18n.T("Máximo") + u, I18n.T("Media") + u, I18n.T("Lecturas") });
+                        t.Add(new[] { I18n.T("Date"), I18n.T("Minimum") + u, I18n.T("Maximum") + u, I18n.T("Average") + u, I18n.T("Readings") });
                         for (int k = 0; k < drN.Length; k++)
                             if (drN[k] > 0) t.Add(new[] { Day(k), V(drMin[k]), V(drMax[k]), V(drSum[k] / drN[k]), drN[k].ToString(inv) });
                         break;
@@ -697,7 +697,7 @@ namespace GlucoPC
                 case 10:
                     {
                         ComputeDistribution();
-                        t.Add(new[] { I18n.T("Desde") + u, I18n.T("Hasta (sin incluir)") + u, "%", I18n.T("Lecturas") });
+                        t.Add(new[] { I18n.T("From") + u, I18n.T("To (not included)") + u, "%", I18n.T("Readings") });
                         for (int b = 0; b < distN.Length; b++)
                         {
                             t.Add(new[] { V(distHist.LowerMg(b)), V(distHist.UpperMg(b)), P(distTotal > 0 ? distN[b] * 100.0 / distTotal : 0), distN[b].ToString(inv) });
@@ -738,23 +738,23 @@ namespace GlucoPC
             var ci = CultureInfo.CurrentCulture;
             var table = ReportTable(ci);
             var owner = (IWin32Window)dayCard.FindForm() ?? this;
-            if (table == null) { MessageBox.Show(owner, I18n.T("No hay lecturas para exportar."), "GlucoWin"); return; }
+            if (table == null) { MessageBox.Show(owner, I18n.T("There are no readings to export."), "GlucoWin"); return; }
             string csv = ReportCalc.Csv(table, ci); // quoted, and text that looks like a formula stays text
             string dates = dayStart == dayEnd ? dayStart.ToString("yyyy-MM-dd") : dayStart.ToString("yyyy-MM-dd") + "_" + dayEnd.ToString("yyyy-MM-dd");
-            using (var dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", Title = I18n.T("Guardar una copia SIN CIFRAR del informe"), FileName = "GlucoWin" + ViewFileTag + "-" + DayViewTags[DayView] + "-" + dates + ".csv" })
+            using (var dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", Title = I18n.T("Save an UNENCRYPTED copy of the report"), FileName = "GlucoWin" + ViewFileTag + "-" + DayViewTags[DayView] + "-" + dates + ".csv" })
             {
                 if (dlg.ShowDialog(owner) != DialogResult.OK) return;
                 try
                 {
                     SafeExport.WriteText(dlg.FileName, csv);
                     Log.I("Report exported to CSV: " + DayViewTags[DayView] + ", " + (table.Count - 1) + " rows");
-                    MessageBox.Show(owner, I18n.T("Informe exportado a:\n{0}", dlg.FileName), "GlucoWin");
+                    MessageBox.Show(owner, I18n.T("Report exported to:\n{0}", dlg.FileName), "GlucoWin");
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(owner, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 catch (Exception ex)
                 {
                     Log.E("Export report CSV: " + ex.GetType().Name);
-                    MessageBox.Show(owner, I18n.T("No se pudo exportar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(owner, I18n.T("Could not export: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -800,9 +800,9 @@ namespace GlucoPC
             var owner = (IWin32Window)dayCard.FindForm() ?? this;
             var req = CurrentReportRequest();
             // nothing at all to export: said before asking where to save (the PDF itself is built from the snapshot below)
-            if (ReportTable(ci) == null) { MessageBox.Show(owner, I18n.T("No hay lecturas para exportar."), "GlucoWin"); return; }
+            if (ReportTable(ci) == null) { MessageBox.Show(owner, I18n.T("There are no readings to export."), "GlucoWin"); return; }
             string dates = req.Start == req.End ? req.Start.ToString("yyyy-MM-dd") : req.Start.ToString("yyyy-MM-dd") + "_" + req.End.ToString("yyyy-MM-dd");
-            using (var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = I18n.T("Guardar una copia SIN CIFRAR del informe"), FileName = "GlucoWin" + ViewFileTag + "-" + DayViewTags[req.View] + "-" + dates + ".pdf" })
+            using (var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = I18n.T("Save an UNENCRYPTED copy of the report"), FileName = "GlucoWin" + ViewFileTag + "-" + DayViewTags[req.View] + "-" + dates + ".pdf" })
             {
                 if (dlg.ShowDialog(owner) != DialogResult.OK) return;
                 if (ReportChanged(owner, req)) return;
@@ -819,17 +819,17 @@ namespace GlucoPC
                         pdf = BuildReportPdf(snap, out rows);
                     }
                     finally { Cursor.Current = old; }
-                    if (pdf == null) { MessageBox.Show(owner, I18n.T("No hay lecturas para exportar."), "GlucoWin"); return; }
+                    if (pdf == null) { MessageBox.Show(owner, I18n.T("There are no readings to export."), "GlucoWin"); return; }
                     if (ReportChanged(owner, ReportRequest.Changed(req, CurrentReportRequest()))) return;
                     SafeExport.Write(dlg.FileName, pdf);
                     Log.I("Report exported to PDF: " + DayViewTags[req.View] + ", " + rows + " rows");
-                    MessageBox.Show(owner, I18n.T("Informe exportado a:\n{0}", dlg.FileName), "GlucoWin");
+                    MessageBox.Show(owner, I18n.T("Report exported to:\n{0}", dlg.FileName), "GlucoWin");
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(owner, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 catch (Exception ex)
                 {
                     Log.E("Export report PDF: " + ex.GetType().Name);
-                    MessageBox.Show(owner, I18n.T("No se pudo exportar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(owner, I18n.T("Could not export: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 finally { if (snap != null) snap.Clear(); }
             }
@@ -850,7 +850,7 @@ namespace GlucoPC
         {
             if (why == null) return false;
             Log.I("Report PDF export cancelled: the report changed (" + why + ")");
-            MessageBox.Show(owner, I18n.T("El informe cambió mientras se exportaba (otra persona, otras fechas u otros datos). No se guardó nada: vuelve a exportarlo."),
+            MessageBox.Show(owner, I18n.T("The report changed while it was being exported (another person, other dates or other data). Nothing was saved: please export it again."),
                 "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return true;
         }
@@ -873,7 +873,7 @@ namespace GlucoPC
                 rows = table.Count - 1;
                 var hook = ReportExportHook;
                 if (hook != null) hook("table");
-                var data = new TablePages(table, I18n.T("{0}: datos", DayViewName(DayView)), I18n.T("Página {0} de {1}"));
+                var data = new TablePages(table, I18n.T("{0}: data", DayViewName(DayView)), I18n.T("Page {0} of {1}"));
                 int total = 1 + data.Count;
                 return ReportPdf.Build(total, i => i == 0 ? GraphPage(ci) : data.Render(i - 1, total), b => b.Dispose(), ci, i => i == 0 ? pageLinks : null);
             }
@@ -971,7 +971,7 @@ namespace GlucoPC
             int top = Theme.S(8); // the graph starts at dayTop, set to S(16) below; the title and dates are drawn above it
             int bottom = Math.Max(top + 1, h - Theme.S(12)); // above the card's rounded bottom edge (the graph ends 14 px above it)
             int pad = Theme.S(18), head = Theme.S(64), ph = 0;
-            string note = I18n.T("Creado con GlucoWin el {0}. Solo informativo, no validado clínicamente: tu app del MCG, receptor o glucómetro sigue siendo la referencia.", RLocalNow.ToString("g", ci));
+            string note = I18n.T("Created with GlucoWin on {0}. For information only, not clinically validated: your CGM app, receiver or meter remains the reference.", RLocalNow.ToString("g", ci));
             string when = dayStart == dayEnd ? dayStart.ToString("D", ci) : dayStart.ToString("d", ci) + " \u2013 " + dayEnd.ToString("d", ci);
             string who = RPersonName;
             if (!string.IsNullOrEmpty(who)) when = who + " \u00b7 " + when;

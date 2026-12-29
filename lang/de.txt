@@ -414,10 +414,10 @@
 440|Verfolge die Glukose mehrerer Personen gleichzeitig (Familie, Kinder, Partner...).
 441|Mehrere Personen
 442|Mehrere Personen verfolgen
-443|Aus: GlucoWin zeigt nur die Person aus „Datenquelle“.
+443|Aus: GlucoWin zeigt nur die Person aus \"Datenquelle\".
 444|Schalte es ein, um beliebig viele Personen hinzuzufügen. Jede hat ihr eigenes Konto oder ihren Server, ihren Verlauf und ihre Alarme.
 445|Name der Hauptperson
-446|Die aus „Datenquelle“. Optional.
+446|Die aus \"Datenquelle\". Optional.
 447|Alle im Overlay anzeigen
 448|Eine Zeile pro Person unter dem Hauptwert.
 449|Person {0}
@@ -426,7 +426,7 @@
 452|Konto der Hauptperson verwenden
 453|Person entfernen
 454|{0} entfernen? Einstellungen und Verlauf auf diesem PC werden gelöscht.
-455|„Konto der Hauptperson verwenden“ hilft, wenn du mehreren Personen mit demselben Konto folgst: Drücke dann „Suchen“ und wähle den Patienten.
+455|\"Konto der Hauptperson verwenden\" hilft, wenn du mehreren Personen mit demselben Konto folgst: Drücke dann \"Suchen\" und wähle den Patienten.
 456|Person hinzufügen
 457|Du kannst beliebig viele Personen hinzufügen. Passwörter werden mit deinem Windows-Benutzer verschlüsselt gespeichert.
 458|An das Handy senden (PhoneBox)

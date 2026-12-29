@@ -123,24 +123,24 @@ namespace GlucoPC
             compareApart = false;
             Geo = new PageGeo(Options.Letter);
             var ci = Data.Culture;
-            TargetText = I18n.T("Objetivo {0}", Gl.FmtEdge(Data.TargetMin, Data.Mmol) + "\u2013" + Gl.FmtEdge(Data.TargetMax, Data.Mmol) + " " + Gl.Unit(Data.Mmol));
-            if (Data.TargetMin >= Data.TargetMax) TargetText = I18n.T("Rango objetivo no válido");
-            PeriodText = Period == null ? "" : Period.Label(ci, Data.Local) + (Period.Partial ? " " + I18n.T("(hoy, parcial)") : "");
-            DocTitle = Kind == ExportKind.Visit ? I18n.T("Informe para la consulta médica") : I18n.T("Panel");
+            TargetText = I18n.T("Target {0}", Gl.FmtEdge(Data.TargetMin, Data.Mmol) + "\u2013" + Gl.FmtEdge(Data.TargetMax, Data.Mmol) + " " + Gl.Unit(Data.Mmol));
+            if (Data.TargetMin >= Data.TargetMax) TargetText = I18n.T("Invalid target range");
+            PeriodText = Period == null ? "" : Period.Label(ci, Data.Local) + (Period.Partial ? " " + I18n.T("(today, partial)") : "");
+            DocTitle = Kind == ExportKind.Visit ? I18n.T("Doctor Visit Report") : I18n.T("Dashboard");
             if (Error != null) return;
             switch (Kind)
             {
                 case ExportKind.Visit:
-                    if (!Options.AnySection) { Error = I18n.T("Elige al menos una sección del informe para continuar."); return; }
-                    if (Options.Stats) Add("stats", I18n.T("Estadísticas"));
+                    if (!Options.AnySection) { Error = I18n.T("Choose at least one report section to continue."); return; }
+                    if (Options.Stats) Add("stats", I18n.T("Statistics"));
                     // VR-04: when the summary and the comparison do not both fit under the header, the comparison gets its own page
                     if (Options.Stats && Options.CompareOn && Need("stats") > Geo.ContentBottom - BodyTop(false))
                     {
                         compareApart = true;
-                        Add("compare", I18n.T("Comparar con el periodo anterior"));
+                        Add("compare", I18n.T("Compare previous period"));
                     }
-                    if (Options.History) Add("history", I18n.T("Historial"));
-                    if (Options.Agp) Add("agp", I18n.T("Patrones diarios (AGP)"));
+                    if (Options.History) Add("history", I18n.T("History"));
+                    if (Options.Agp) Add("agp", I18n.T("Daily patterns (AGP)"));
                     if (Charts != null)
                         for (int c = 0; c < Charts.Count; c++)
                         {
@@ -149,17 +149,17 @@ namespace GlucoPC
                             // Include data: the chart's table right after it, as the Reports card's own export lays it out
                             ch.Grid = ch.Table != null ? new GridLayout(ch.Table, Geo, BodyTop(false), ch.View) : null;
                             if (ch.Grid != null)
-                                for (int i = 0; i < ch.Grid.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = ch.Grid.Count, Title = I18n.T("{0}: datos", ch.Name), Chart = c });
+                                for (int i = 0; i < ch.Grid.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = ch.Grid.Count, Title = I18n.T("{0}: data", ch.Name), Chart = c });
                         }
                     break;
-                case ExportKind.History: Add("history", I18n.T("Historial")); break;
-                case ExportKind.Statistics: Add("stats", I18n.T("Estadísticas")); break;
+                case ExportKind.History: Add("history", I18n.T("History")); break;
+                case ExportKind.Statistics: Add("stats", I18n.T("Statistics")); break;
                 case ExportKind.Report:
                     Add("report", ReportName);
                     if (ReportTable != null && ReportTable.Count > 1)
                     {
                         Table = new GridLayout(ReportTable, Geo, BodyTop(false), ReportView);
-                        for (int i = 0; i < Table.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = Table.Count, Title = I18n.T("{0}: datos", ReportName) });
+                        for (int i = 0; i < Table.Count; i++) Pages.Add(new PageSpec { Kind = "table", Part = i, Parts = Table.Count, Title = I18n.T("{0}: data", ReportName) });
                     }
                     break;
             }
@@ -167,12 +167,12 @@ namespace GlucoPC
             {
                 Raw = new RawLayout(RawRows ?? new List<GlucoseValue>(), Data, Geo, BodyTop(false));
                 int n = Math.Max(1, Raw.Count);
-                for (int i = 0; i < n; i++) Pages.Add(new PageSpec { Kind = "raw", Part = i, Parts = n, Title = I18n.T("Lecturas registradas") });
+                for (int i = 0; i < n; i++) Pages.Add(new PageSpec { Kind = "raw", Part = i, Parts = n, Title = I18n.T("Raw readings") });
             }
             if (Options.Glossary)
             {
                 Gloss = new GlossaryLayout(ExportGlossary.For(Kind, Options, ReportView, Data.Mmol), Geo, BodyTop(true));
-                for (int i = 0; i < Gloss.Count; i++) Pages.Add(new PageSpec { Kind = "glossary", Part = i, Parts = Gloss.Count, Title = I18n.T("Glosario") });
+                for (int i = 0; i < Gloss.Count; i++) Pages.Add(new PageSpec { Kind = "glossary", Part = i, Parts = Gloss.Count, Title = I18n.T("Glossary") });
             }
             // VR-04: the header (title, name, period, warning) must leave each page room for its content. A name too long for
             // that blocks this revision with a way out (shorten it, or hide it); it is never cut, replaced or squeezed.
@@ -183,8 +183,8 @@ namespace GlucoPC
             }
         }
 
-        internal const string NameShortenKey = "El nombre es demasiado largo para caber en las páginas del informe. Acórtalo para poder imprimir o guardar el PDF.";
-        internal const string NameHideKey = "El nombre de la persona es demasiado largo para caber en las páginas del informe. Marca «Ocultar el nombre de la persona» para poder imprimir o guardar el PDF.";
+        internal const string NameShortenKey = "The name is too long to fit on the report pages. Shorten it to print or save the PDF.";
+        internal const string NameHideKey = "The person's name is too long to fit on the report pages. Tick \"Hide person’s name\" to print or save the PDF.";
 
         /// <summary>Every planned page has the room its content needs under the header.</summary>
         bool Fits()
@@ -421,10 +421,10 @@ namespace GlucoPC
             using (var ink = new SolidBrush(PagePaint.Ink))
             {
                 g.DrawString("GlucoWin   /   " + DocTitle, fb, acc, PageGeo.Margin, HeadY, PagePaint.Typo);
-                string num = I18n.T("Página {0} de {1}", i + 1, Count);
+                string num = I18n.T("Page {0} of {1}", i + 1, Count);
                 float nw = g.MeasureString(num, f, int.MaxValue, PagePaint.Typo).Width;
                 g.DrawString(num, f, dim, Geo.W - PageGeo.Margin - nw, HeadY + 2, PagePaint.Typo);
-                string title = p.Parts > 1 && p.Part > 0 ? p.Title + " " + I18n.T("(continuación)") : p.Title;
+                string title = p.Parts > 1 && p.Part > 0 ? p.Title + " " + I18n.T("(continued)") : p.Title;
                 using (var sf = new StringFormat(PagePaint.Typo) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                     g.DrawString(title, ft, ink, new RectangleF(PageGeo.Margin, TitleY, Geo.ContentW, ft.GetHeight(g) + 4), sf);
             }
@@ -436,7 +436,7 @@ namespace GlucoPC
         {
             var links = new List<PdfLink>();
             int x = PageGeo.Margin, top = Geo.FootTop, qr = Geo.FootH;
-            string note = I18n.T("Creado con GlucoWin el {0}. Solo informativo, no validado clínicamente: tu app del MCG, receptor o glucómetro sigue siendo la referencia.",
+            string note = I18n.T("Created with GlucoWin on {0}. For information only, not clinically validated: your CGM app, receiver or meter remains the reference.",
                 Data.LocalNow.ToString("g", Data.Culture));
             string site = Legal.Site.TrimEnd('/');
             using (var pen = new Pen(PagePaint.Rule, 2)) g.DrawLine(pen, x, top, Geo.W - PageGeo.Margin, top);
@@ -488,7 +488,7 @@ namespace GlucoPC
             {
                 if (st == null || st.Count == 0)
                 {
-                    g.DrawString(I18n.T("No hay lecturas en este periodo."), f, dim, body.Left, y, PagePaint.Typo);
+                    g.DrawString(I18n.T("No readings in this period."), f, dim, body.Left, y, PagePaint.Typo);
                     y += f.GetHeight(g) + 10;
                     if (Kind == ExportKind.Visit && Options.CompareOn && !compareApart) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
                     return y;
@@ -496,11 +496,11 @@ namespace GlucoPC
                 // tiles: in range, average, GMI, variability, coverage
                 var tiles = new[]
                 {
-                    Tuple.Create(I18n.T("En rango"), ExportFigures.Pct(ExportFigures.InRange(st), ci)),
-                    Tuple.Create(I18n.T("Media"), ReportCalc.Mean(st.Avg, mmol, ci) + " " + Gl.Unit(mmol)),
+                    Tuple.Create(I18n.T("In range"), ExportFigures.Pct(ExportFigures.InRange(st), ci)),
+                    Tuple.Create(I18n.T("Average"), ReportCalc.Mean(st.Avg, mmol, ci) + " " + Gl.Unit(mmol)),
                     Tuple.Create("GMI", ExportFigures.Gmi(st, ci)),
-                    Tuple.Create(I18n.T("Variabilidad (CV)"), ExportFigures.Pct(st.Cv, ci)),
-                    Tuple.Create(I18n.T("Cobertura"), ExportFigures.Pct(ExportFigures.Coverage(st), ci))
+                    Tuple.Create(I18n.T("Variability (CV)"), ExportFigures.Pct(st.Cv, ci)),
+                    Tuple.Create(I18n.T("Coverage"), ExportFigures.Pct(ExportFigures.Coverage(st), ci))
                 };
                 float gap = 22, tw = (body.Width - gap * (tiles.Length - 1)) / tiles.Length, th = fl.GetHeight(g) + fv.GetHeight(g) + 34;
                 for (int k = 0; k < tiles.Length; k++)
@@ -515,18 +515,18 @@ namespace GlucoPC
                 }
                 y += th + 14;
                 // the readings behind them
-                string days = st.DaysTotal >= 2 ? I18n.T("Datos en {0} de {1} días", st.DaysWithData, st.DaysTotal) : I18n.T("Datos en {0} de {1} h", st.HoursWithData, st.HoursTotal);
-                string facts = I18n.T("Desviación estándar") + " " + ReportCalc.Mean(st.Sd, mmol, ci) + " " + Gl.Unit(mmol) + "   \u00b7   "
-                    + I18n.T("{0} lecturas", st.Count.ToString("N0", ci)) + "   \u00b7   " + days;
+                string days = st.DaysTotal >= 2 ? I18n.T("Data on {0} of {1} days", st.DaysWithData, st.DaysTotal) : I18n.T("Data in {0} of {1} h", st.HoursWithData, st.HoursTotal);
+                string facts = I18n.T("Standard deviation") + " " + ReportCalc.Mean(st.Sd, mmol, ci) + " " + Gl.Unit(mmol) + "   \u00b7   "
+                    + I18n.T("{0} readings", st.Count.ToString("N0", ci)) + "   \u00b7   " + days;
                 g.DrawString(facts, f, dim, body.Left, y, PagePaint.Typo);
                 y += f.GetHeight(g) + 22;
 
                 // time in ranges: one bar, very low on the left
-                g.DrawString(I18n.T("Tiempo en los rangos de glucosa"), fh, ink, body.Left, y, PagePaint.Typo);
+                g.DrawString(I18n.T("Time in glucose ranges"), fh, ink, body.Left, y, PagePaint.Typo);
                 y += fh.GetHeight(g) + 10;
                 if (!st.TargetsOk || !st.Available)
                 {
-                    g.DrawString(I18n.T(st.TargetsOk ? "Datos insuficientes" : "Rango objetivo no válido"), f, dim, body.Left, y, PagePaint.Typo);
+                    g.DrawString(I18n.T(st.TargetsOk ? "Insufficient Data" : "Invalid target range"), f, dim, body.Left, y, PagePaint.Typo);
                     y += f.GetHeight(g) + 18;
                 }
                 else
@@ -534,9 +534,9 @@ namespace GlucoPC
                     var s = Data.Settings;
                     var bands = new[]
                     {
-                        Tuple.Create(st.VeryLow, PagePaint.VeryLow, I18n.T("Muy bajo"), -2), Tuple.Create(st.Low, Draw.C(s.ColorAlarm), I18n.T("Bajo"), -1),
-                        Tuple.Create(st.InRange, Draw.C(s.ColorOk), I18n.T("En rango"), 0), Tuple.Create(st.High, Draw.C(s.ColorOut), I18n.T("Alto"), 1),
-                        Tuple.Create(st.VeryHigh, PagePaint.VeryHigh, I18n.T("Muy alto"), 2)
+                        Tuple.Create(st.VeryLow, PagePaint.VeryLow, I18n.T("Very low"), -2), Tuple.Create(st.Low, Draw.C(s.ColorAlarm), I18n.T("Low"), -1),
+                        Tuple.Create(st.InRange, Draw.C(s.ColorOk), I18n.T("In range"), 0), Tuple.Create(st.High, Draw.C(s.ColorOut), I18n.T("High"), 1),
+                        Tuple.Create(st.VeryHigh, PagePaint.VeryHigh, I18n.T("Very high"), 2)
                     };
                     var bar = new RectangleF(body.Left, y, body.Width, 30);
                     using (var path = Round(bar, 8))
@@ -559,9 +559,9 @@ namespace GlucoPC
                 if (Kind == ExportKind.Visit && Options.CompareOn && !compareApart) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
                 // notes: what the figures rest on
                 var notes = new List<string>();
-                if (Period != null && Period.Partial) notes.Add(I18n.T("El periodo termina ahora: hoy aún no ha terminado."));
-                if (Kind == ExportKind.Visit && Options.CompareOn) notes.Add(I18n.T("pp = puntos porcentuales."));
-                notes.Add(I18n.T("El GMI es una estimación, distinta de la HbA1c de laboratorio."));
+                if (Period != null && Period.Partial) notes.Add(I18n.T("The period ends now: today is not over yet."));
+                if (Kind == ExportKind.Visit && Options.CompareOn) notes.Add(I18n.T("pp = percentage points."));
+                notes.Add(I18n.T("GMI is an estimate, distinct from laboratory HbA1c."));
                 notes.Add(I18n.T(MainForm.CoverageNote));
                 string all = string.Join(" ", notes);
                 g.DrawString(all, fs, dim, new RectangleF(body.Left, y, body.Width, Math.Max(0, body.Bottom - y)), PagePaint.Typo);
@@ -585,11 +585,11 @@ namespace GlucoPC
         void DrawComparison(Graphics g, Rectangle body, ref float y, Font fh, Font f, Font fs, Brush ink, Brush dim)
         {
             var ci = Data.Culture;
-            g.DrawString(I18n.T("Comparación con el periodo anterior"), fh, ink, body.Left, y, PagePaint.Typo);
+            g.DrawString(I18n.T("Previous period comparison"), fh, ink, body.Left, y, PagePaint.Typo);
             y += fh.GetHeight(g) + 8;
             if (Prev == null || Prev.Count == 0)
             {
-                g.DrawString(I18n.T("No hay lecturas en el periodo anterior ({0}): no se puede comparar.", PrevPeriod == null ? "" : PrevPeriod.Label(ci, Data.Local)), f, dim,
+                g.DrawString(I18n.T("No readings in the previous period ({0}): no comparison is possible.", PrevPeriod == null ? "" : PrevPeriod.Label(ci, Data.Local)), f, dim,
                     new RectangleF(body.Left, y, body.Width, f.GetHeight(g) * 2 + 2), PagePaint.Typo);
                 y += f.GetHeight(g) * 2 + 14;
                 return;
@@ -601,10 +601,10 @@ namespace GlucoPC
             using (var pen = new Pen(PagePaint.Rule, 1.5f))
             using (var right = new StringFormat(PagePaint.Typo) { Alignment = StringAlignment.Far })
             {
-                g.DrawString(I18n.T("Medida"), fb, dim, cx[0], y, PagePaint.Typo);
+                g.DrawString(I18n.T("Metric"), fb, dim, cx[0], y, PagePaint.Typo);
                 g.DrawString(prevLabel, fb, dim, new RectangleF(cx[0], y, cx[1] - cx[0], rh), right);
-                g.DrawString(I18n.T("Actual"), fb, dim, new RectangleF(cx[1], y, cx[2] - cx[1], rh), right);
-                g.DrawString(I18n.T("Cambio"), fb, dim, new RectangleF(cx[2], y, cx[3] - cx[2], rh), right);
+                g.DrawString(I18n.T("Current"), fb, dim, new RectangleF(cx[1], y, cx[2] - cx[1], rh), right);
+                g.DrawString(I18n.T("Change"), fb, dim, new RectangleF(cx[2], y, cx[3] - cx[2], rh), right);
                 y += rh; g.DrawLine(pen, body.Left, y - 4, body.Right, y - 4);
                 foreach (var row in Comparison)
                 {
@@ -638,13 +638,13 @@ namespace GlucoPC
             using (var ink = new SolidBrush(PagePaint.Ink))
             using (var dim = new SolidBrush(PagePaint.Dim))
             {
-                g.DrawString(I18n.T("Glucosa") + " \u00b7 " + Gl.Unit(Data.Mmol), fh, ink, body.Left, body.Top, PagePaint.Typo);
+                g.DrawString(I18n.T("Glucose") + " \u00b7 " + Gl.Unit(Data.Mmol), fh, ink, body.Left, body.Top, PagePaint.Typo);
                 float capH = fs.GetHeight(g) * 2 + 8;
                 var rc = new RectangleF(body.Left, body.Top + fh.GetHeight(g) + 20, body.Width, body.Height - fh.GetHeight(g) - 20 - capH - 10);
                 var vals = Data.Range(Period.From, Period.Last);
-                if (vals.Count == 0) g.DrawString(I18n.T("Sin datos en este periodo"), f, dim, rc.Left, rc.Top + rc.Height / 2, PagePaint.Typo);
+                if (vals.Count == 0) g.DrawString(I18n.T("No data in this period"), f, dim, rc.Left, rc.Top + rc.Height / 2, PagePaint.Typo);
                 else Draw.Chart(g, rc, vals, Period.From, Period.To, Data.Settings, true, f, PagePaint.Rule, PagePaint.Dim);
-                g.DrawString(I18n.T("Banda sombreada: tu rango objetivo. Un hueco en la línea: no hay lecturas. En periodos largos cada punto es una media y la línea clara muestra la lectura más baja y la más alta."),
+                g.DrawString(I18n.T("Shaded band: your target range. A gap in the line: no readings. Over long periods each point is an average, and the light line shows the lowest and highest reading."),
                     fs, dim, new RectangleF(body.Left, body.Bottom - capH, body.Width, capH), PagePaint.Typo);
             }
         }
@@ -658,11 +658,11 @@ namespace GlucoPC
             using (var dim = new SolidBrush(PagePaint.Dim))
             using (var ink = new SolidBrush(PagePaint.Ink))
             {
-                g.DrawString(I18n.T("Glucosa") + " \u00b7 " + Gl.Unit(Data.Mmol), fh, ink, body.Left, body.Top, PagePaint.Typo);
+                g.DrawString(I18n.T("Glucose") + " \u00b7 " + Gl.Unit(Data.Mmol), fh, ink, body.Left, body.Top, PagePaint.Typo);
                 float capH = f.GetHeight(g) * 3 + 8;
                 var rc = new RectangleF(body.Left, body.Top + fh.GetHeight(g) + 20, body.Width, body.Height - fh.GetHeight(g) - 20 - capH - 10);
                 DrawAgpChart(g, rc, Agp, Data.Settings, f, PagePaint.Dim, PagePaint.Rule, PagePaint.Accent);
-                g.DrawString(I18n.T("La línea es la mediana; las bandas contienen el 50 % y el 90 % centrales de las lecturas de cada media hora. Las medias horas sin datos suficientes quedan vacías.") + " " + I18n.T(MainForm.AgpDaysNote), f, dim, new RectangleF(body.Left, body.Bottom - capH, body.Width, capH), PagePaint.Typo);
+                g.DrawString(I18n.T("The line is the median; the bands hold the middle 50% and 90% of each half hour's readings. Half hours without enough data are left empty.") + " " + I18n.T(MainForm.AgpDaysNote), f, dim, new RectangleF(body.Left, body.Bottom - capH, body.Width, capH), PagePaint.Typo);
             }
         }
 
@@ -675,7 +675,7 @@ namespace GlucoPC
             bool any = Enumerable.Range(0, B).Any(b => !double.IsNaN(agp[b, 2]));
             using (var db = new SolidBrush(dim))
             {
-                if (!any) { g.DrawString(I18n.T(res.Any ? "Datos insuficientes" : "Sin datos en este periodo"), f, db, rc.Left, rc.Top + rc.Height / 2, PagePaint.Typo); return; }
+                if (!any) { g.DrawString(I18n.T(res.Any ? "Insufficient Data" : "No data in this period"), f, db, rc.Left, rc.Top + rc.Height / 2, PagePaint.Typo); return; }
                 string lo = Gl.Fmt(s.TargetMin, s.UseMmol), hi = Gl.Fmt(s.TargetMax, s.UseMmol);
                 float fh = f.GetHeight(g), lab = Math.Max(g.MeasureString(lo, f, int.MaxValue, PagePaint.Typo).Width, g.MeasureString(hi, f, int.MaxValue, PagePaint.Typo).Width) + 12;
                 var plot = new RectangleF(rc.X + lab, rc.Y + fh / 2 + 4, rc.Width - lab, rc.Height - fh - fh / 2 - 14);
@@ -725,7 +725,7 @@ namespace GlucoPC
             using (var f = PagePaint.F(13f))
             using (var dim = new SolidBrush(PagePaint.Dim))
             using (var sf = new StringFormat(PagePaint.Typo) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(reason ?? I18n.T("No hay datos suficientes para este gráfico en este periodo."), f, dim, new RectangleF(body.Left, body.Top, body.Width, body.Height * 0.6f), sf);
+                g.DrawString(reason ?? I18n.T("There is not enough data for this chart in this period."), f, dim, new RectangleF(body.Left, body.Top, body.Width, body.Height * 0.6f), sf);
         }
 
         void DrawReportBody(Graphics g, Rectangle body, Bitmap pic)
@@ -826,7 +826,7 @@ namespace GlucoPC
             {
                 rowH = (int)Math.Ceiling(f.GetHeight(g) * 1.16);
                 infoH = (int)Math.Ceiling(f.GetHeight(g)) + 12;
-                float tw = g.MeasureString(I18n.T("Hora"), fb, int.MaxValue, PagePaint.Typo).Width;
+                float tw = g.MeasureString(I18n.Tc("clock", "Time"), fb, int.MaxValue, PagePaint.Typo).Width;
                 tw = Math.Max(tw, g.MeasureString(TimeText(new DateTime(2000, 1, 1, 22, 59, 0), false, TimeSpan.Zero), f, int.MaxValue, PagePaint.Typo).Width);
                 if (rows.Any(r => Ambiguous(r.Time))) tw = Math.Max(tw, g.MeasureString(TimeText(new DateTime(2000, 1, 1, 22, 59, 0), true, TimeSpan.FromHours(-10)), f, int.MaxValue, PagePaint.Typo).Width);
                 float dw = g.MeasureString(DateText(new DateTime(2000, 12, 28), true), fb, int.MaxValue, PagePaint.Typo).Width;
@@ -908,12 +908,12 @@ namespace GlucoPC
                 var oldSm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.None;
                 if (rows.Count == 0 || p >= PagesL.Count)
                 {
-                    g.DrawString(I18n.T("No hay lecturas en este periodo."), f, dim, x0, top, PagePaint.Typo);
+                    g.DrawString(I18n.T("No readings in this period."), f, dim, x0, top, PagePaint.Typo);
                     return;
                 }
                 var on = ReadingsOn(p).ToList();
-                string info = I18n.T("Hora local") + "   \u00b7   " + Gl.Unit(data.Mmol);
-                string count = I18n.T("Lecturas {0}–{1} de {2}", (on[0] + 1).ToString("N0", data.Culture), (on[on.Count - 1] + 1).ToString("N0", data.Culture), rows.Count.ToString("N0", data.Culture));
+                string info = I18n.T("Local time") + "   \u00b7   " + Gl.Unit(data.Mmol);
+                string count = I18n.T("Readings {0}–{1} of {2}", (on[0] + 1).ToString("N0", data.Culture), (on[on.Count - 1] + 1).ToString("N0", data.Culture), rows.Count.ToString("N0", data.Culture));
                 g.DrawString(info, fb, ink, x0, top, PagePaint.Typo);
                 g.DrawString(count, f, dim, new RectangleF(x0, top, geo.ContentW, infoH), right);
                 int y0 = top + infoH;
@@ -922,7 +922,7 @@ namespace GlucoPC
                 {
                     int x = x0 + b * (blockW + Gap);
                     g.FillRectangle(head, x, y0, blockW, rowH);
-                    g.DrawString(I18n.T("Hora"), fb, ink, x + Pad, y0 + 3, PagePaint.Typo);
+                    g.DrawString(I18n.Tc("clock", "Time"), fb, ink, x + Pad, y0 + 3, PagePaint.Typo);
                     g.DrawString(Gl.Unit(data.Mmol), fb, ink, new RectangleF(x, y0 + 3, blockW - Pad, rowH), right);
                     int band = 0;
                     for (int k = 0; k < blocks[b].Count; k++)

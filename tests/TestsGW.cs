@@ -109,7 +109,7 @@ namespace GlucoPC.Tests
             Legal.SetForTest(d, PrivacyDoc());
             TermsGate.ShowHook = dlg => { text = string.Join("\n", Descendants(dlg).Select(c => c.Text)); return false; };
             Ok(!TermsGate.Run(DialogSettings(), false), "not accepted: GlucoWin does not run");
-            Ok(text != null && text.Contains(I18n.T("GlucoWin ahora protege el registro de tu aceptación con tu cuenta de Windows. Revisa y acepta los Términos de nuevo en este PC. Tu historial de glucosa y tu configuración no cambian.")),
+            Ok(text != null && text.Contains(I18n.T("GlucoWin now protects your acceptance record with your Windows account. Please review and accept the Terms again on this PC. Your glucose history and settings are not affected.")),
                 "the dialog says why the Terms are asked again");
             Eq(legacyBytes.Length, File.ReadAllBytes(LegalFile).Length, "declining changes nothing");
             // accepting again: the earlier file is archived as it was; the new record is protected and holds only the new event
@@ -168,7 +168,7 @@ namespace GlucoPC.Tests
         static void Test_GW01_ProtectionFailureSavesNothing()
         {
             // the dialog's message for a Windows protection failure exists in every language
-            foreach (var lang in new[] { "en", "de", "fr", "it", "pt", "nl", "pl", "ru", "tr", "ja", "zh", "fil" })
+            foreach (var lang in new[] { "es", "de", "fr", "it", "pt", "nl", "pl", "ru", "tr", "ja", "zh", "fil" })
                 Ok(Regex.IsMatch(File.ReadAllText(@"lang\" + lang + ".txt"), "(?m)^698\\|"), "the protection-failure message is translated (" + lang + ")");
             string src = File.ReadAllText(@"src\TermsDialog.cs");
             Ok(src.IndexOf("catch (System.Security.Cryptography.CryptographicException)", StringComparison.Ordinal) > 0, "the dialog handles a protection failure on its own");
@@ -368,7 +368,7 @@ namespace GlucoPC.Tests
                 var run = RunExport(s, target, false);
                 Ok(run.Saved && !run.Asked, "a complete copy is saved without a warning");
                 Ok(run.Picked != null && !run.Picked.Contains("-partial"), "it is not named partial");
-                Ok(run.Message != null && run.Message.Contains(I18n.T("Copia guardada: {0} lecturas.", 10)), "it says how many readings were saved");
+                Ok(run.Message != null && run.Message.Contains(I18n.T("Backup saved: {0} readings.", 10)), "it says how many readings were saved");
                 Ok(File.ReadAllBytes(target).Take(3).SequenceEqual(new byte[] { 0xEF, 0xBB, 0xBF }), "the file keeps its UTF-8 marker");
                 Eq(10, HistoryBackup.Parse(File.ReadAllText(target)).Rows.Count, "every reading is in the copy");
                 var after = DataHashes();
@@ -424,8 +424,8 @@ namespace GlucoPC.Tests
                 Ok(no.Asked && !no.Saved && no.Picked == null && !File.Exists(target), "declining the warning saves nothing");
                 var yes = RunExport(s, target, true);
                 Ok(yes.Saved && yes.Picked != null && yes.Picked.EndsWith("-partial.csv"), "a partial copy is named -partial");
-                Ok(yes.Message != null && yes.Message.Contains(I18n.T("Copia PARCIAL guardada: {0} lecturas. Faltan las partes del historial que no se pudieron leer.", 30)), "it is reported as PARTIAL");
-                Ok(yes.Message != null && !yes.Message.Contains(I18n.T("Copia guardada: {0} lecturas.", 30)), "it is never reported as a full copy");
+                Ok(yes.Message != null && yes.Message.Contains(I18n.T("PARTIAL copy saved: {0} readings. The parts of the history that could not be read are missing.", 30)), "it is reported as PARTIAL");
+                Ok(yes.Message != null && !yes.Message.Contains(I18n.T("Backup saved: {0} readings.", 30)), "it is never reported as a full copy");
                 Eq(30, HistoryBackup.Parse(File.ReadAllText(target)).Rows.Count, "the partial copy holds what could be read");
                 var after = DataHashes();
                 Ok(before.Count == after.Count && before.All(kv => after.ContainsKey(kv.Key) && after[kv.Key] == kv.Value), "no history file was changed, repaired or removed");
@@ -448,11 +448,11 @@ namespace GlucoPC.Tests
             {
                 var s = new AppSettings();
                 var none = RunExport(s, target, true);
-                Ok(!none.Saved && none.Picked == null && none.Message == I18n.T("No hay lecturas para exportar."), "no history: nothing to export");
+                Ok(!none.Saved && none.Picked == null && none.Message == I18n.T("There are no readings to export."), "no history: nothing to export");
                 File.WriteAllText(Path.Combine(Paths.Dir, "history.dat"), "not a GlucoWin file\n");
                 var bad = RunExport(s, target, true);
                 Ok(!bad.Saved && bad.Picked == null && !File.Exists(target), "only unreadable history: no copy is saved");
-                Eq(I18n.T("No se pudo leer ninguna lectura del historial en este PC, así que no se ha guardado ninguna copia. Los archivos del historial no se han modificado."), bad.Message, "the user is told nothing could be read");
+                Eq(I18n.T("No readings could be read from the history on this PC, so no copy was saved. The history files have not been changed."), bad.Message, "the user is told nothing could be read");
                 Eq("not a GlucoWin file\n", File.ReadAllText(Path.Combine(Paths.Dir, "history.dat")), "the file is left as it was");
             }
             finally

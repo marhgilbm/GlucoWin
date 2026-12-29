@@ -414,10 +414,10 @@
 440|Suivez la glycémie de plusieurs personnes à la fois (famille, enfants, conjoint...).
 441|Plusieurs personnes
 442|Suivre plusieurs personnes
-443|Désactivé : GlucoWin n'affiche que la personne de « Source de données ».
+443|Désactivé : GlucoWin n'affiche que la personne de \"Source de données\".
 444|Activez-le pour ajouter autant de personnes que vous voulez. Chacune a son propre compte ou serveur, son historique et ses alarmes.
 445|Nom de la personne principale
-446|Celle de « Source de données ». Facultatif.
+446|Celle de \"Source de données\". Facultatif.
 447|Afficher tout le monde dans l'overlay
 448|Une ligne par personne sous la valeur principale.
 449|Personne {0}
@@ -426,7 +426,7 @@
 452|Utiliser le compte de la personne principale
 453|Retirer la personne
 454|Retirer {0} ? Ses réglages et son historique sur ce PC seront supprimés.
-455|« Utiliser le compte de la personne principale » sert si vous suivez plusieurs personnes avec le même compte : appuyez ensuite sur « Rechercher » et choisissez le patient.
+455|\"Utiliser le compte de la personne principale\" sert si vous suivez plusieurs personnes avec le même compte : appuyez ensuite sur \"Rechercher\" et choisissez le patient.
 456|Ajouter une personne
 457|Vous pouvez ajouter autant de personnes que vous voulez. Les mots de passe sont chiffrés avec votre utilisateur Windows.
 458|Envoyer au téléphone (PhoneBox)

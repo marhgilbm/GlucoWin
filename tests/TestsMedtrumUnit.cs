@@ -12,16 +12,16 @@ namespace GlucoPC.Tests
     static partial class Runner
     {
         static readonly string[] MedUnitTexts = {
-            "Unidad de los valores de Medtrum", "Sin comprobar (se leen en mmol/L)", "Comprobar con mi app...", "Comprobando con Medtrum...",
-            "Medtrum: el valor {0} no encaja con la unidad elegida para Medtrum y no se muestra. Comprueba la unidad en la configuración de la conexión.",
-            "Medtrum envía ahora el valor {0}, que GlucoWin leería como {1} ({2}).\n\n¿Coincide con lo que muestra ahora tu app de Medtrum?",
-            "Medtrum envía ahora el valor {0}, que no es un valor de glucosa válido ni en mmol/L ni en mg/dL. Vuelve a comprobarlo cuando haya una lectura nueva.",
-            "No se pudo leer el valor actual de Medtrum: {0}", "Unidad comprobada: GlucoWin leerá los valores de Medtrum en {0}.",
-            "Si no coincide, espera a que tu app de Medtrum muestre una lectura nueva y vuelve a comprobarlo. Mientras tanto GlucoWin mantiene la unidad actual.",
-            "Medtrum ha enviado un valor que no encaja con la unidad configurada, así que no se muestra.\n\n¿Comprobar ahora la unidad con tu app de Medtrum?",
-            "Medtrum ha enviado para {0} un valor que no encaja con la unidad configurada, así que no se muestra. Comprueba la unidad en Personas.",
-            "Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno.",
-            "Elige primero el paciente." };
+            "Unit of Medtrum values", "Not checked (read as mmol/L)", "Check with my app...", "Checking with Medtrum...",
+            "Medtrum: the value {0} doesn't fit the unit set for Medtrum, so it isn't shown. Check the unit in the connection settings.",
+            "Medtrum is sending the value {0}, which GlucoWin would read as {1} ({2}).\n\nDoes that match what your Medtrum app shows right now?",
+            "Medtrum is sending the value {0}, which isn't a valid glucose value in mmol/L or mg/dL. Check again when there's a new reading.",
+            "Couldn't read Medtrum's current value: {0}", "Unit checked: GlucoWin will read Medtrum's values in {0}.",
+            "If it doesn't match, wait until your Medtrum app shows a new reading and check again. Until then GlucoWin keeps the current unit.",
+            "Medtrum sent a value that doesn't fit the unit set for it, so it isn't shown.\n\nCheck the unit with your Medtrum app now?",
+            "Medtrum sent a value for {0} that doesn't fit the unit set for it, so it isn't shown. Check the unit in People.",
+            "Compare the value with your Medtrum app to confirm the unit. A wrong unit never shows false values: it shows none.",
+            "Choose the patient first." };
 
         static Reading MedParse(MedtrumSource m, string g, string unit)
         {
@@ -104,7 +104,7 @@ namespace GlucoPC.Tests
             string lang = I18n.Lang;
             try
             {
-                foreach (var code in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var code in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(code);
                     foreach (var es in MedUnitTexts) Ok(I18n.T(es) != es, "MEDUNIT: \"" + es.Substring(0, Math.Min(40, es.Length)) + "\" translated to " + code);

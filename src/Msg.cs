@@ -38,10 +38,11 @@ namespace GlucoPC
         /// English. The values are put in as they are (they are never read as a template).</summary>
         public static Msg T(string template, params object[] args)
         {
-            if (args == null || args.Length == 0) return new Msg(I18n.T(template), I18n.EnglishOf(template));
+            // the template is the English text (the code is written in English), so the log line needs no lookup at all
+            if (args == null || args.Length == 0) return new Msg(I18n.T(template), template);
             string en;
-            try { en = string.Format(CultureInfo.InvariantCulture, I18n.EnglishOf(template), args); }
-            catch (FormatException) { en = I18n.EnglishOf(template); }
+            try { en = string.Format(CultureInfo.InvariantCulture, template, args); }
+            catch (FormatException) { en = template; }
             return new Msg(I18n.T(template, args), en);
         }
 

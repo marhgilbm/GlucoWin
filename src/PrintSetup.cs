@@ -43,16 +43,16 @@ namespace GlucoPC
         {
             printers = printers ?? new string[0];
             this.count = Math.Max(1, count); this.current = Math.Max(0, Math.Min(this.count - 1, current));
-            Text = I18n.T("Imprimir");
+            Text = I18n.T("Print");
             AccessibleName = Text;
             Font = Theme.Base; BackColor = Theme.Bg; ForeColor = Theme.Fg;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.Manual; ShowInTaskbar = false;
             Body.BackColor = Bar.BackColor = flow.BackColor = buttons.BackColor = Theme.Bg;
 
-            flow.Controls.Add(Head(I18n.T("Impresora")));
+            flow.Controls.Add(Head(I18n.T("Printer")));
             PrinterList.Anchor = AnchorStyles.Left;
-            PrinterList.AccessibleName = I18n.T("Impresora");
+            PrinterList.AccessibleName = I18n.T("Printer");
             foreach (var p in printers) PrinterList.Items.Add(p);
             widest = printers.Select(p => TextRenderer.MeasureText(p, PrinterList.Font).Width).DefaultIfEmpty(0).Max() + Theme.S(48);
             PrinterList.SelectedIndexChanged += delegate { ShowFullName(); };
@@ -60,35 +60,35 @@ namespace GlucoPC
             if (printers.Length > 0) PrinterList.SelectedIndex = di >= 0 ? di : 0;
             flow.Controls.Add(PrinterList);
 
-            flow.Controls.Add(Head(I18n.T("Páginas")));
-            AllRadio = Radio(I18n.T("Todas las páginas ({0})", this.count), true);
-            CurrentRadio = Radio(I18n.T("Página actual ({0})", this.current + 1), false);
-            SomeRadio = Radio(I18n.T("Páginas"), false);
-            FromBox = Num(1, this.count, 1, I18n.T("Desde")); ToBox = Num(1, this.count, this.count, I18n.T("Hasta"));
+            flow.Controls.Add(Head(I18n.T("Pages")));
+            AllRadio = Radio(I18n.T("All pages ({0})", this.count), true);
+            CurrentRadio = Radio(I18n.T("Current page ({0})", this.current + 1), false);
+            SomeRadio = Radio(I18n.T("Pages"), false);
+            FromBox = Num(1, this.count, 1, I18n.T("From")); ToBox = Num(1, this.count, this.count, I18n.T("To"));
             var range = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Theme.Bg, Margin = new Padding(Theme.S(20), 0, 0, 0) };
-            range.Controls.Add(Small(I18n.T("Desde"))); range.Controls.Add(FromBox);
-            range.Controls.Add(Small(I18n.T("Hasta"))); range.Controls.Add(ToBox);
+            range.Controls.Add(Small(I18n.T("From"))); range.Controls.Add(FromBox);
+            range.Controls.Add(Small(I18n.T("To"))); range.Controls.Add(ToBox);
             EventHandler some = delegate { SomeRadio.Checked = true; };
             FromBox.ValueChanged += some; ToBox.ValueChanged += some;
             flow.Controls.Add(AllRadio); flow.Controls.Add(CurrentRadio); flow.Controls.Add(SomeRadio); flow.Controls.Add(range);
 
-            flow.Controls.Add(Head(I18n.T("Copias")));
-            CopiesBox = Num(1, 99, 1, I18n.T("Copias"));
+            flow.Controls.Add(Head(I18n.T("Copies")));
+            CopiesBox = Num(1, 99, 1, I18n.T("Copies"));
             flow.Controls.Add(CopiesBox);
 
             // fixed: landscape on the report's paper
-            flow.Controls.Add(Head(I18n.T("Papel")));
+            flow.Controls.Add(Head(I18n.T("Paper")));
             var paper = new Label { AutoSize = true, ForeColor = Theme.Fg, Margin = new Padding(0, Theme.S(2), 0, 0),
-                Text = (letter ? I18n.T("Carta (Letter)") : "A4") + " \u00b7 " + I18n.T("Horizontal") };
-            paper.AccessibleName = I18n.T("Papel") + ": " + paper.Text;
+                Text = (letter ? I18n.T("Letter") : "A4") + " \u00b7 " + I18n.T("Landscape") };
+            paper.AccessibleName = I18n.T("Paper") + ": " + paper.Text;
             flow.Controls.Add(paper);
-            flow.Controls.Add(Small(I18n.T("Los informes se imprimen siempre en horizontal.")));
+            flow.Controls.Add(Small(I18n.T("Reports always print in landscape.")));
 
             ErrorLabel = new Label { AutoSize = true, ForeColor = Color.FromArgb(229, 57, 53), Visible = false, Margin = new Padding(0, Theme.S(10), 0, 0), MaximumSize = new Size(Theme.S(360), 0) };
             flow.Controls.Add(ErrorLabel);
 
-            OkButton = TermsDialog.Btn(I18n.T("Imprimir"), true);
-            CancelBtn = TermsDialog.Btn(I18n.T("Cancelar"), false);
+            OkButton = TermsDialog.Btn(I18n.T("Print"), true);
+            CancelBtn = TermsDialog.Btn(I18n.T("Cancel"), false);
             OkButton.Click += delegate { if (TryAccept()) { DialogResult = DialogResult.OK; Close(); } };
             CancelBtn.DialogResult = DialogResult.Cancel;
             OkButton.Enabled = printers.Length > 0;
@@ -172,7 +172,7 @@ namespace GlucoPC
             int mode = SomeRadio.Checked ? SomePages : CurrentRadio.Checked ? CurrentPage : AllPages;
             int f, l; string err;
             string chosen = PrinterList.SelectedIndex >= 0 ? PrinterList.Items[PrinterList.SelectedIndex] as string : null;
-            if (chosen == null) err = I18n.T("Elige una impresora.");
+            if (chosen == null) err = I18n.T("Choose a printer.");
             else if (Range(mode, (int)FromBox.Value, (int)ToBox.Value, count, current, out f, out l, out err))
             {
                 err = Check != null ? Check(chosen) : null;
@@ -201,7 +201,7 @@ namespace GlucoPC
             first = 0; last = count - 1; error = null;
             if (mode == CurrentPage) { first = last = Math.Max(0, Math.Min(count - 1, current)); return true; }
             if (mode != SomePages) return true;
-            if (from < 1 || to > count || from > to) { error = I18n.T("Elige páginas entre 1 y {0}, con la primera antes de la última.", count); return false; }
+            if (from < 1 || to > count || from > to) { error = I18n.T("Choose pages between 1 and {0}, with the first before the last.", count); return false; }
             first = from - 1; last = to - 1;
             return true;
         }

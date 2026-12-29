@@ -229,10 +229,10 @@ namespace GlucoPC
         string Others(AlarmEntry e)
         {
             if (e == null) return "";
-            string main = MainLabel() ?? (!string.IsNullOrEmpty(S.MainName) ? S.MainName : I18n.T("Persona principal"));
+            string main = MainLabel() ?? (!string.IsNullOrEmpty(S.MainName) ? S.MainName : I18n.T("Main person"));
             var o = Pending.Where(x => x != e).Select(x => (x.Name ?? main) + " · " + AlarmTypes.Name(x.Type)
                 + (x.Type == AlarmTypes.Obsolete || x.Reading == null ? "" : " · " + Gl.Fmt(x.Reading.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol))).ToList();
-            return o.Count == 0 ? "" : I18n.T("También: {0}", string.Join("; ", o));
+            return o.Count == 0 ? "" : I18n.T("Also: {0}", string.Join("; ", o));
         }
     }
 }

@@ -222,7 +222,7 @@ namespace GlucoPC
                     {
                         float x = X(Gl.FromDate(tick));
                         g.DrawLine(gp, x, top, x, bottom);
-                        string lbl = step >= 24 ? tick.ToString(fmt) : (Gl.Use24 ? tick.ToString("HH:mm") : (tick.ToString("%h") + " " + (tick.Hour < 12 ? I18n.T("a. m.") : I18n.T("p. m."))));
+                        string lbl = step >= 24 ? tick.ToString(fmt) : (Gl.Use24 ? tick.ToString("HH:mm") : (tick.ToString("%h") + " " + (tick.Hour < 12 ? I18n.T("a.m.") : I18n.T("p.m."))));
                         var sz = g.MeasureString(lbl, font);
                         g.DrawString(lbl, font, tb, x - sz.Width / 2, bottom + 1);
                     }

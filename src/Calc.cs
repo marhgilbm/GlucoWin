@@ -406,7 +406,7 @@ namespace GlucoPC
             /// <summary>GW-CALC-17: Days = the calendar dates the half hour's readings come from (what is shown: "1 of 1 days");
             /// Windows = the separate observations of that time of day, where a night across midnight is one (GW-CALC-12).</summary>
             public int[] Windows = new int[Bins];
-            public const string FewDatesNote = "Limitado: datos de menos de 2 días", OneNightNote = "Limitado: una sola observación nocturna";
+            public const string FewDatesNote = "Limited: data from fewer than 2 days", OneNightNote = "Limited: a single overnight observation";
             /// <summary>Why a half hour is limited, translated: fewer than 2 dates, or 2 dates that are one overnight observation;
             /// empty when it isn't.</summary>
             public string LimitNote(int b) { return !Limited[b] ? "" : I18n.T(Days[b] < MinDays ? FewDatesNote : OneNightNote); }

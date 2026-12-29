@@ -783,7 +783,7 @@ namespace GlucoPC.Tests
             Ok(mf.Contains("old ? Draw.C(S.ColorObsolete) : Draw.ValueColor(S, r.Mgdl)"), "FA02: the tray icon greys an old value");
             Ok(qp.Contains("old ? Draw.C(S.ColorObsolete) : Draw.ValueColor(S, r.Mgdl)") && qp.Contains("Strike(old)"), "FA02: the quick panel greys and strikes through an old value");
             Ok(ov.Contains("now - r.Time >= S.ObsoleteMin * 60000L"), "FA02: the overlay uses the same 'Old value after' rule");
-            Ok(qp.Contains("if (r == null) { Strike(false); value.Text = I18n.T(\"Sin datos\")"), "FA01: no reading shows 'No data', never a number");
+            Ok(qp.Contains("if (r == null) { Strike(false); value.Text = I18n.T(\"No data\")"), "FA01: no reading shows 'No data', never a number");
             Ok(MainForm.OldMark.Length == 1 && MainForm.OldMark[0] == '\u231B', "FA02: the tooltip sign is one character (the tooltip holds 63)");
             // FA01: no reading yet, or none any more: no glucose alarm (owner decision D04-a); an old reading gives only the
             // "no recent data" alarm, never a low or high one (thresholds unchanged)
@@ -968,14 +968,14 @@ namespace GlucoPC.Tests
             string lang = I18n.Lang;
             try
             {
-                foreach (var code in new[] { "en", "de", "fil", "zh" })
+                foreach (var code in new[] { "en", "es", "de", "fil", "zh" })
                 {
                     I18n.Init(code);
-                    string t = I18n.T("Archivo no válido: ") + I18n.T("valores no válidos: ") + "People[1].Id";
-                    Ok(t.StartsWith(I18n.T("Archivo no válido: ")) && !Regex.IsMatch(t, @"\S:\S"), "WM04-O3: a translated label keeps the space before its value (" + code + "): " + t);
+                    string t = I18n.T("Invalid file: ") + I18n.T("invalid values: ") + "People[1].Id";
+                    Ok(t.StartsWith(I18n.T("Invalid file: ")) && !Regex.IsMatch(t, @"\S:\S"), "WM04-O3: a translated label keeps the space before its value (" + code + "): " + t);
                 }
                 I18n.Init("en");
-                Eq("No new data.", I18n.T("Sin datos nuevos."), "WM04-O3: a text without a trailing space gets none");
+                Eq("No new data.", I18n.T("No new data."), "WM04-O3: a text without a trailing space gets none");
             }
             finally { I18n.Init(lang); }
         }

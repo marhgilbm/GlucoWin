@@ -146,13 +146,13 @@ namespace GlucoPC
         {
             switch (t)
             {
-                case VeryLow: return I18n.T("Muy baja");
-                case Low: return I18n.T("Baja");
-                case High: return I18n.T("Alta");
-                case VeryHigh: return I18n.T("Muy alta");
-                case Obsolete: return I18n.T("Sin datos");
-                case Rising: return I18n.T("Subida rápida");
-                case Falling: return I18n.T("Bajada rápida");
+                case VeryLow: return I18n.Tc("alarm", "Very low");
+                case Low: return I18n.Tc("alarm", "Low");
+                case High: return I18n.Tc("alarm", "High");
+                case VeryHigh: return I18n.Tc("alarm", "Very high");
+                case Obsolete: return I18n.T("No data");
+                case Rising: return I18n.T("Rising fast");
+                case Falling: return I18n.T("Falling fast");
             }
             return t;
         }

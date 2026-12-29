@@ -88,7 +88,7 @@ namespace GlucoPC.Tests
                         var period = VrField<ComboBox>(dlg, "period");
                         // EP-01: every range of the card, in order, then exactly one Custom dates item
                         Ok(period != null && period.Items.Count == ranges.Length + 1 && Enumerable.Range(0, ranges.Length).All(i => (string)period.Items[i] == names[i])
-                            && (string)period.Items[ranges.Length] == I18n.T("Fechas personalizadas"), "EP: " + kind + ": the card's ranges are offered, then Custom dates");
+                            && (string)period.Items[ranges.Length] == I18n.T("Custom dates"), "EP: " + kind + ": the card's ranges are offered, then Custom dates");
                         if (period == null) continue;
                         Eq("24 h", period.SelectedItem as string, "EP: " + kind + ": starts on the card's range");
                         Ok(built.Count > 0 && built.Last().SpanHours == 24, "EP: " + kind + ": first preview uses the card's range");

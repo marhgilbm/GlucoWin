@@ -39,7 +39,7 @@ namespace GlucoPC
         {
             string dir = Path.Combine(Paths.Dir, name);
             if (Directory.Exists(dir) && (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
-                { var em = Msg.T("La carpeta de GlucoWin no es segura (es un enlace)."); throw Msg.Tag(new IOException(em.Shown), em); }
+                { var em = Msg.T("The GlucoWin folder is not safe (it is a link)."); throw Msg.Tag(new IOException(em.Shown), em); }
             Directory.CreateDirectory(dir);
             return dir;
         }
@@ -71,14 +71,14 @@ namespace GlucoPC
         /// <summary>Reads a whole local file once, refusing anything over max bytes.</summary>
         static byte[] ReadLocal(string path, long max)
         {
-            if (!IsLocalPath(path)) { var em = Msg.T("Solo se pueden usar archivos de este PC (no de una carpeta de red)."); throw Msg.Tag(new IOException(em.Shown), em); }
+            if (!IsLocalPath(path)) { var em = Msg.T("Only files on this PC can be used (not from a network folder)."); throw Msg.Tag(new IOException(em.Shown), em); }
             using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                if (fs.Length > max) { var em = Msg.T("El archivo es demasiado grande."); throw Msg.Tag(new IOException(em.Shown), em); }
+                if (fs.Length > max) { var em = Msg.T("The file is too large."); throw Msg.Tag(new IOException(em.Shown), em); }
                 var b = new byte[fs.Length];
                 int off = 0, n;
                 while (off < b.Length && (n = fs.Read(b, off, b.Length - off)) > 0) off += n;
-                if (off != b.Length || fs.ReadByte() != -1) { var em = Msg.T("El archivo cambió mientras se leía."); throw Msg.Tag(new IOException(em.Shown), em); }
+                if (off != b.Length || fs.ReadByte() != -1) { var em = Msg.T("The file changed while it was being read."); throw Msg.Tag(new IOException(em.Shown), em); }
                 return b;
             }
         }
@@ -113,17 +113,17 @@ namespace GlucoPC
         /// file, and pictures too big to draw safely (dimensions, total pixels, animation frames).</summary>
         internal static Bitmap DecodeImage(byte[] b)
         {
-            if (b == null || b.Length > MaxImageBytes) { var em = Msg.T("El archivo es demasiado grande."); throw Msg.Tag(new IOException(em.Shown), em); }
-            if (ImageKind(b) == null) { var em = Msg.T("No es una imagen JPG, PNG, BMP o GIF."); throw Msg.Tag(new IOException(em.Shown), em); }
+            if (b == null || b.Length > MaxImageBytes) { var em = Msg.T("The file is too large."); throw Msg.Tag(new IOException(em.Shown), em); }
+            if (ImageKind(b) == null) { var em = Msg.T("It isn't a JPG, PNG, BMP or GIF image."); throw Msg.Tag(new IOException(em.Shown), em); }
             using (var ms = new MemoryStream(b, false))
             using (var img = Image.FromStream(ms, false, true))
             {
                 if (img.Width <= 0 || img.Height <= 0 || img.Width > MaxSide || img.Height > MaxSide || (long)img.Width * img.Height > MaxPixels)
-                    { var em = Msg.T("La imagen es demasiado grande (máximo {0} × {0} píxeles).", MaxSide); throw Msg.Tag(new IOException(em.Shown), em); }
+                    { var em = Msg.T("The image is too large (maximum {0} × {0} pixels).", MaxSide); throw Msg.Tag(new IOException(em.Shown), em); }
                 try
                 {
                     if (img.FrameDimensionsList.Contains(FrameDimension.Time.Guid) && img.GetFrameCount(FrameDimension.Time) > MaxFrames)
-                        { var em = Msg.T("La imagen tiene demasiados fotogramas."); throw Msg.Tag(new IOException(em.Shown), em); }
+                        { var em = Msg.T("The image has too many frames."); throw Msg.Tag(new IOException(em.Shown), em); }
                 }
                 catch (IOException) { throw; }
                 catch { } // no frame information: a still picture
@@ -168,7 +168,7 @@ namespace GlucoPC
         {
             var b = ReadLocal(source, MaxSoundBytes);
             string ext = SoundKind(b);
-            if (ext == null) { var em = Msg.T("No es un sonido WAV, MP3 o WMA."); throw Msg.Tag(new IOException(em.Shown), em); }
+            if (ext == null) { var em = Msg.T("It isn't a WAV, MP3 or WMA sound."); throw Msg.Tag(new IOException(em.Shown), em); }
             return SaveOwned(SoundFolder, ext, b);
         }
 

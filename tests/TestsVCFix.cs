@@ -146,7 +146,7 @@ namespace GlucoPC.Tests
                     {
                         Eq(1, d2.RawRows.Count(r => r.Mgdl == 333), "VC01: a fresh revision has the late reading once in the raw rows");
                         Eq(refCount + 1, d2.Cur.Count, "VC01: ... and once in the summary");
-                        Eq(VfSum(VfTable(before, 10), I18n.T("Lecturas")) + 1, VfSum(VfTable(d2, 10), I18n.T("Lecturas")), "VC01: ... and once in Distribution");
+                        Eq(VfSum(VfTable(before, 10), I18n.T("Readings")) + 1, VfSum(VfTable(d2, 10), I18n.T("Readings")), "VC01: ... and once in Distribution");
                         var dr = VfRow(VfTable(d2, 9), "2026-12-23");
                         Ok(dr != null && dr[2] == "333", "VC01: ... and is the day's highest in Daily range (" + (dr == null ? "none" : dr[2]) + ")");
                         var g0 = VfRow(VfTable(before, 2), "2026-12-20"); var g1 = VfRow(VfTable(d2, 2), "2026-12-20");
@@ -193,7 +193,7 @@ namespace GlucoPC.Tests
                     Eq(288, VfInt(VfRow(dr, "2026-12-25")[4]), "VC02: daily range 25 Dec: 288 readings");
                     // Distribution
                     var dist = VfTable(d, 10);
-                    Eq(inPeriod, VfSum(dist, I18n.T("Lecturas")), "VC02: distribution: the period's readings only");
+                    Eq(inPeriod, VfSum(dist, I18n.T("Readings")), "VC02: distribution: the period's readings only");
                     Ok(!dist.Skip(1).Any(r => VfInt(r[3]) > 0 && double.Parse(r[0], CultureInfo.InvariantCulture) >= 390), "VC02: distribution: no 390 or 399 bin");
                     // Average by hour of day
                     var hr = VfTable(d, 4);
@@ -204,7 +204,7 @@ namespace GlucoPC.Tests
                     }
                     var h11 = VfRow(hr, "11:00");
                     Ok(h11 != null && h11[2] == "36" && h11[1] == "123", "VC02: average by hour 11:00: 36 readings, mean 123 with the 222 (" + string.Join("|", h11 ?? new string[0]) + ")");
-                    Eq(inPeriod, VfSum(hr, I18n.T("Lecturas")), "VC02: average by hour: the period's readings only");
+                    Eq(inPeriod, VfSum(hr, I18n.T("Readings")), "VC02: average by hour: the period's readings only");
                     // In range by hour and by weekday
                     var tir = VfTable(d, 7);
                     foreach (var h in new[] { "12:00", "18:00" })
@@ -212,9 +212,9 @@ namespace GlucoPC.Tests
                         var r = VfRow(tir, h);
                         Ok(r != null && r[1] == "0.0" && r[2] == "100.0" && r[3] == "0.0" && r[4] == "24", "VC02: in range by hour " + h + ": all in range over 24 readings, nothing from after the cutoff (" + string.Join("|", r ?? new string[0]) + ")");
                     }
-                    Eq(inPeriod, VfSum(tir, I18n.T("Lecturas")), "VC02: in range by hour: the period's readings only");
+                    Eq(inPeriod, VfSum(tir, I18n.T("Readings")), "VC02: in range by hour: the period's readings only");
                     var wd = VfTable(d, 8);
-                    Eq(inPeriod, VfSum(wd, I18n.T("Lecturas")), "VC02: by weekday: the period's readings only");
+                    Eq(inPeriod, VfSum(wd, I18n.T("Readings")), "VC02: by weekday: the period's readings only");
                     string sat = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(DayOfWeek.Saturday);
                     var rs = VfRow(wd, sat);
                     Ok(rs != null && rs[4] == "121", "VC02: by weekday, Saturday 26 Dec: mean 121 with the 222, not the 390s (" + string.Join("|", rs ?? new string[0]) + ")");
@@ -243,7 +243,7 @@ namespace GlucoPC.Tests
                     Ok(d.Error == null && d.Charts.Count == 4, "VC02: four charts for the finished range");
                     var r12 = VfRow(VfTable(d, 9), "2026-12-12");
                     Ok(r12 != null && r12[1] == "60" && r12[2] == "150" && r12[4] == "288", "VC02: daily range 12 Dec: 288 readings, no reading from the 13th (" + string.Join("|", r12 ?? new string[0]) + ")");
-                    Eq(3 * 288, VfSum(VfTable(d, 10), I18n.T("Lecturas")), "VC02: distribution: three whole days, midnight of the 13th not included");
+                    Eq(3 * 288, VfSum(VfTable(d, 10), I18n.T("Readings")), "VC02: distribution: three whole days, midnight of the 13th not included");
                     var g10 = VfRow(VfTable(d, 2), "2026-12-10");
                     Ok(g10 != null && g10[1] != "" && g10[3] == "150", "VC02: GMI 10 Dec uses the 14 days before the start (" + string.Join("|", g10 ?? new string[0]) + ")");
                     var e12 = VfRow(VfTable(d, 6), "2026-12-12");
@@ -286,7 +286,7 @@ namespace GlucoPC.Tests
                 var today = new DateTime(2026, 12, 26);
                 var s = V21010Settings(false);
                 var f = VfForm(s);
-                string noReadings = I18n.T("No hay lecturas en este periodo para este gráfico.");
+                string noReadings = I18n.T("There are no readings in this period for this chart.");
                 string dist = MainForm.DayViewName(10);
                 // readings long before the period only
                 var st = VfStore(VfEvery5(new DateTime(2026, 11, 1), new DateTime(2026, 11, 3), t => 120));
@@ -325,7 +325,7 @@ namespace GlucoPC.Tests
                 using (var d = VfVisit(st2, bad, o2, now, today, new MainForm.CardForExport(fb)))
                 {
                     Eq("stats,report,report,table,report,table", string.Join(",", d.Pages.Select(p => p.Kind)), "VC04: mixed: lows and highs unavailable (no table), daily range and distribution drawn");
-                    Ok(d.Charts[0].View == 6 && d.Charts[0].Body == null && d.Charts[0].Reason == I18n.T("Rango objetivo no válido"), "VC04: mixed: the unavailable chart says why (" + d.Charts[0].Reason + ")");
+                    Ok(d.Charts[0].View == 6 && d.Charts[0].Body == null && d.Charts[0].Reason == I18n.T("Invalid target range"), "VC04: mixed: the unavailable chart says why (" + d.Charts[0].Reason + ")");
                     Ok(VfRenders(d), "VC04: mixed: every page renders");
                 }
 
@@ -345,7 +345,7 @@ namespace GlucoPC.Tests
         /// alone could be output, if ticking one chart did not clear it, or if the new texts were missing in a language.</summary>
         static void Test_VCfix_05_SectionMessage()
         {
-            string msg = I18n.T("Elige al menos una sección del informe para continuar.");
+            string msg = I18n.T("Choose at least one report section to continue.");
             Ok(msg != "" && !msg.Contains("AGP"), "VC05: the message names no particular section (" + msg + ")");
             V21010At(TimeZoneInfo.Utc, new DateTime(2026, 12, 26, 12, 0, 0), now =>
             {
@@ -367,7 +367,7 @@ namespace GlucoPC.Tests
                     dlg.FlushPending();
                     var boxes = new List<CheckBox>(); var stack = new Stack<Control>(); stack.Push(dlg);
                     while (stack.Count > 0) { var c = stack.Pop(); var cb = c as CheckBox; if (cb != null) boxes.Add(cb); foreach (Control k in c.Controls) stack.Push(k); }
-                    foreach (var name in new[] { I18n.T("Resumen de estadísticas"), I18n.T("Gráfico del historial"), I18n.T("Patrones diarios (AGP)") })
+                    foreach (var name in new[] { I18n.T("Statistics summary"), I18n.T("History graph"), I18n.T("Daily patterns (AGP)") })
                     {
                         var b = boxes.FirstOrDefault(x => x.Text == name);
                         Ok(b != null, "VC05: dialog has " + name);
@@ -389,24 +389,24 @@ namespace GlucoPC.Tests
             string keep = I18n.Lang;
             try
             {
-                foreach (var es in new[] { "Elige al menos una sección del informe para continuar.", "No hay lecturas en este periodo para este gráfico.",
-                    "No hay datos suficientes para este gráfico en este periodo." })
+                foreach (var en in new[] { "Choose at least one report section to continue.", "There are no readings in this period for this chart.",
+                    "There is not enough data for this chart in this period." })
                 {
-                    var line = keys.FirstOrDefault(l => l.EndsWith("|" + es, StringComparison.Ordinal));
-                    Ok(line != null, "VC05: key for " + es);
+                    var line = keys.FirstOrDefault(l => l.EndsWith("|" + en, StringComparison.Ordinal));
+                    Ok(line != null, "VC05: key for " + en);
                     if (line == null) continue;
                     string id = line.Substring(0, line.IndexOf('|'));
-                    foreach (var lang in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                    foreach (var lang in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                     {
                         var tr = File.ReadAllLines(Path.Combine("lang", lang + ".txt")).FirstOrDefault(l => l.StartsWith(id + "|", StringComparison.Ordinal));
                         Ok(tr != null && tr.Length > id.Length + 1, "VC05: " + lang + " has " + id);
                         I18n.Init(lang);
-                        Ok(I18n.T(es) != es && tr != null && I18n.T(es) == tr.Substring(id.Length + 1), "VC05: " + lang + " looks up " + id);
+                        Ok(I18n.T(en) != en && tr != null && I18n.T(en) == tr.Substring(id.Length + 1), "VC05: " + lang + " looks up " + id);
                     }
-                    I18n.Init("es");
-                    Eq(es, I18n.T(es), "VC05: Spanish keeps its text for " + id);
+                    I18n.Init("en");
+                    Eq(en, I18n.T(en), "VC05: English keeps its text for " + id);
                 }
-                Ok(!keys.Any(l => l.EndsWith("|Elige al menos una sección: resumen de estadísticas, gráfico del historial o patrones diarios (AGP).", StringComparison.Ordinal)),
+                Ok(!File.ReadAllLines(Path.Combine("lang", "es.txt")).Any(l => l.EndsWith("|Elige al menos una sección: resumen de estadísticas, gráfico del historial o patrones diarios (AGP).", StringComparison.Ordinal)),
                     "VC05: the old three-section text is gone");
             }
             finally { I18n.Init(keep); }

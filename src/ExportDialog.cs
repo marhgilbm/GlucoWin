@@ -17,7 +17,7 @@ namespace GlucoPC
     /// own dialogs). Nothing here is saved: a name typed for one report is gone when the window closes.</summary>
     sealed class ExportDialog : Form
     {
-        internal const string StaleTextKey = "La persona, el historial o la selección del panel cambiaron. Cierra esta ventana y vuelve a abrirla para exportar los datos actuales.";
+        internal const string StaleTextKey = "The person, the history or the Dashboard selection changed. Close this window and open it again to export the current data.";
         internal static string StaleText { get { return I18n.T(StaleTextKey); } }
 
         readonly ExportTarget target;
@@ -72,7 +72,7 @@ namespace GlucoPC
             MinimumSize = new Size(Math.Min(Theme.S(520), wa.Width), Math.Min(Theme.S(440), wa.Height));
             BuildOptions();
             BuildBar();
-            preview.AccessibleName = I18n.T("Vista previa de impresión");
+            preview.AccessibleName = I18n.T("Print preview");
             preview.AccessibleRole = AccessibleRole.Graphic;
             preview.TabStop = true;
             preview.MouseWheel += (s, e) => Go(page + (e.Delta < 0 ? 1 : -1));
@@ -92,10 +92,10 @@ namespace GlucoPC
         {
             switch (k)
             {
-                case ExportKind.History: return I18n.T("Historial") + " \u2013 " + I18n.T("Vista previa de impresión");
-                case ExportKind.Statistics: return I18n.T("Estadísticas") + " \u2013 " + I18n.T("Vista previa de impresión");
-                case ExportKind.Report: return I18n.T("Informes") + " \u2013 " + I18n.T("Vista previa de impresión");
-                default: return I18n.T("Informe para la consulta médica");
+                case ExportKind.History: return I18n.T("History") + " \u2013 " + I18n.T("Print preview");
+                case ExportKind.Statistics: return I18n.T("Statistics") + " \u2013 " + I18n.T("Print preview");
+                case ExportKind.Report: return I18n.T("Reports") + " \u2013 " + I18n.T("Print preview");
+                default: return I18n.T("Doctor Visit Report");
             }
         }
 
@@ -143,7 +143,7 @@ namespace GlucoPC
 
             if (target.Multi)
             {
-                personLabel = new Label { Text = I18n.T("Persona:") + " " + target.PersonName, AutoSize = true, Font = Theme.Bold, ForeColor = Theme.Fg, Margin = new Padding(0, Theme.S(12), 0, 0) };
+                personLabel = new Label { Text = I18n.T("Person:") + " " + target.PersonName, AutoSize = true, Font = Theme.Bold, ForeColor = Theme.Fg, Margin = new Padding(0, Theme.S(12), 0, 0) };
                 personLabel.AccessibleName = personLabel.Text;
                 flow.Controls.Add(personLabel);
             }
@@ -151,7 +151,7 @@ namespace GlucoPC
             warnLabel = new Label { AutoSize = true, Font = Theme.Bold, ForeColor = Color.FromArgb(229, 57, 53), Visible = false, Margin = new Padding(0, Theme.S(12), 0, 0) };
             flow.Controls.Add(warnLabel);
 
-            flow.Controls.Add(Head(I18n.T("Periodo del informe")));
+            flow.Controls.Add(Head(I18n.T("Report period")));
             // the cards' previews start with the card's own selection; a period chosen here changes only this export
             DateTime today = target.Today == DateTime.MinValue ? DateTime.Today : target.Today.Date;
             if (target.Kind == ExportKind.History || target.Kind == ExportKind.Statistics)
@@ -164,9 +164,9 @@ namespace GlucoPC
                 long nowMs = Gl.Now();
                 var cardFrom = ExportPeriods.SpanFrom(target.Kind, opt.SpanHours, nowMs, target.Store != null ? target.Store.FirstTime : 0);
                 opt.CustomStart = Gl.Local(cardFrom).Date; opt.CustomEnd = today;
-                period = Combo(I18n.T("Periodo del informe"));
+                period = Combo(I18n.T("Report period"));
                 foreach (var n in ranges.Length > 0 ? target.RangeNames : new string[0]) period.Items.Add(n);
-                period.Items.Add(I18n.T("Fechas personalizadas"));
+                period.Items.Add(I18n.T("Custom dates"));
                 period.SelectedIndex = ranges.Length > 0 ? Array.IndexOf(ranges, opt.SpanHours) : -1;
                 period.SelectedIndexChanged += delegate
                 {
@@ -183,15 +183,15 @@ namespace GlucoPC
             {
                 // Readings by day: one day
                 ExportPeriods.ReportDefaults(opt, target, today);
-                startPick = Picker(I18n.T("Fecha"), opt.CustomEnd, v => { opt.CustomStart = v; opt.CustomEnd = v; });
+                startPick = Picker(I18n.T("Date"), opt.CustomEnd, v => { opt.CustomStart = v; opt.CustomEnd = v; });
                 flow.Controls.Add(startPick);
             }
             else
             {
                 if (target.Kind == ExportKind.Report) ExportPeriods.ReportDefaults(opt, target, today);
-                period = Combo(I18n.T("Periodo del informe"));
-                foreach (int d in ExportOptions.Presets) period.Items.Add(I18n.T("{0} días", d));
-                period.Items.Add(I18n.T("Fechas personalizadas"));
+                period = Combo(I18n.T("Report period"));
+                foreach (int d in ExportOptions.Presets) period.Items.Add(I18n.T("{0} days", d));
+                period.Items.Add(I18n.T("Custom dates"));
                 period.SelectedIndex = opt.PeriodDays > 0 ? Array.IndexOf(ExportOptions.Presets, opt.PeriodDays) : period.Items.Count - 1;
                 period.SelectedIndexChanged += delegate
                 {
@@ -204,27 +204,27 @@ namespace GlucoPC
             }
             periodDates = new Label { AutoSize = true, ForeColor = Theme.Fg, Margin = new Padding(0, Theme.S(6), 0, 0) };
             flow.Controls.Add(periodDates);
-            if (target.Kind != ExportKind.Visit) flow.Controls.Add(Note(I18n.T("Empieza con lo elegido en la tarjeta del panel. Cambiarlo aquí no cambia la tarjeta.")));
+            if (target.Kind != ExportKind.Visit) flow.Controls.Add(Note(I18n.T("Starts with what the Dashboard card shows. Changing it here doesn't change the card.")));
             periodError = new Label { AutoSize = true, ForeColor = Color.FromArgb(229, 57, 53), Visible = false, Margin = new Padding(0, Theme.S(4), 0, 0) };
             flow.Controls.Add(periodError);
 
             if (!target.Multi)
             {
-                flow.Controls.Add(Head(I18n.T("Nombre en el informe (opcional)")));
-                nameBox = new TextBox { BackColor = Theme.Input, ForeColor = Theme.Fg, BorderStyle = BorderStyle.FixedSingle, Font = Theme.Base, AccessibleName = I18n.T("Nombre en el informe (opcional)") };
+                flow.Controls.Add(Head(I18n.T("Name on report (optional)")));
+                nameBox = new TextBox { BackColor = Theme.Input, ForeColor = Theme.Fg, BorderStyle = BorderStyle.FixedSingle, Font = Theme.Base, AccessibleName = I18n.T("Name on report (optional)") };
                 nameBox.TextChanged += delegate { opt.Name = nameBox.Text; Changed(); };
                 flow.Controls.Add(nameBox);
-                flow.Controls.Add(Note(I18n.T("Solo para este informe. Déjalo vacío para no incluirlo.")));
+                flow.Controls.Add(Note(I18n.T("Only for this report. Leave blank to omit.")));
             }
 
             if (target.Kind == ExportKind.Visit)
             {
-                flow.Controls.Add(Head(I18n.T("Secciones del informe")));
-                cStats = Check(I18n.T("Resumen de estadísticas"), opt.Stats, v => { opt.Stats = v; cCompare.Enabled = v; });
-                cCompare = Check(I18n.T("Comparar con el periodo anterior"), opt.Compare, v => opt.Compare = v);
+                flow.Controls.Add(Head(I18n.T("Report sections")));
+                cStats = Check(I18n.T("Statistics summary"), opt.Stats, v => { opt.Stats = v; cCompare.Enabled = v; });
+                cCompare = Check(I18n.T("Compare previous period"), opt.Compare, v => opt.Compare = v);
                 cCompare.Margin = new Padding(Theme.S(20), Theme.S(4), 0, 0);
-                cHistory = Check(I18n.T("Gráfico del historial"), opt.History, v => opt.History = v);
-                cAgp = Check(I18n.T("Patrones diarios (AGP)"), opt.Agp, v => opt.Agp = v);
+                cHistory = Check(I18n.T("History graph"), opt.History, v => opt.History = v);
+                cAgp = Check(I18n.T("Daily patterns (AGP)"), opt.Agp, v => opt.Agp = v);
                 flow.Controls.AddRange(new Control[] { cStats, cCompare, cHistory, cAgp });
                 // the Reports card's other charts, each on its own page, none ticked at first
                 foreach (int view in ExportOptions.VisitViews)
@@ -234,7 +234,7 @@ namespace GlucoPC
                     CheckBox data = null;
                     var chart = Check(name, opt.HasView(v0), on => { opt.SetView(v0, on); data.Enabled = on; });
                     // Include data: the chart's table after it, unticked at first, only with its chart ticked
-                    data = Check(I18n.T("Incluir los datos"), (opt.DataViews & (1 << v0)) != 0, on => opt.SetData(v0, on));
+                    data = Check(I18n.T("Include data"), (opt.DataViews & (1 << v0)) != 0, on => opt.SetData(v0, on));
                     data.Margin = new Padding(Theme.S(20), Theme.S(4), 0, 0);
                     data.AccessibleName = name + ": " + data.Text;
                     data.Enabled = chart.Checked;
@@ -245,19 +245,19 @@ namespace GlucoPC
 
             if (target.Multi)
             {
-                flow.Controls.Add(Head(I18n.T("Privacidad")));
-                hideName = Check(I18n.T("Ocultar el nombre de la persona"), false, v => opt.HideName = v);
+                flow.Controls.Add(Head(I18n.T("Privacy")));
+                hideName = Check(I18n.T("Hide person’s name"), false, v => opt.HideName = v);
                 flow.Controls.Add(hideName);
             }
 
-            flow.Controls.Add(Head(I18n.T("Páginas opcionales")));
-            cRaw = Check(I18n.T("Lecturas registradas"), false, v => opt.Raw = v);
-            cGloss = Check(I18n.T("Glosario de términos"), false, v => opt.Glossary = v);
+            flow.Controls.Add(Head(I18n.T("Optional pages")));
+            cRaw = Check(I18n.T("Raw readings"), false, v => opt.Raw = v);
+            cGloss = Check(I18n.T("Glossary of terms"), false, v => opt.Glossary = v);
             flow.Controls.Add(cRaw); flow.Controls.Add(cGloss);
 
-            flow.Controls.Add(Head(I18n.T("Papel")));
-            paper = Combo(I18n.T("Papel"));
-            paper.Items.Add(I18n.T("Carta (Letter)")); paper.Items.Add("A4");
+            flow.Controls.Add(Head(I18n.T("Paper")));
+            paper = Combo(I18n.T("Paper"));
+            paper.Items.Add(I18n.T("Letter")); paper.Items.Add("A4");
             paper.SelectedIndex = opt.Letter ? 0 : 1;
             paper.SelectedIndexChanged += delegate { opt.Letter = paper.SelectedIndex == 0; Changed(); };
             flow.Controls.Add(paper);
@@ -272,11 +272,11 @@ namespace GlucoPC
         {
             customRow = new Panel { AutoSize = true, Visible = visible, Margin = new Padding(0, Theme.S(6), 0, 0), BackColor = Theme.Bg };
             var cf = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Bg };
-            startPick = Picker(I18n.T("Fecha de inicio"), opt.CustomStart, v => opt.CustomStart = v);
-            endPick = Picker(I18n.T("Fecha de fin"), opt.CustomEnd, v => opt.CustomEnd = v);
+            startPick = Picker(I18n.T("Start date"), opt.CustomStart, v => opt.CustomStart = v);
+            endPick = Picker(I18n.T("End date"), opt.CustomEnd, v => opt.CustomEnd = v);
             opt.CustomStart = startPick.Value; opt.CustomEnd = endPick.Value;
-            cf.Controls.Add(Note(I18n.T("Fecha de inicio"))); cf.Controls.Add(startPick);
-            cf.Controls.Add(Note(I18n.T("Fecha de fin"))); cf.Controls.Add(endPick);
+            cf.Controls.Add(Note(I18n.T("Start date"))); cf.Controls.Add(startPick);
+            cf.Controls.Add(Note(I18n.T("End date"))); cf.Controls.Add(endPick);
             customRow.Controls.Add(cf);
             flow.Controls.Add(customRow);
         }
@@ -298,19 +298,19 @@ namespace GlucoPC
         void BuildBar()
         {
             bar.BackColor = Theme.Side;
-            prev = TermsDialog.Btn("\u2039", false); prev.AccessibleName = I18n.T("Página anterior");
-            next = TermsDialog.Btn("\u203a", false); next.AccessibleName = I18n.T("Página siguiente");
+            prev = TermsDialog.Btn("\u2039", false); prev.AccessibleName = I18n.T("Previous page");
+            next = TermsDialog.Btn("\u203a", false); next.AccessibleName = I18n.T("Next page");
             prev.Click += delegate { Go(page - 1); };
             next.Click += delegate { Go(page + 1); };
             pageLabel = new Label { AutoSize = true, ForeColor = Theme.Fg, BackColor = Theme.Side };
             status = new Label { AutoSize = true, ForeColor = Theme.Dim, BackColor = Theme.Side };
-            cancel = TermsDialog.Btn(I18n.T("Cancelar"), false);
-            print = TermsDialog.Btn(I18n.T("Imprimir…"), false);
-            save = TermsDialog.Btn(I18n.T("Guardar PDF…"), true);
+            cancel = TermsDialog.Btn(I18n.T("Cancel"), false);
+            print = TermsDialog.Btn(I18n.T("Print…"), false);
+            save = TermsDialog.Btn(I18n.T("Save PDF…"), true);
             cancel.Click += delegate { if (job != null) job.Cancel(); else Close(); };
             print.Click += delegate { RequestPrint(); };
             save.Click += delegate { RequestSave(); };
-            foreach (var tip in new[] { Tuple.Create((Control)prev, I18n.T("Página anterior")), Tuple.Create((Control)next, I18n.T("Página siguiente")) })
+            foreach (var tip in new[] { Tuple.Create((Control)prev, I18n.T("Previous page")), Tuple.Create((Control)next, I18n.T("Next page")) })
                 new ToolTip().SetToolTip(tip.Item1, tip.Item2);
             bar.Controls.AddRange(new Control[] { prev, pageLabel, next, status, cancel, print, save });
         }
@@ -474,15 +474,15 @@ namespace GlucoPC
         {
             bool ok = CanOutput();
             if (periodDates != null) periodDates.Text = doc != null && doc.Period != null ? doc.PeriodText : "";
-            string err = doc == null ? (pending ? null : I18n.T("No se pudo preparar la vista previa.")) : stale ? StaleText : doc.Error;
+            string err = doc == null ? (pending ? null : I18n.T("The preview could not be prepared.")) : stale ? StaleText : doc.Error;
             periodError.Text = err ?? ""; periodError.Visible = err != null;
             var w = doc != null && doc.Data != null ? doc.Data.Warning : null;
             warnLabel.Text = w != null && w.Kind != ExportWarningKind.None ? w.Text : "";
             warnLabel.Visible = warnLabel.Text != "";
             int n = doc != null && doc.Error == null ? doc.Count : 0;
-            pagesLabel.Text = I18n.T("{0} páginas de vista previa · Imprimir o PDF", n);
-            pageLabel.Text = n == 0 ? I18n.T("Página {0} de {1}", 0, 0) : I18n.T("Página {0} de {1}", page + 1, n);
-            preview.AccessibleName = I18n.T("Vista previa de impresión") + ", " + pageLabel.Text;
+            pagesLabel.Text = I18n.T("{0} preview pages · Print or PDF", n);
+            pageLabel.Text = n == 0 ? I18n.T("Page {0} of {1}", 0, 0) : I18n.T("Page {0} of {1}", page + 1, n);
+            preview.AccessibleName = I18n.T("Print preview") + ", " + pageLabel.Text;
             bool view = doc != null && doc.Error == null && !stale;
             prev.Enabled = view && page > 0;
             next.Enabled = view && page < n - 1;
@@ -514,7 +514,7 @@ namespace GlucoPC
             if (r.Width < 20 || r.Height < 20) return;
             if (doc == null || doc.Error != null || doc.Count == 0)
             {
-                string msg = stale ? StaleText : doc == null ? I18n.T("No se pudo preparar la vista previa.") : doc.Error ?? "";
+                string msg = stale ? StaleText : doc == null ? I18n.T("The preview could not be prepared.") : doc.Error ?? "";
                 using (var b = new SolidBrush(Theme.Fg)) g.DrawString(msg, Theme.Base, b, r);
                 return;
             }
@@ -573,7 +573,7 @@ namespace GlucoPC
 
         string DefaultAskSaveFile(ExportDoc d, string suggested)
         {
-            using (var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = I18n.T("Guardar una copia SIN CIFRAR del informe"), FileName = suggested, OverwritePrompt = true })
+            using (var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", Title = I18n.T("Save an UNENCRYPTED copy of the report"), FileName = suggested, OverwritePrompt = true })
                 return dlg.ShowDialog(this) == DialogResult.OK ? dlg.FileName : null;
         }
 
@@ -595,7 +595,7 @@ namespace GlucoPC
             {
                 var ui = SynchronizationContext.Current;
                 int total = d.Count;
-                pdf = await Task.Run(() => d.Pdf(token, i => ui.Post(_ => { if (!IsDisposed) status.Text = I18n.T("Preparando la página {0} de {1}…", i + 1, total); }, null)), token);
+                pdf = await Task.Run(() => d.Pdf(token, i => ui.Post(_ => { if (!IsDisposed) status.Text = I18n.T("Preparing page {0} of {1}…", i + 1, total); }, null)), token);
                 if (token.IsCancellationRequested || closing) { pdf = null; }
                 else if (Revalidate()) pdf = null;
                 if (pdf != null)
@@ -603,16 +603,16 @@ namespace GlucoPC
                     SafeExport.Write(file, pdf);
                     Log.I("Preview exported to PDF: " + d.Kind + ", " + total + " pages");
                     status.Text = "";
-                    Say(I18n.T("Informe exportado a:\n{0}", file), false);
+                    Say(I18n.T("Report exported to:\n{0}", file), false);
                 }
-                else status.Text = I18n.T("Cancelado. No se guardó nada.");
+                else status.Text = I18n.T("Cancelled. Nothing was saved.");
             }
-            catch (OperationCanceledException) { if (!IsDisposed) status.Text = I18n.T("Cancelado. No se guardó nada."); }
+            catch (OperationCanceledException) { if (!IsDisposed) status.Text = I18n.T("Cancelled. Nothing was saved."); }
             catch (ExportRefusedException ex) { Say(ex.UserMessage, true); }
             catch (Exception ex)
             {
                 Log.E("Export preview PDF: " + ex.GetType().Name);
-                if (!IsDisposed) Say(I18n.T("No se pudo exportar: ") + ex.Message, true);
+                if (!IsDisposed) Say(I18n.T("Could not export: ") + ex.Message, true);
             }
             finally
             {
@@ -623,9 +623,9 @@ namespace GlucoPC
 
         // ------------------------------------------------------------------ Print
 
-        internal const string PrintFailKey = "No se pudo usar la impresora y no se imprimió nada. Puedes usar Guardar PDF para guardar el informe e imprimirlo después.";
-        internal const string PrintPartialKey = "La impresión falló mientras se enviaba a la impresora. Puede que algunas páginas ya se hayan impreso: revisa la impresora antes de volver a intentarlo. También puedes usar Guardar PDF.";
-        internal const string NoPrinterKey = "No hay ninguna impresora instalada. Usa Guardar PDF para guardar el informe.";
+        internal const string PrintFailKey = "The printer could not be used and nothing was printed. You can use Save PDF to save the report and print it later.";
+        internal const string PrintPartialKey = "Printing failed while the report was being sent to the printer. Some pages may already have printed: check the printer before trying again. You can also use Save PDF.";
+        internal const string NoPrinterKey = "No printer is installed. Use Save PDF to save the report.";
 
         /// <summary>VR-05: every step with the printer (finding one, its settings and paper, Windows' dialog, a printer changed
         /// there, drawing and sending the pages) is guarded: a failure gives a translated message with Save PDF as the way
@@ -837,11 +837,11 @@ namespace GlucoPC
             catch (Exception ex)
             {
                 Log.E("Print preview (paper): " + ex.GetType().Name);
-                return I18n.T("No se pudo comprobar qué papel admite esta impresora. Elige otra impresora, o cancela y guarda un PDF.");
+                return I18n.T("Couldn't check which paper this printer takes. Choose another printer, or cancel and save a PDF.");
             }
             if (papers != null && papers.Contains(Want)) return null;
-            return I18n.T("Esta impresora no tiene papel {0}. Elige otra impresora, o cancela para cambiar el papel en la vista previa o guardar un PDF.",
-                letter ? I18n.T("Carta (Letter)") : "A4");
+            return I18n.T("This printer has no {0} paper. Choose another printer, or cancel to change the paper in the preview or save a PDF.",
+                letter ? I18n.T("Letter") : "A4");
         }
 
         public bool Ask(IWin32Window owner, int count, int current, out int first, out int last)

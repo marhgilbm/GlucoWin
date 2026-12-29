@@ -85,7 +85,7 @@ namespace GlucoPC.Tests
             // the Statistics card applies the rule and shows "Insufficient data" otherwise
             Ok(mf.Contains("statsCache = ReportCalc.Statistics(") && rc.Contains("var g = Calc.Gmi(clean, from, now, now, cadenceMs);") && rc.Contains("st.GmiOk = g.Ok;")
                 && mf.Contains("long from = Calc.StatsWindowStart(S.StatsHours, now, ViewStore.FirstTime);"), "the Statistics card checks the data with the shared rule before showing the GMI, its window not moved to the first reading");
-            Ok(mf.Contains("st.GmiOk ? new[] { \"GMI\"") && mf.Contains(": new[] { \"GMI\", I18n.T(\"Datos insuficientes\"), \"\" }"), "without enough data it shows Insufficient data instead of a number");
+            Ok(mf.Contains("st.GmiOk ? new[] { \"GMI\"") && mf.Contains(": new[] { \"GMI\", I18n.T(\"Insufficient Data\"), \"\" }"), "without enough data it shows Insufficient data instead of a number");
         }
 
         // ---------- D04-c: a visual-only alarm can be seen when the overlay is off ----------
@@ -246,7 +246,8 @@ namespace GlucoPC.Tests
                 { @"docs\index.html", new[] { en, enRest } }, { @"docs\SOURCES.md", new[] { en } }, { @"docs\PHONEBOX.md", new[] { en } },
                 { "SECURITY.md", new[] { "GlucoWin is a supplementary informational display, not a primary monitoring or alerting system." } },
                 { @"tools\build-legal-pages.ps1", new[] { enShort } }, { @"docs\terms\index.html", new[] { enShort } }, { @"docs\privacy\index.html", new[] { enShort } },
-                { @"src\Pages.cs", new[] { "Solo es una pantalla informativa complementaria. No sirve para diagnosticar, decidir tratamientos, monitorizar la glucosa como sistema principal ni dar alertas de emergencia." } } };
+                { @"src\Pages.cs", new[] { enShort } },
+                { @"lang\es.txt", new[] { "781|Solo es una pantalla informativa complementaria. No sirve para diagnosticar, decidir tratamientos, monitorizar la glucosa como sistema principal ni dar alertas de emergencia." } } };
             foreach (var f in files)
             {
                 string t = File.ReadAllText(f.Key, Encoding.UTF8);
@@ -255,7 +256,7 @@ namespace GlucoPC.Tests
             }
             // the warnings to keep using the official app stay, and the approved legal texts are untouched (pinned elsewhere)
             Ok(File.ReadAllText("README.md").Contains("Don't use GlucoWin as your only alarm, especially at night."), "the README still warns not to rely on GlucoWin's alarms");
-            string en781 = File.ReadAllLines(@"lang\en.txt").FirstOrDefault(l => l.StartsWith("781|"));
+            string en781 = File.ReadAllLines(@"lang\keys.txt").FirstOrDefault(l => l.StartsWith("781|"));
             Eq("781|" + enShort, en781, "the About text in English is the approved short wording");
         }
     }

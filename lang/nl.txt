@@ -414,10 +414,10 @@
 440|Volg de glucose van meerdere personen tegelijk (familie, kinderen, partner...).
 441|Meerdere personen
 442|Meerdere personen volgen
-443|Uit: GlucoWin toont alleen de persoon uit "Gegevensbron".
+443|Uit: GlucoWin toont alleen de persoon uit \"Gegevensbron\".
 444|Zet het aan om zoveel personen toe te voegen als je wilt. Iedereen heeft een eigen account of server, geschiedenis en alarmen.
 445|Naam van de hoofdpersoon
-446|Die uit "Gegevensbron". Optioneel.
+446|Die uit \"Gegevensbron\". Optioneel.
 447|Iedereen in de overlay tonen
 448|Eén regel per persoon onder de hoofdwaarde.
 449|Persoon {0}
@@ -426,7 +426,7 @@
 452|Account van de hoofdpersoon gebruiken
 453|Persoon verwijderen
 454|{0} verwijderen? Instellingen en geschiedenis op deze pc worden gewist.
-455|"Account van de hoofdpersoon gebruiken" helpt als je meerdere personen met hetzelfde account volgt: druk daarna op "Zoeken" en kies de patiënt.
+455|\"Account van de hoofdpersoon gebruiken\" helpt als je meerdere personen met hetzelfde account volgt: druk daarna op \"Zoeken\" en kies de patiënt.
 456|Persoon toevoegen
 457|Je kunt zoveel personen toevoegen als je wilt. Wachtwoorden worden versleuteld opgeslagen met je Windows-gebruiker.
 458|Naar telefoon sturen (PhoneBox)

@@ -65,14 +65,14 @@ namespace GlucoPC
         {
             switch (h)
             {
-                case 72: return I18n.T("3 días");
-                case 168: return I18n.T("7 días");
-                case 336: return I18n.T("14 días");
-                case 720: return I18n.T("30 días");
-                case 2160: return I18n.T("90 días");
-                case 4380: return I18n.T("6 meses");
-                case 8760: return I18n.T("1 año");
-                case -1: return I18n.T("Todo");
+                case 72: return I18n.T("3 days");
+                case 168: return I18n.T("7 days");
+                case 336: return I18n.T("14 days");
+                case 720: return I18n.T("30 days");
+                case 2160: return I18n.T("90 days");
+                case 4380: return I18n.T("6 months");
+                case 8760: return I18n.T("1 year");
+                case -1: return I18n.T("All");
                 default: return h + " h";
             }
         }
@@ -176,9 +176,9 @@ namespace GlucoPC
             logo.MouseMove += (o, e) => logo.Cursor = betaBadge.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
             // icon, text, page index (the "People" page is number 7 but shown after "Data source")
             string[][] nav = {
-                new[] { "\uE80F", I18n.T("Panel"), "0" }, new[] { "\uE753", I18n.T("Fuente de datos"), "1" }, new[] { "\uE716", I18n.T("Personas"), "7" },
-                new[] { "\uE7F4", I18n.T("Pantalla"), "2" }, new[] { "\uE81E", I18n.T("Overlay"), "3" }, new[] { "\uE790", I18n.T("Apariencia"), "4" },
-                new[] { "\uEA8F", I18n.T("Alarmas"), "5" }, new[] { "\uE713", I18n.T("General"), "6" } };
+                new[] { "\uE80F", I18n.T("Dashboard"), "0" }, new[] { "\uE753", I18n.T("Data source"), "1" }, new[] { "\uE716", I18n.T("People"), "7" },
+                new[] { "\uE7F4", I18n.T("Display"), "2" }, new[] { "\uE81E", I18n.T("Overlay"), "3" }, new[] { "\uE790", I18n.T("Appearance"), "4" },
+                new[] { "\uEA8F", I18n.T("Alarms"), "5" }, new[] { "\uE713", I18n.T("General"), "6" } };
             for (int i = nav.Length - 1; i >= 0; i--)
             {
                 var b = new NavButton(nav[i][0], nav[i][1]);
@@ -191,7 +191,7 @@ namespace GlucoPC
             side.Controls.Add(logo);
             sideStatus = new DBPanel { Dock = DockStyle.Bottom, Height = Theme.S(150), BackColor = Theme.Side };
             sideStatus.Paint += PaintSideStatus;
-            adjBtn = new FlatBtn(I18n.T("Modo ajuste"), true, "", delegate { ShowQuick(false); });
+            adjBtn = new FlatBtn(I18n.T("Adjust mode"), true, "", delegate { ShowQuick(false); });
             adjBtn.Location = new Point(Theme.S(18), Theme.S(96));
             adjBtn.Width = Theme.S(200);
             sideStatus.Controls.Add(adjBtn);
@@ -199,7 +199,7 @@ namespace GlucoPC
             adjMini.Size = new Size(Theme.S(44), adjBtn.Height);
             adjMini.Location = new Point((SideNarrow - adjMini.Width) / 2, Theme.S(96));
             sideStatus.Controls.Add(adjMini);
-            sideTip.SetToolTip(adjMini, I18n.T("Modo ajuste"));
+            sideTip.SetToolTip(adjMini, I18n.T("Adjust mode"));
             side.Controls.Add(sideStatus);
             navNatural = navs[0].Height;
             side.Resize += delegate { FitNav(); };
@@ -331,29 +331,29 @@ namespace GlucoPC
         {
             if (double.IsNaN(g))
             {
-                MessageBox.Show(this, I18n.T("No se pudo leer el valor actual de Medtrum: {0}", string.IsNullOrEmpty(err) ? "?" : err), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, I18n.T("Couldn't read Medtrum's current value: {0}", string.IsNullOrEmpty(err) ? "?" : err), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return null;
             }
             string raw = g.ToString(System.Globalization.CultureInfo.CurrentCulture);
             string u = MedtrumSource.UnitThatFits(g);
             if (u == null)
             {
-                MessageBox.Show(this, I18n.T("Medtrum envía ahora el valor {0}, que no es un valor de glucosa válido ni en mmol/L ni en mg/dL. Vuelve a comprobarlo cuando haya una lectura nueva.", raw),
+                MessageBox.Show(this, I18n.T("Medtrum is sending the value {0}, which isn't a valid glucose value in mmol/L or mg/dL. Check again when there's a new reading.", raw),
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return null;
             }
             int mg = MedtrumSource.ToMgdl(g, u);
             string asRead = raw + (u == "mmol" ? " mmol/L" : " mg/dL");
             string other = u == "mmol" ? Gl.Fmt(mg, false) + " mg/dL" : Gl.Fmt(mg, true) + " mmol/L";
-            var ans = MessageBox.Show(this, I18n.T("Medtrum envía ahora el valor {0}, que GlucoWin leería como {1} ({2}).\n\n¿Coincide con lo que muestra ahora tu app de Medtrum?", raw, asRead, other),
+            var ans = MessageBox.Show(this, I18n.T("Medtrum is sending the value {0}, which GlucoWin would read as {1} ({2}).\n\nDoes that match what your Medtrum app shows right now?", raw, asRead, other),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (ans != DialogResult.Yes)
             {
-                MessageBox.Show(this, I18n.T("Si no coincide, espera a que tu app de Medtrum muestre una lectura nueva y vuelve a comprobarlo. Mientras tanto GlucoWin mantiene la unidad actual."),
+                MessageBox.Show(this, I18n.T("If it doesn't match, wait until your Medtrum app shows a new reading and check again. Until then GlucoWin keeps the current unit."),
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return null;
             }
-            if (tellResult) MessageBox.Show(this, I18n.T("Unidad comprobada: GlucoWin leerá los valores de Medtrum en {0}.", u == "mmol" ? "mmol/L" : "mg/dL"), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (tellResult) MessageBox.Show(this, I18n.T("Unit checked: GlucoWin will read Medtrum's values in {0}.", u == "mmol" ? "mmol/L" : "mg/dL"), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return u;
         }
 
@@ -378,7 +378,7 @@ namespace GlucoPC
             if (msg == null || sig == (S.DuplicateWarned ?? "")) return;
             S.DuplicateWarned = sig;
             S.Save();
-            SafeInvoke(() => MessageBox.Show(this, msg + "\n\n" + I18n.T("Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos."),
+            SafeInvoke(() => MessageBox.Show(this, msg + "\n\n" + I18n.T("Until you fix it, both show the same readings. Change it in People or Data source."),
                 "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning));
         }
 
@@ -390,8 +390,8 @@ namespace GlucoPC
             {
                 medUnitAsking = true;
                 string q = Engine.UnitUnconfirmed
-                    ? I18n.T("Las lecturas de esta conexión de Medtrum no se muestran hasta que confirmes la unidad.\n\n¿Comprobarla ahora con tu app de Medtrum?")
-                    : I18n.T("Medtrum ha enviado un valor que no encaja con la unidad configurada, así que no se muestra.\n\n¿Comprobar ahora la unidad con tu app de Medtrum?");
+                    ? I18n.T("This Medtrum connection's readings aren't shown until you confirm the unit.\n\nCheck it now with your Medtrum app?")
+                    : I18n.T("Medtrum sent a value that doesn't fit the unit set for it, so it isn't shown.\n\nCheck the unit with your Medtrum app now?");
                 SafeInvoke(() => ConfirmMainMedUnit(q));
                 return;
             }
@@ -400,8 +400,8 @@ namespace GlucoPC
                 if ((!pr.Engine.UnitMismatch && !pr.Engine.UnitUnconfirmed) || (pr.P.Source ?? "") != "medtrum" || !medUnitAsked.Add(pr.P.Id)) continue;
                 string who = pr.Name;
                 string msg = pr.Engine.UnitUnconfirmed
-                    ? I18n.T("Las lecturas de Medtrum de {0} no se muestran hasta que confirmes la unidad en Personas.", who)
-                    : I18n.T("Medtrum ha enviado para {0} un valor que no encaja con la unidad configurada, así que no se muestra. Comprueba la unidad en Personas.", who);
+                    ? I18n.T("{0}'s Medtrum readings aren't shown until you confirm the unit in People.", who)
+                    : I18n.T("Medtrum sent a value for {0} that doesn't fit the unit set for it, so it isn't shown. Check the unit in People.", who);
                 SafeInvoke(() => MessageBox.Show(this, msg, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information));
             }
         }
@@ -426,7 +426,7 @@ namespace GlucoPC
                 draft.MedUnit = u;
                 HistoryIntegrity.DeleteResult del;
                 if (!CommitMainSource(draft, SourceChange.Options, HistoryChoice.Continue, out del))
-                    MessageBox.Show(this, I18n.T("No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo."),
+                    MessageBox.Show(this, I18n.T("The new connection couldn't be saved to disk, so nothing has changed. Check there's space on the disk and try again."),
                         "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 else { medUnitAsked.Remove("main"); RebuildPages(); }
             });
@@ -446,9 +446,9 @@ namespace GlucoPC
             SafeInvoke(() =>
             {
                 if (others.Count > 0)
-                    MessageBox.Show(this, I18n.T("GlucoWin ahora pide confirmar la unidad de Medtrum. Las conexiones de {0} siguen leyendo los valores en mmol/L mientras no la confirmes en Personas.", string.Join(", ", others)),
+                    MessageBox.Show(this, I18n.T("GlucoWin now asks you to confirm Medtrum's unit. The connections of {0} keep reading values as mmol/L until you confirm it in People.", string.Join(", ", others)),
                         "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                if (main) ConfirmMainMedUnit(I18n.T("GlucoWin ahora pide confirmar la unidad de Medtrum. Tu conexión sigue leyendo los valores en mmol/L mientras no la confirmes.\n\n¿Comprobarla ahora con tu app de Medtrum?"));
+                if (main) ConfirmMainMedUnit(I18n.T("GlucoWin now asks you to confirm Medtrum's unit. Your connection keeps reading values as mmol/L until you confirm it.\n\nCheck it now with your Medtrum app?"));
                 else medUnitAsking = false;
             });
             return true;
@@ -516,7 +516,7 @@ namespace GlucoPC
                 e.Cancel = true;
                 Hide();
                 if (balloonShown) return; balloonShown = true;
-                tray.ShowBalloonTip(2500, I18n.T("GlucoWin sigue funcionando"), I18n.T("Está junto al reloj de Windows. Clic derecho en el icono para salir."), ToolTipIcon.Info);
+                tray.ShowBalloonTip(2500, I18n.T("GlucoWin is still running"), I18n.T("It's next to the Windows clock. Right click the icon to exit."), ToolTipIcon.Info);
                 return;
             }
             base.OnFormClosing(e);
@@ -713,7 +713,7 @@ namespace GlucoPC
             Alarms.SnoozeUntil = Gl.Now() + minutes * 60000L;
             foreach (var pr in people) pr.Alarms.SnoozeUntil = Alarms.SnoozeUntil;
             Center.Reconcile(true); // MP-02: every snoozed alarm ends (a forced very low stays)
-            tray.ShowBalloonTip(3000, "GlucoWin", I18n.T("Alarmas pospuestas {0} min.", minutes), ToolTipIcon.Info);
+            tray.ShowBalloonTip(3000, "GlucoWin", I18n.T("Alarms snoozed {0} min.", minutes), ToolTipIcon.Info);
             UpdateAll();
         }
 
@@ -775,9 +775,9 @@ namespace GlucoPC
             betaBanner = new Panel { Dock = DockStyle.Top, BackColor = Theme.Card, Padding = new Padding(Theme.S(14), Theme.S(8), Theme.S(14), Theme.S(8)), AutoSize = true, AccessibleName = Beta.Label };
             var row = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = Theme.Card };
             var text = new Label { Text = Beta.Notice, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, MaximumSize = new Size(Theme.S(760), 0), Margin = new Padding(0, Theme.S(4), Theme.S(12), Theme.S(4)) };
-            var more = new LinkLabel { Text = I18n.T("Más información"), AutoSize = true, LinkColor = Theme.Accent, ActiveLinkColor = Theme.Accent, VisitedLinkColor = Theme.Accent, Margin = new Padding(0, Theme.S(8), Theme.S(12), 0) };
+            var more = new LinkLabel { Text = I18n.T("Learn more"), AutoSize = true, LinkColor = Theme.Accent, ActiveLinkColor = Theme.Accent, VisitedLinkColor = Theme.Accent, Margin = new Padding(0, Theme.S(8), Theme.S(12), 0) };
             more.LinkClicked += delegate { ShowAbout(true); };
-            var ok = TermsDialog.Btn(I18n.T("Entendido"), true);
+            var ok = TermsDialog.Btn(I18n.T("Got it"), true);
             ok.Click += delegate
             {
                 S.PublicBetaNoticeSeen = Beta.NoticeRevision;
@@ -833,7 +833,7 @@ namespace GlucoPC
             S.HistoryUnit = unit;
             long cut = S.HistoryCutoff(Gl.Now());
             int lose = cut <= 0 ? 0 : all.Sum(st => st.CountBefore(cut));
-            if (lose > 0 && MessageBox.Show(this, I18n.T("Se borrarán {0} lecturas anteriores al {1}.\n\n¿Continuar?", lose, Gl.Local(cut).ToString("d")),
+            if (lose > 0 && MessageBox.Show(this, I18n.T("{0} readings from before {1} will be deleted.\n\nContinue?", lose, Gl.Local(cut).ToString("d")),
                     "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             {
                 S.HistoryKeep = oldKeep;
@@ -936,12 +936,12 @@ namespace GlucoPC
         {
             switch (r)
             {
-                case "key": return I18n.T("la clave no se puede abrir con esta cuenta de Windows");
-                case "unavailable": return I18n.T("no se pudo crear o usar la clave");
-                case "unreadable": return I18n.T("un archivo del historial no se puede leer");
-                case "write": return I18n.T("no se pudo escribir en el disco");
-                case "deleting": return I18n.T("un borrado del historial no ha terminado; se reintentará");
-                case "deletion-unknown": return I18n.T("el registro de un borrado del historial no se puede leer; revisa las copias de recuperación");
+                case "key": return I18n.T("the key can't be opened with this Windows account");
+                case "unavailable": return I18n.T("the key couldn't be created or used");
+                case "unreadable": return I18n.T("a history file can't be read");
+                case "write": return I18n.T("couldn't write to the disk");
+                case "deleting": return I18n.T("a history deletion hasn't finished; it will be retried");
+                case "deletion-unknown": return I18n.T("the record of a history deletion can't be read; check the recovery copies");
                 default: return "?";
             }
         }
@@ -960,28 +960,28 @@ namespace GlucoPC
                 if (open.Count > 0)
                 {
                     problem = true;
-                    return I18n.T("⚠ Faltan lecturas en el historial: parte de un archivo estaba dañado o no se podía leer. Se guardó una copia de recuperación. Revísalo en \"Copias de recuperación\".");
+                    return I18n.T("⚠ Readings are missing from the history: part of a file was damaged or couldn't be read. A recovery copy was saved. Review it in \"Recovery copies\".");
                 }
             }
-            if (worst == null) return DataStore.Encrypt ? I18n.T("Cifrado.") : I18n.T("Sin cifrar (desactivado por ti).");
+            if (worst == null) return DataStore.Encrypt ? I18n.T("Encrypted.") : I18n.T("Not encrypted (turned off by you).");
             long since = all.Where(x => x.UnsavedSince > 0).Select(x => x.UnsavedSince).DefaultIfEmpty(0).Min();
             string when = since > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(since).LocalDateTime.ToString("g") : null;
             switch (worst.State)
             {
                 case HistoryState.Holding:
                     return when != null
-                        ? I18n.T("⚠ El cifrado no funciona: {0}. Las lecturas nuevas desde {1} solo están en memoria y se perderán si cierras GlucoWin o se apaga el PC. Tus archivos cifrados se conservan.", HistoryReason(worst.Reason), when)
-                        : I18n.T("⚠ El cifrado no funciona: {0}. Tus archivos cifrados se conservan; las lecturas nuevas esperarán en memoria hasta que funcione.", HistoryReason(worst.Reason));
+                        ? I18n.T("⚠ Encryption isn't working: {0}. New readings since {1} are only in memory and will be lost if you close GlucoWin or the PC shuts down. Your encrypted files are kept.", HistoryReason(worst.Reason), when)
+                        : I18n.T("⚠ Encryption isn't working: {0}. Your encrypted files are kept; new readings will wait in memory until it works.", HistoryReason(worst.Reason));
                 case HistoryState.PlainFallback:
-                    return I18n.T("⚠ El cifrado no funciona: {0}. Las lecturas nuevas se guardan sin cifrar, como permitiste, y se cifrarán cuando vuelva a funcionar.", HistoryReason(worst.Reason));
+                    return I18n.T("⚠ Encryption isn't working: {0}. New readings are being saved unencrypted, as you allowed, and will be encrypted when it works again.", HistoryReason(worst.Reason));
                 case HistoryState.Failing:
                     return when != null
-                        ? I18n.T("⚠ Problema con el historial: {0}. Las lecturas nuevas desde {1} esperan en memoria; se reintenta cada minuto.", HistoryReason(worst.Reason), when)
-                        : I18n.T("⚠ Problema con el historial: {0}. El archivo no se toca; se reintenta cada minuto.", HistoryReason(worst.Reason));
+                        ? I18n.T("⚠ History problem: {0}. New readings since {1} are waiting in memory; retrying every minute.", HistoryReason(worst.Reason), when)
+                        : I18n.T("⚠ History problem: {0}. The file is left untouched; retrying every minute.", HistoryReason(worst.Reason));
                 case HistoryState.Unencrypted:
-                    return I18n.T("Sin cifrar (desactivado por ti).");
+                    return I18n.T("Not encrypted (turned off by you).");
                 default:
-                    return I18n.T("Cifrado.");
+                    return I18n.T("Encrypted.");
             }
         }
 
@@ -1014,7 +1014,7 @@ namespace GlucoPC
             {
                 historyProblemShown = true; // a balloon once per run; the tray text and General > Data keep showing it
                 Log.E("History: " + HistoryProblemDetail());
-                try { tray.ShowBalloonTip(8000, I18n.T("GlucoWin: historial"), t, ToolTipIcon.Warning); } catch { }
+                try { tray.ShowBalloonTip(8000, I18n.T("GlucoWin: history"), t, ToolTipIcon.Warning); } catch { }
             }
             if (!problem) historyProblemShown = false;
             RecheckIdleHistories();
@@ -1046,7 +1046,7 @@ namespace GlucoPC
             {
                 top.Show();
                 r = MessageBox.Show(Visible ? (IWin32Window)this : top,
-                    I18n.T("GlucoWin no puede guardar tu historial cifrado ahora mismo: {0}.\n\nTus archivos cifrados no se han tocado y las alarmas siguen funcionando.\n\n¿Guardar las lecturas nuevas sin cifrar hasta que se solucione?\n\nSí: se guardan en un archivo sin cifrar y se cifran en cuanto vuelva a funcionar.\nNo: se quedan solo en memoria mientras GlucoWin esté abierto; si lo cierras o se apaga el PC, se pierden.\n\nPuedes ver el estado en General > Datos.", reason),
+                    I18n.T("GlucoWin can't save your history encrypted right now: {0}.\n\nYour encrypted files haven't been touched, and alarms keep working.\n\nSave new readings unencrypted until this is fixed?\n\nYes: they're saved in an unencrypted file and encrypted as soon as it works again.\nNo: they stay in memory only while GlucoWin is open; if you close it or the PC shuts down, they're lost.\n\nYou can see the status in General > Data.", reason),
                     "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             }
             DataStore.PlainFallback = r == DialogResult.Yes ? 1 : 2;
@@ -1060,10 +1060,10 @@ namespace GlucoPC
         public void RequestExit()
         {
             // unapplied connection changes are discarded on exit, never applied (GW-15): say so first
-            if (pg.HasDrafts && MessageBox.Show(this, I18n.T("Hay cambios de conexión sin aplicar. Si cierras GlucoWin ahora, se descartan y se sigue usando la conexión actual.\n\n¿Cerrar de todos modos?"),
+            if (pg.HasDrafts && MessageBox.Show(this, I18n.T("There are unapplied connection changes. If you close GlucoWin now, they're discarded and the current connection stays in use.\n\nClose anyway?"),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             var waiting = DataStore.Statuses().Where(x => x.UnsavedSince > 0).ToList();
-            if (waiting.Count > 0 && MessageBox.Show(this, I18n.T("Algunas lecturas nuevas no se han podido guardar y solo están en memoria. Si cierras GlucoWin ahora, se perderán.\n\n¿Cerrar de todos modos?"),
+            if (waiting.Count > 0 && MessageBox.Show(this, I18n.T("Some new readings couldn't be saved and are only in memory. If you close GlucoWin now, they'll be lost.\n\nClose anyway?"),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             ExitApp();
         }
@@ -1074,7 +1074,7 @@ namespace GlucoPC
             if (!DataStore.ConvertedToEncrypted || S.HistoryEncryptNoticeShown) return;
             S.HistoryEncryptNoticeShown = true;
             S.Save();
-            Updater.Show(this, I18n.T("Tu historial de glucosa ahora se guarda cifrado en este PC, con tu cuenta de Windows.\n\nPara pasarlo a otro ordenador, usa General > Datos > Copia de seguridad del historial."), MessageBoxIcon.Information);
+            Updater.Show(this, I18n.T("Your glucose history is now saved encrypted on this PC, with your Windows account.\n\nTo move it to another computer, use General > Data > History backup."), MessageBoxIcon.Information);
         }
 
         /// <summary>Every history kept: the main one (ID "*") and each person's, running or not (multi-person off),
@@ -1201,9 +1201,9 @@ namespace GlucoPC
                 if (!a.Complete) copiesKnown = false;
                 copies += a.Names.Count;
             }
-            string q = I18n.T("¿Borrar todo el historial de glucosa guardado en este PC ({0} personas)?\n\nLas lecturas ya medidas no se volverán a descargar; las nuevas se guardarán a partir de ahora. Las copias que hayas exportado y las copias de seguridad de Windows o de la nube no se borran.", stores.Count);
-            if (inactive.Names.Count > 0) q += "\n\n" + I18n.T("También se borran {0} historiales anteriores que ya no usa ninguna conexión.", inactive.Names.Count);
-            if (!inactive.Complete || !withArchives.Complete) q += "\n\n" + I18n.T("No se ha podido leer entera la carpeta de datos: puede que algunos archivos no se borren.");
+            string q = I18n.T("Delete all glucose history stored on this PC ({0} people)?\n\nReadings already taken won't be downloaded again; new ones will be saved from now on. Copies you have exported and Windows or cloud backups are not deleted.", stores.Count);
+            if (inactive.Names.Count > 0) q += "\n\n" + I18n.T("{0} earlier histories that no connection uses any more are also deleted.", inactive.Names.Count);
+            if (!inactive.Complete || !withArchives.Complete) q += "\n\n" + I18n.T("The data folder couldn't be read completely: some files may not be deleted.");
             bool archives;
             if (copiesKnown && copies == 0)
             {
@@ -1214,8 +1214,8 @@ namespace GlucoPC
             {
                 // a count that could not be made is never taken as "none": the user still chooses (GW-17)
                 string c = copiesKnown
-                    ? I18n.T("También hay {0} copias de recuperación de historial dañado o ilegible.\n\nSí: borrar el historial y las copias de recuperación.\nNo: borrar el historial y conservar las copias.\nCancelar: no borrar nada.", copies)
-                    : I18n.T("Puede haber copias de recuperación de historial dañado o ilegible (no se han podido contar).\n\nSí: borrar el historial y las copias de recuperación.\nNo: borrar el historial y conservar las copias.\nCancelar: no borrar nada.");
+                    ? I18n.T("There are also {0} recovery copies of damaged or unreadable history.\n\nYes: delete the history and the recovery copies.\nNo: delete the history and keep the copies.\nCancel: delete nothing.", copies)
+                    : I18n.T("There may be recovery copies of damaged or unreadable history (they couldn't be counted).\n\nYes: delete the history and the recovery copies.\nNo: delete the history and keep the copies.\nCancel: delete nothing.");
                 var r = MessageBox.Show(this, q + "\n\n" + c, "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button3);
                 if (r == DialogResult.Cancel) return;
                 archives = r == DialogResult.Yes;
@@ -1238,18 +1238,18 @@ namespace GlucoPC
         {
             var lines = new List<string>();
             if (r.MarkerFailed)
-                lines.Add(I18n.T("No se pudo guardar en el disco el registro del borrado, así que parte del historial no se ha borrado. Comprueba que haya espacio en el disco y vuelve a intentarlo."));
+                lines.Add(I18n.T("The deletion record couldn't be saved to disk, so part of the history wasn't deleted. Check there's space on the disk and try again."));
             if (r.Problems > 0)
-                lines.Add(I18n.T("{0} archivos del historial no se pudieron borrar y siguen en la carpeta de datos de GlucoWin. Cierra los programas que puedan estar usándolos y vuelve a intentarlo.", r.Problems));
+                lines.Add(I18n.T("{0} history files couldn't be deleted and are still in GlucoWin's data folder. Close any programs that may be using them and try again.", r.Problems));
             if (r.ListingIncomplete)
-                lines.Add(I18n.T("No se pudo comprobar que se hayan borrado todos los archivos, porque la carpeta de datos no se pudo leer entera."));
+                lines.Add(I18n.T("GlucoWin couldn't check that all files were deleted, because the data folder couldn't be read completely."));
             if (r.Pending)
-                lines.Add(I18n.T("El borrado no ha terminado: GlucoWin lo reintentará (también al volver a abrirlo) y, mientras tanto, ese historial no se muestra ni se guarda."));
+                lines.Add(I18n.T("The deletion hasn't finished: GlucoWin will try again (also when it's opened again), and until then that history is neither shown nor saved."));
             else if (r.FinalizeFailed)
-                lines.Add(I18n.T("Los archivos se han borrado, pero no se pudo marcar el borrado como terminado: se comprobará al volver a abrir GlucoWin."));
-            if (lines.Count == 0) lines.Add(I18n.T("Historial borrado."));
-            if (r.ArchivesKept > 0) lines.Add(I18n.T("Se conservan {0} copias de recuperación.", r.ArchivesKept));
-            else if (r.ArchivesKept < 0) lines.Add(I18n.T("No se pudieron contar las copias de recuperación que se conservan."));
+                lines.Add(I18n.T("The files were deleted, but the deletion couldn't be marked as finished: it will be checked when GlucoWin is opened again."));
+            if (lines.Count == 0) lines.Add(I18n.T("History deleted."));
+            if (r.ArchivesKept > 0) lines.Add(I18n.T("{0} recovery copies are kept.", r.ArchivesKept));
+            else if (r.ArchivesKept < 0) lines.Add(I18n.T("The recovery copies that are kept couldn't be counted."));
             MessageBox.Show(this, string.Join("\n\n", lines), "GlucoWin", MessageBoxButtons.OK, r.Complete ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
 
@@ -1330,7 +1330,7 @@ namespace GlucoPC
             if (t == lastSideTip) return;
             lastSideTip = t;
             sideTip.SetToolTip(sideStatus, t);
-            sideStatus.AccessibleName = t ?? I18n.T("Glucosa");
+            sideStatus.AccessibleName = t ?? I18n.T("Glucose");
         }
 
         float chartReveal = 1, statsReveal = 1;
@@ -1376,7 +1376,7 @@ namespace GlucoPC
             long now = Gl.Now();
             // FA02: a value older than "Old value after" is marked with an hourglass, so an old number never reads as fresh
             Func<Reading, string> mark = x => x != null && now - x.Time >= S.ObsoleteMin * 60000L ? OldMark : "";
-            string txt = r == null ? I18n.T("GlucoWin: sin datos") :
+            string txt = r == null ? I18n.T("GlucoWin: no data") :
                 "GlucoWin " + mark(r) + Gl.Fmt(r.Mgdl, S.UseMmol) + " " + Gl.ArrowChar(r.Rate) + " " + Gl.FmtDelta(r.Delta, S.UseMmol) + " (" + Gl.Ago(r.Time, now) + ")";
             if (Engine.LastError != "" && r == null) txt = "GlucoWin: " + Engine.LastError;
             if (people.Count > 0)
@@ -1392,7 +1392,7 @@ namespace GlucoPC
             }
             bool histProblem;
             HistoryStatusText(out histProblem);
-            if (histProblem) txt = "⚠ " + I18n.T("Historial") + " · " + txt; // first, so it is never cut off
+            if (histProblem) txt = "⚠ " + I18n.T("History") + " · " + txt; // first, so it is never cut off
             if (txt.Length > 63) txt = txt.Substring(0, 63);
             tray.Text = txt;
             bool old = r != null && now - r.Time >= S.ObsoleteMin * 60000L;
@@ -1521,7 +1521,7 @@ namespace GlucoPC
                 RevealChart();
                 RevealStats();
             };
-            var lbl = new Label { Text = I18n.T("Persona:"), AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Base, BackColor = Color.Transparent,
+            var lbl = new Label { Text = I18n.T("Person:"), AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Base, BackColor = Color.Transparent,
                 Margin = new Padding(0, Theme.S(8), Theme.S(8), 0) };
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = new Padding(0) };
             row.Controls.Add(lbl);
@@ -1533,13 +1533,13 @@ namespace GlucoPC
         Control Dashboard()
         {
             if (dayPop != null) dayPop.Close(); // the readings card goes back before the Dashboard is built again
-            var p = new Page(I18n.T("Panel"), null);
+            var p = new Page(I18n.T("Dashboard"), null);
             p.MaxContent = 1400;
             // v2.10.10: the Doctor Visit Report button: right of the heading with one person, beside the Person: list with several
-            visitBtn = new FlatBtn(I18n.T("Informe para la consulta médica"), true, delegate { OpenExport(ExportKind.Visit); });
-            visitBtn.MakeAccessible(I18n.T("Informe para la consulta médica"));
+            visitBtn = new FlatBtn(I18n.T("Doctor Visit Report"), true, delegate { OpenExport(ExportKind.Visit); });
+            visitBtn.MakeAccessible(I18n.T("Doctor Visit Report"));
             visitBtn.Margin = new Padding(0);
-            new ToolTip().SetToolTip(visitBtn, I18n.T("Un informe de un periodo para llevar a la consulta: estadísticas, comparación, historial y AGP."));
+            new ToolTip().SetToolTip(visitBtn, I18n.T("A report of a period to take to an appointment: statistics, comparison, history and AGP."));
             dashHead = new Panel { BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, Theme.S(2)) };
             dashHeadLeft = DashPeople().Count > 0 ? PersonPicker() : p.Controls[0];
             if (dashHeadLeft.Parent == p) p.Controls.Remove(dashHeadLeft);
@@ -1562,16 +1562,16 @@ namespace GlucoPC
             chartCard = new DBPanel { Height = Theme.S(400), BackColor = Color.Transparent };
             // CSV export at the far right of the History card: the same download icon as on the Reports card
             var exp = new IconBtn("\uE896", delegate { ExportCsv(); }) { Size = new Size(Theme.S(30), Theme.S(30)) };
-            new ToolTip().SetToolTip(exp, I18n.T("Exportar a CSV"));
-            exp.MakeAccessible(I18n.T("Exportar a CSV"));
+            new ToolTip().SetToolTip(exp, I18n.T("Export to CSV"));
+            exp.MakeAccessible(I18n.T("Export to CSV"));
             // v2.10.10: PDF (the print preview) beside the CSV download
             var histPdf = new IconBtn("\uEA90", delegate { OpenExport(ExportKind.History); }) { Size = new Size(Theme.S(30), Theme.S(30)) };
-            new ToolTip().SetToolTip(histPdf, I18n.T("Exportar a PDF"));
-            histPdf.MakeAccessible(I18n.T("Exportar a PDF"));
+            new ToolTip().SetToolTip(histPdf, I18n.T("Export to PDF"));
+            histPdf.MakeAccessible(I18n.T("Export to PDF"));
             var histBtns = new Panel { BackColor = Color.Transparent, Size = new Size(histPdf.Width + Theme.S(4) + exp.Width, exp.Height) };
             histPdf.Location = Point.Empty; exp.Location = new Point(histPdf.Width + Theme.S(4), 0);
             histBtns.Controls.Add(histPdf); histBtns.Controls.Add(exp);
-            AddRangePicker(chartCard, I18n.T("Historial"), () => S.ChartHours, h => { S.ChartHours = h; S.Save(); RevealChart(); }, 6, new Control[] { histBtns });
+            AddRangePicker(chartCard, I18n.T("History"), () => S.ChartHours, h => { S.ChartHours = h; S.Save(); RevealChart(); }, 6, new Control[] { histBtns });
             chartCard.Paint += PaintChartCard;
             chartCard.MouseMove += (s, e) => { if (e.X != chartHoverX) { chartHoverX = e.X; chartCard.Invalidate(); } };
             chartCard.MouseLeave += delegate { chartHoverX = -1; chartCard.Invalidate(); };
@@ -1579,9 +1579,9 @@ namespace GlucoPC
 
             statsCard = new DBPanel { Height = Theme.S(250), BackColor = Color.Transparent };
             var statsPdf = new IconBtn("\uEA90", delegate { OpenExport(ExportKind.Statistics); }) { Size = new Size(Theme.S(30), Theme.S(30)) };
-            new ToolTip().SetToolTip(statsPdf, I18n.T("Exportar a PDF"));
-            statsPdf.MakeAccessible(I18n.T("Exportar a PDF"));
-            AddRangePicker(statsCard, I18n.T("Estadísticas"), () => S.StatsHours, h => { S.StatsHours = h; S.Save(); RevealStats(); }, 24, new Control[] { statsPdf });
+            new ToolTip().SetToolTip(statsPdf, I18n.T("Export to PDF"));
+            statsPdf.MakeAccessible(I18n.T("Export to PDF"));
+            AddRangePicker(statsCard, I18n.T("Statistics"), () => S.StatsHours, h => { S.StatsHours = h; S.Save(); RevealStats(); }, 24, new Control[] { statsPdf });
             statsCard.Paint += PaintStats;
             statsCard.MouseMove += (s, e) =>
             {
@@ -1702,7 +1702,7 @@ namespace GlucoPC
                 card.Controls.Add(c);
                 return c;
             };
-            var more = longs.Length > 0 ? combo(new[] { I18n.T("Más") }.Concat(longs.Select(RangeName)).ToArray()) : null;
+            var more = longs.Length > 0 ? combo(new[] { I18n.T("More") }.Concat(longs.Select(RangeName)).ToArray()) : null;
             var all = combo(allHours.Select(RangeName).ToArray()); // replaces buttons and "More" when the window is narrow
             bool syncing = false;
             Action sync = () =>
@@ -1758,24 +1758,24 @@ namespace GlucoPC
             // the person shown on the Dashboard; named in a column when other people are followed
             bool multi = DashPeople().Count > 0;
             var sets = new List<KeyValuePair<string, List<GlucoseValue>>>();
-            sets.Add(new KeyValuePair<string, List<GlucoseValue>>(ViewName != "" ? ViewName : I18n.T("Persona principal"), ViewStore.Range(from, now)));
+            sets.Add(new KeyValuePair<string, List<GlucoseValue>>(ViewName != "" ? ViewName : I18n.T("Main person"), ViewStore.Range(from, now)));
             int n = sets.Sum(x => x.Value.Count);
-            if (n == 0) { MessageBox.Show(this, I18n.T("No hay lecturas para exportar."), "GlucoWin"); return; }
+            if (n == 0) { MessageBox.Show(this, I18n.T("There are no readings to export."), "GlucoWin"); return; }
 
-            using (var dlg = new SaveFileDialog { Filter = I18n.T("Historial") + " (*.csv)|*.csv", Title = I18n.T("Guardar una copia SIN CIFRAR del historial"), FileName = "GlucoWin" + ViewFileTag + "-" + DateTime.Now.ToString("yyyy-MM-dd") + "-" + range + ".csv" })
+            using (var dlg = new SaveFileDialog { Filter = I18n.T("History") + " (*.csv)|*.csv", Title = I18n.T("Save an UNENCRYPTED copy of the history"), FileName = "GlucoWin" + ViewFileTag + "-" + DateTime.Now.ToString("yyyy-MM-dd") + "-" + range + ".csv" })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
                     SafeExport.WriteText(dlg.FileName, BuildCsv(sets, multi, System.Globalization.CultureInfo.CurrentCulture));
                     Log.I("History exported to CSV: " + n + " readings");
-                    MessageBox.Show(this, I18n.T("Se exportaron {0} lecturas a:\n{1}", n, dlg.FileName), "GlucoWin");
+                    MessageBox.Show(this, I18n.T("Exported {0} readings to:\n{1}", n, dlg.FileName), "GlucoWin");
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(this, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 catch (Exception ex)
                 {
                     Log.E("Export CSV: " + ex.GetType().Name);
-                    MessageBox.Show(this, I18n.T("No se pudo exportar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, I18n.T("Could not export: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -1788,8 +1788,8 @@ namespace GlucoPC
             Func<string, string> q = s => Safe.CsvCell(s, ci, sep); // quoted, and text that looks like a formula stays text
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             var sb = new System.Text.StringBuilder();
-            sb.Append(q(I18n.T("Fecha y hora")));
-            if (withPerson) sb.Append(sep).Append(q(I18n.T("Persona")));
+            sb.Append(q(I18n.T("Date and time")));
+            if (withPerson) sb.Append(sep).Append(q(I18n.T("Person")));
             sb.Append(sep).Append("mg/dL").Append(sep).Append("mmol/L").Append("\r\n");
             foreach (var set in sets)
                 foreach (var v in set.Value)
@@ -1905,14 +1905,14 @@ namespace GlucoPC
                 leftBottom = y + sz.Height + Theme.S(66);
                 if (r != null)
                 {
-                    string sub = Gl.FmtDelta(r.Delta, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + (S.FiveMinDelta ? I18n.T(" / 5 min") : I18n.T(" / min")) + "   ·   " + I18n.T("hace {0}", Gl.Ago(r.Time, now));
+                    string sub = Gl.FmtDelta(r.Delta, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + (S.FiveMinDelta ? I18n.T(" / 5 min") : I18n.T(" / min")) + "   ·   " + I18n.T("{0} ago", Gl.Ago(r.Time, now));
                     Txt(g, sub, Theme.Bold, Theme.Fg, x + Theme.S(4), y + sz.Height + Theme.S(34));
                     blockRight = Math.Max(blockRight, x + Theme.S(4) + TextW(sub, Theme.Bold));
                 }
             }
 
             // details column; when the card is narrow (Dashboard with the Statistics column) each label goes above its value
-            float labelW = Math.Max(Theme.S(130), new[] { "Hora del valor", "Fuente", "Sensor", "IOB / COB", "Estado", "Alarmas" }.Max(k => TextW(I18n.T(k), Theme.Base)) + Theme.S(18));
+            float labelW = Math.Max(Theme.S(130), new[] { "Reading time", "Source", "Sensor", "IOB / COB", "Status", "Alarms" }.Max(k => TextW(I18n.T(k), Theme.Base)) + Theme.S(18));
             float dx = Math.Max(blockRight + Theme.S(48), Math.Min(Math.Max(Theme.S(420), hero.Width * 0.48f), hero.Width - Theme.S(20) - labelW - Theme.S(260)));
             bool stack = hero.Width - dx - labelW - Theme.S(20) < Theme.S(220);
             float dy = stack ? Theme.S(20) : Theme.S(28), lh = stack ? Theme.S(42) : Theme.S(28);
@@ -1938,19 +1938,19 @@ namespace GlucoPC
             };
             if (r != null)
             {
-                L(I18n.T("Hora del valor"), Gl.T(r.Time) + (S.ShowOtherUnit ? "   ·   " + Gl.Fmt(r.Mgdl, !S.UseMmol) + " " + Gl.Unit(!S.UseMmol) : ""), Theme.Fg);
-                L(I18n.T("Fuente"), r.Source + (string.IsNullOrEmpty(r.Patient) ? "" : " · " + r.Patient), Theme.Fg);
+                L(I18n.T("Reading time"), Gl.T(r.Time) + (S.ShowOtherUnit ? "   ·   " + Gl.Fmt(r.Mgdl, !S.UseMmol) + " " + Gl.Unit(!S.UseMmol) : ""), Theme.Fg);
+                L(I18n.T("Source"), r.Source + (string.IsNullOrEmpty(r.Patient) ? "" : " · " + r.Patient), Theme.Fg);
                 if (r.SensorStart > 0)
                 {
                     var age = TimeSpan.FromMilliseconds(now - r.SensorStart);
-                    L(I18n.T("Sensor"), I18n.T("{0} días {1} h", (int)age.TotalDays, age.Hours) + (string.IsNullOrEmpty(r.Serial) ? "" : " · " + r.Serial), Theme.Fg);
+                    L(I18n.T("Sensor"), I18n.T("{0} days {1} h", (int)age.TotalDays, age.Hours) + (string.IsNullOrEmpty(r.Serial) ? "" : " · " + r.Serial), Theme.Fg);
                 }
                 if (!float.IsNaN(r.Iob) || !float.IsNaN(r.Cob))
                     L(I18n.T("IOB / COB"), (float.IsNaN(r.Iob) ? "--" : r.Iob.ToString("0.00") + " U") + "  /  " + (float.IsNaN(r.Cob) ? "--" : r.Cob.ToString("0") + " g"), Theme.Fg);
             }
-            if (ViewEngine.LastError != "") L(I18n.T("Estado"), ViewEngine.LastError, Theme.Danger);
-            else L(I18n.T("Estado"), ViewEngine.LastPoll > 0 ? I18n.T("Conectado · última consulta {0}", Gl.T(Gl.Local(ViewEngine.LastPoll), true)) : I18n.T("Conectando..."), Theme.Ok);
-            if (ViewAlarms.SnoozeUntil > now) L(I18n.T("Alarmas"), I18n.T("Pospuestas hasta las {0}", Gl.T(ViewAlarms.SnoozeUntil)), Theme.Warn);
+            if (ViewEngine.LastError != "") L(I18n.T("Status"), ViewEngine.LastError, Theme.Danger);
+            else L(I18n.T("Status"), ViewEngine.LastPoll > 0 ? I18n.T("Connected · last check {0}", Gl.T(Gl.Local(ViewEngine.LastPoll), true)) : I18n.T("Connecting..."), Theme.Ok);
+            if (ViewAlarms.SnoozeUntil > now) L(I18n.T("Alarms"), I18n.T("Snoozed until {0}", Gl.T(ViewAlarms.SnoozeUntil)), Theme.Warn);
 
             // stacked details may need a taller card: ask the Dashboard to lay out again
             int need = Math.Max(stack ? (int)(dy + Theme.S(12)) : 0, (int)Math.Ceiling(leftBottom));
@@ -1959,8 +1959,8 @@ namespace GlucoPC
             heroAlert = false;
             if (Theme.Mecha && r != null && !old)
             {
-                if (r.Mgdl <= S.Alarm(AlarmTypes.Low).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERTA: GLUCOSA BAJA"), Color.FromArgb(255, 70, 60)); }
-                else if (r.Mgdl >= S.Alarm(AlarmTypes.High).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERTA: GLUCOSA ALTA"), Theme.Orange); }
+                if (r.Mgdl <= S.Alarm(AlarmTypes.Low).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERT: LOW GLUCOSE"), Color.FromArgb(255, 70, 60)); }
+                else if (r.Mgdl >= S.Alarm(AlarmTypes.High).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERT: HIGH GLUCOSE"), Theme.Orange); }
             }
         }
 
@@ -1968,7 +1968,7 @@ namespace GlucoPC
         {
             var g = e.Graphics;
             CardBg(g, chartCard);
-            Txt(g, I18n.T("Historial"), Theme.Section, Theme.Fg, Theme.S(22), Theme.S(18));
+            Txt(g, I18n.T("History"), Theme.Section, Theme.Fg, Theme.S(22), Theme.S(18));
             long now = Gl.Now();
             long from = ChartFrom(now);
             var vals = ViewStore.Range(from, now);
@@ -1979,7 +1979,7 @@ namespace GlucoPC
                 Draw.Chart(g, rc, vals, from, now + 5 * 60000, S, true, f, Theme.Border, Theme.Dim, chartMap);
             g.ResetClip();
             if (vals.Count == 0)
-                Txt(g, I18n.T("Sin datos en este periodo"), Theme.Base, Theme.Dim, rc.X + rc.Width / 2 - Theme.S(80), rc.Y + rc.Height / 2);
+                Txt(g, I18n.T("No data in this period"), Theme.Base, Theme.Dim, rc.X + rc.Width / 2 - Theme.S(80), rc.Y + rc.Height / 2);
             else if (chartReveal >= 1) PaintChartHover(g, chartMap, chartHoverX);
         }
 
@@ -2013,7 +2013,7 @@ namespace GlucoPC
             bool multiDay = m.To - m.From > 26 * 3600000L;
             var dt = Gl.Local(p.Time);
             string val = m.ValueText(i, S.UseMmol) + " " + Gl.Unit(S.UseMmol); // GW-CALC-19: an average from its exact mean
-            if (avg) val = I18n.T("Media") + " " + val;
+            if (avg) val = I18n.T("Average") + " " + val;
             string when = multiDay ? dt.ToString("ddd d MMM") + (avg && m.To - m.From > 8 * 24 * 3600000L ? "" : "  " + Gl.T(p.Time)) : Gl.T(p.Time);
             string range = avg ? Gl.Fmt(m.Lo[i].Mgdl, S.UseMmol) + " – " + Gl.Fmt(m.Hi[i].Mgdl, S.UseMmol) : null;
 
@@ -2130,18 +2130,18 @@ namespace GlucoPC
         {
             var g = e.Graphics;
             CardBg(g, statsCard);
-            Txt(g, I18n.T("Estadísticas"), Theme.Section, Theme.Fg, Theme.S(22), Theme.S(18));
+            Txt(g, I18n.T("Statistics"), Theme.Section, Theme.Fg, Theme.S(22), Theme.S(18));
             long now = Gl.Now();
             var st = StatsFor(now);
-            if (st.Count == 0) { Txt(g, I18n.T("Sin datos suficientes"), Theme.Base, Theme.Dim, Theme.S(22), Theme.S(70)); return; }
+            if (st.Count == 0) { Txt(g, I18n.T("Not enough data"), Theme.Base, Theme.Dim, Theme.S(22), Theme.S(70)); return; }
             RectangleF rd, rl, rb, rf;
             StatsLayout(statsCard.Width, statsCard.Height, out rd, out rl, out rb, out rf);
             var parts = new[] {
-                new Tuple<double, Color, string>(st.VeryLow, Color.FromArgb(183, 28, 28), I18n.T("Muy bajo")),
-                new Tuple<double, Color, string>(st.Low, Draw.C(S.ColorAlarm), I18n.T("Bajo")),
-                new Tuple<double, Color, string>(st.InRange, Draw.C(S.ColorOk), I18n.T("En rango")),
-                new Tuple<double, Color, string>(st.High, Draw.C(S.ColorOut), I18n.T("Alto")),
-                new Tuple<double, Color, string>(st.VeryHigh, Color.FromArgb(230, 126, 34), I18n.T("Muy alto")) };
+                new Tuple<double, Color, string>(st.VeryLow, Color.FromArgb(183, 28, 28), I18n.T("Very low")),
+                new Tuple<double, Color, string>(st.Low, Draw.C(S.ColorAlarm), I18n.T("Low")),
+                new Tuple<double, Color, string>(st.InRange, Draw.C(S.ColorOk), I18n.T("In range")),
+                new Tuple<double, Color, string>(st.High, Draw.C(S.ColorOut), I18n.T("High")),
+                new Tuple<double, Color, string>(st.VeryHigh, Color.FromArgb(230, 126, 34), I18n.T("Very high")) };
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             // time in range: donut, in-range percentage in the middle
@@ -2156,7 +2156,7 @@ namespace GlucoPC
                 a += sweep;
             }
             // invalid targets (minimum not below maximum): no split at all rather than overlapping ranges (GW-CALC-02)
-            string big = st.Available ? st.InRange.ToString("0") + " %" : "—", sub = I18n.T(st.TargetsOk ? "En rango" : "Rango objetivo no válido");
+            string big = st.Available ? st.InRange.ToString("0") + " %" : "—", sub = I18n.T(st.TargetsOk ? "In range" : "Invalid target range");
             using (var f = Theme.Semi(rd.Width >= Theme.S(130) ? 20f : 13f))
             {
                 float bh = f.GetHeight(g), sh = Theme.Small.GetHeight(g), cy = rd.Y + rd.Height / 2 - (bh + sh) / 2;
@@ -2182,15 +2182,15 @@ namespace GlucoPC
 
             // figures
             var rows = new[] {
-                new[] { I18n.T("Media"), Gl.FmtAvg(st.Avg, S.UseMmol), Gl.Unit(S.UseMmol) },
+                new[] { I18n.T("Average"), Gl.FmtAvg(st.Avg, S.UseMmol), Gl.Unit(S.UseMmol) },
                 st.GmiOk ? new[] { "GMI", st.Gmi.ToString("0.0") + " %", Stats.GmiMmolMol(st.Gmi).ToString("0") + " mmol/mol" }
-                         : new[] { "GMI", I18n.T("Datos insuficientes"), "" },
-                new[] { I18n.T("Variabilidad (CV)"), st.Cv.ToString("0") + " %", st.Cv <= 36 ? I18n.T("estable") : I18n.T("alta") },
-                new[] { I18n.T("Desv. estándar"), S.UseMmol ? (st.Sd / Gl.Factor).ToString("0.0") : st.Sd.ToString("0"), Gl.Unit(S.UseMmol) },
-                new[] { I18n.T("Lecturas"), st.Count.ToString(),
+                         : new[] { "GMI", I18n.T("Insufficient Data"), "" },
+                new[] { I18n.T("Variability (CV)"), st.Cv.ToString("0") + " %", st.Cv <= 36 ? I18n.T("stable") : I18n.T("high") },
+                new[] { I18n.T("Std. deviation"), S.UseMmol ? (st.Sd / Gl.Factor).ToString("0.0") : st.Sd.ToString("0"), Gl.Unit(S.UseMmol) },
+                new[] { I18n.T("Readings"), st.Count.ToString(),
                     // how much of the period has readings, as LibreLink shows: "80 of 90 days" for 2 days or more, "3 of 24 h" below
-                    S.StatsHours <= 0 || S.StatsHours >= 48 ? ReportCalc.DaysText(st.DaysWithData, st.DaysTotal, I18n.T("{0} de {1} días"))
-                        : ReportCalc.DaysText(st.HoursWithData, st.HoursTotal, I18n.T("{0} de {1} h")) } };
+                    S.StatsHours <= 0 || S.StatsHours >= 48 ? ReportCalc.DaysText(st.DaysWithData, st.DaysTotal, I18n.T("{0} of {1} days"))
+                        : ReportCalc.DaysText(st.HoursWithData, st.HoursTotal, I18n.T("{0} of {1} h")) } };
             statsInfo.Clear();
             using (var fv = Theme.Semi(11f))
             using (var fi = Theme.Icon(8f))
@@ -2221,11 +2221,11 @@ namespace GlucoPC
         /// <summary>Hover areas of the figures (name + info icon), with the figure's name and its explanation key.</summary>
         readonly List<Tuple<RectangleF, string, string>> statsInfo = new List<Tuple<RectangleF, string, string>>();
         static readonly string[] StatsInfoText = {
-            "La media de todas las lecturas del periodo elegido.",
-            "Indicador de gestión de la glucosa: estima tu HbA1c de laboratorio a partir de la media del sensor, en % y en mmol/mol. Puede diferir de un análisis de laboratorio. Solo se muestra cuando el periodo abarca al menos 14 días naturales y las lecturas cubren al menos el 70 % de su tiempo; si no, aparece \"Datos insuficientes\".",
-            "Coeficiente de variación: cuánto oscila la glucosa alrededor de la media (desviación estándar ÷ media). Un 36 % o menos se considera estable.",
-            "Desviación estándar: cuánto se alejan normalmente las lecturas de la media, en tus unidades. Cuanto más baja, más estable.",
-            "Número de lecturas del sensor en el periodo elegido. Con una lectura cada 5 minutos, un día completo tiene 288." };
+            "The average of all readings in the selected period.",
+            "Glucose Management Indicator: estimates your lab HbA1c from the sensor average, in % and mmol/mol. It can differ from a lab result. It is only shown when the period spans at least 14 calendar days and readings cover at least 70 % of its time; otherwise it says \"Insufficient Data\".",
+            "Coefficient of variation: how much glucose swings around the average (standard deviation ÷ average). 36 % or less is considered stable.",
+            "Standard deviation: how far readings usually are from the average, in your units. Lower means steadier.",
+            "Number of sensor readings in the selected period. With a reading every 5 minutes, a full day has 288." };
 
         /// <summary>Where PaintInfoTip puts its box.</summary>
         static RectangleF InfoTipBox(Graphics g, RectangleF row, RectangleF bounds, string text)
@@ -2303,10 +2303,10 @@ namespace GlucoPC
                             long unknown = Math.Max(0, st.WindowMs - st.CoveredMs);
                             DrawTip(g, statsHover.X, statsHover.Y, bounds, statsParts[i].Item2,
                                 statsParts[i].Item3 + "  " + statsParts[i].Item1.ToString("0") + " %",
-                                I18n.T("Porcentaje del tiempo con datos"),
-                                I18n.T("{0} lecturas", n), Stats.BandLabel(i - 2, S.TargetMin, S.TargetMax, S.UseMmol) + " " + Gl.Unit(S.UseMmol),
+                                I18n.T("Share of the time with data"),
+                                I18n.T("{0} readings", n), Stats.BandLabel(i - 2, S.TargetMin, S.TargetMax, S.UseMmol) + " " + Gl.Unit(S.UseMmol),
                                 st.WindowMs > 0 ? ReportCalc.CoverageLabel(st.CoveredMs / (double)st.WindowMs, st.Basis) : null,
-                                st.WindowMs > 0 && unknown > 0 ? I18n.T("Sin datos: {0} del periodo", (unknown * 100.0 / st.WindowMs).ToString("0") + " %") : null);
+                                st.WindowMs > 0 && unknown > 0 ? I18n.T("No data: {0} of the period", (unknown * 100.0 / st.WindowMs).ToString("0") + " %") : null);
                             return;
                         }
                         acc += sweep;
@@ -2346,7 +2346,7 @@ namespace GlucoPC
             var rc = new RectangleF(Theme.S(16), top, DayW - Theme.S(36), DayH - top - Theme.S(14));
             if (total == 0)
             {
-                string none = I18n.T("Sin datos en este periodo");
+                string none = I18n.T("No data in this period");
                 Txt(g, none, Theme.Base, Theme.Dim, rc.X + rc.Width / 2 - TextW(none, Theme.Base) / 2, rc.Y + rc.Height / 2 - Theme.S(10));
                 return;
             }
@@ -2385,9 +2385,9 @@ namespace GlucoPC
                 using (var pen = new Pen(Theme.Fg, Theme.S(1.5f)))
                     g.DrawRectangle(pen, plot.X + hover * bw + bw * 0.1f, y - Theme.S(2), bw * 0.8f, plot.Bottom - y + Theme.S(2));
                 DrawTip(g, plot.X + hover * bw + bw / 2, y, RectangleF.FromLTRB(rc.X, rc.Y, rc.Right, rc.Bottom), Draw.ValueColor(S, mg),
-                    I18n.T("Media") + " " + Gl.FmtAvg(hourAvg[hover], S.UseMmol) + " " + Gl.Unit(S.UseMmol),
+                    I18n.T("Average") + " " + Gl.FmtAvg(hourAvg[hover], S.UseMmol) + " " + Gl.Unit(S.UseMmol),
                     hover.ToString("00") + ":00 – " + ((hover + 1) % 24).ToString("00") + ":00",
-                    I18n.T("{0} lecturas", hourCnt[hover]));
+                    I18n.T("{0} readings", hourCnt[hover]));
             }
         }
 
@@ -2448,13 +2448,13 @@ namespace GlucoPC
 
         /// <summary>GW-CALC-10: no source documents the interval of its stored history, so coverage is estimated from the
         /// spacing of the readings (ReportCalc.CoverageCadenceMs) and the help says so.</summary>
-        internal const string CoverageNote = "La cobertura estimada se basa en el espaciado entre las lecturas guardadas. Los huecos regulares pueden hacer que parezca mayor de lo que fue.";
+        internal const string CoverageNote = "Estimated coverage uses the spacing between stored readings. Regular gaps can make coverage appear higher than it was.";
         /// <summary>The Readings figure's "80 of 90 days".</summary>
-        internal const string DaysNote = "En periodos de 2 días o más también se muestra cuántos días del periodo tienen lecturas, por ejemplo 80 de 90 días: un día cuenta si tiene al menos una lectura.";
-        internal const string HoursNote = "En periodos de menos de 2 días también se muestra cuántas horas del periodo tienen lecturas, por ejemplo 3 de 24 h: una hora cuenta si tiene al menos una lectura.";
-        internal const string EpisodeLengthNote = "La duración de cada episodio se estima a partir del espaciado entre las lecturas guardadas.";
+        internal const string DaysNote = "For periods of 2 days or more, it also shows how many days of the period have readings, for example 80 of 90 days: a day counts if it has at least one reading.";
+        internal const string HoursNote = "For periods shorter than 2 days, it also shows how many hours of the period have readings, for example 3 of 24 h: an hour counts if it has at least one reading.";
+        internal const string EpisodeLengthNote = "The length of each episode is estimated from the spacing between stored readings.";
         /// <summary>GW-CALC-12: how the AGP counts days, nights round midnight included.</summary>
-        internal const string AgpDaysNote = "Cada media hora usa también la media hora anterior y la siguiente. Los días son las fechas de sus lecturas. Se marca como limitada si sus lecturas vienen de menos de 2 días, o de una sola noche cerca de medianoche.";
+        internal const string AgpDaysNote = "Each half hour also uses the half hours before and after it. Its days are the dates of its readings. It is marked as limited when its readings come from fewer than 2 days, or from a single night around midnight.";
 
         // Info icon beside the drop-down and the mouse position over the card; the explanation of each view, by DayView.
         RectangleF dayInfo;
@@ -2463,20 +2463,20 @@ namespace GlucoPC
         RectangleF dayTipBounds; // where it may go and
         Point dayTipAt;          // where its layer starts, both in card coordinates
         static readonly string[] DayViewInfo = {
-            "Todas las lecturas de un día, de medianoche a medianoche, sin promedios. Elige el día con las flechas o con el calendario, donde los días con lecturas llevan un punto.",
-            "Todas las lecturas entre la fecha de inicio y la de fin, ambas incluidas, sin promedios. Elige la misma fecha dos veces para ver un solo día.",
-            "Cada punto es el GMI (indicador de gestión de la glucosa) de ese día, calculado con la media de las lecturas de los 14 días hasta ese día, incluido. Un día necesita lecturas que cubran al menos el 70 % del tiempo de esos 14 días; si no, se omite y, si no hay ninguno, aparece \"Datos insuficientes\". Hoy solo cuenta hasta ahora y se marca como parcial.",
-            "Para cada día del intervalo, una barra apilada: por debajo del rango abajo, dentro de tu rango objetivo ({0}) en el centro y por encima arriba. Pasa el ratón por una barra para ver los porcentajes y el número de lecturas.",
-            "La media de la glucosa en cada hora del día (de 00:00 a 01:00, de 01:00 a 02:00…) con todas las lecturas del intervalo de fechas. Muestra a qué horas sueles estar alto o bajo. Pasa el ratón por una barra para ver su media y el número de lecturas.",
-            "Tu día típico con todas las lecturas del intervalo puestas sobre 24 horas. La línea es la mediana; la banda oscura contiene la mitad central de las lecturas (25–75 %) y la clara el 90 % (5–95 %). Una banda ancha indica que a esa hora la glucosa varía mucho de un día a otro.",
-            "Para cada día, cuántas veces bajaste de tu rango objetivo ({0}) y cuántas lo superaste durante al menos 15 minutos seguidos. Pasa el ratón por un día para ver los episodios y su duración total.",
-            "Cada barra muestra el porcentaje del tiempo con datos por debajo, dentro y por encima de tu rango objetivo ({0}) en esa hora. El tiempo sin datos no se cuenta.",
-            "Cada barra muestra el porcentaje del tiempo con datos por debajo, dentro y por encima de tu rango objetivo ({0}) en ese día de la semana. Pasa el ratón por una barra para ver la media y el número de lecturas.",
-            "Para cada día del intervalo, una barra desde la lectura más baja hasta la más alta, con una raya en la media. Muestra cuánto osciló la glucosa cada día; las partes por debajo, dentro y por encima de tu rango objetivo ({0}) van en sus colores.",
-            "Qué parte de las lecturas del intervalo cayó en cada franja de valores, en los colores de los valores; la zona de tu rango objetivo ({0}) va sombreada. Cuantas más lecturas se concentren en esa zona, mejor." };
+            "Every reading of one day, from midnight to midnight, with no averaging. Pick the day with the arrows or the calendar, where days with readings have a dot.",
+            "Every reading between the start and end dates, both included, with no averaging. Pick the same date twice to see a single day.",
+            "Each point is that day's GMI (Glucose Management Indicator), worked out from the average of the readings in the 14 days up to and including that day. A day needs readings covering at least 70 % of the time in those 14 days; otherwise it is left out, and if no day qualifies the card shows \"Insufficient Data\". Today counts only up to now and is marked as partial.",
+            "For each day of the range, a stacked bar: below range at the bottom, within your target range ({0}) in the middle and above range on top. Hover a bar to see the percentages and the number of readings.",
+            "The average glucose for each hour of the day (00:00 to 01:00, 01:00 to 02:00…) over all readings in the date range. It shows at which times of day you tend to run high or low. Hover a bar to see its average and the number of readings.",
+            "Your typical day, with all readings in the range laid over 24 hours. The line is the median; the dark band holds the middle half of the readings (25–75 %) and the light band 90 % of them (5–95 %). A wide band means glucose at that time varies a lot from day to day.",
+            "For each day, how many times you went below your target range ({0}) and how many times above it, for at least 15 minutes in a row. Hover a day to see the episodes and their total time.",
+            "Each bar shows the percentage of time with data spent below, within or above your target range ({0}) for that hour. Time without data is excluded.",
+            "Each bar shows the percentage of time with data spent below, within or above your target range ({0}) for that weekday. Hover to see the average and reading count.",
+            "For each day of the range, a bar from the lowest reading to the highest, with a line at the average. It shows how much glucose swung each day; the parts below, within and above your target range ({0}) are in their colours.",
+            "The share of the range's readings that fell in each band of values, coloured like the values; your target range ({0}) is shaded. The more readings gather in that zone, the better." };
 
-        static readonly string[] DayViewNames = { "Lecturas por día", "Lecturas por intervalo de fechas", "GMI por día", "En rango por día", "Media por hora del día",
-            "Perfil de glucosa (AGP)", "Bajas y altas por día", "En rango por hora del día", "En rango por día de la semana", "Rango diario", "Distribución" };
+        static readonly string[] DayViewNames = { "Readings by day", "Readings by date range", "GMI by day", "In range by day", "Average by hour of day",
+            "Glucose profile (AGP)", "Lows and highs by day", "In range by hour of day", "In range by day of the week", "Daily range", "Distribution" };
         internal static string DayViewName(int view) { return I18n.T(DayViewNames[view]); }
         /// <summary>Position of a view in the (alphabetical) drop-down.</summary>
         int DayItem(int view) { for (int i = 0; i < dayMode.Items.Count; i++) if (((UiItem)dayMode.Items[i]).Key == view.ToString()) return i; return 0; }
@@ -2516,19 +2516,19 @@ namespace GlucoPC
             dayFromBtn = new FlatBtn("", false, delegate { ShowDayCalendar(dayFromBtn, true); });
             dayToBtn = new FlatBtn("", false, delegate { ShowDayCalendar(dayToBtn, false); });
             dayTips = new ToolTip();
-            dayTips.SetToolTip(dayBtn, I18n.T("Elegir fecha"));
-            dayTips.SetToolTip(dayFromBtn, I18n.T("Fecha de inicio"));
-            dayTips.SetToolTip(dayToBtn, I18n.T("Fecha de fin"));
+            dayTips.SetToolTip(dayBtn, I18n.T("Choose a date"));
+            dayTips.SetToolTip(dayFromBtn, I18n.T("Start date"));
+            dayTips.SetToolTip(dayToBtn, I18n.T("End date"));
             dayMax = new IconBtn("\uE740", delegate { ToggleDayPop(); });
             dayMax.Size = new Size(Theme.S(30), Theme.S(30));
             dayCsv = new IconBtn("\uE896", delegate { ExportReport(); });
             dayCsv.Size = dayMax.Size;
             dayPdf = new IconBtn("\uEA90", delegate { OpenExport(ExportKind.Report); }); // v2.10.10: the shared print preview (ExportReportPdf stays for its tests)
-            dayPdf.MakeAccessible(I18n.T("Exportar a PDF"));
+            dayPdf.MakeAccessible(I18n.T("Export to PDF"));
             dayPdf.Size = dayMax.Size;
-            dayTips.SetToolTip(dayCsv, I18n.T("Exportar a CSV"));
-            dayTips.SetToolTip(dayPdf, I18n.T("Exportar a PDF"));
-            dayTips.SetToolTip(dayMax, I18n.T("Ampliar"));
+            dayTips.SetToolTip(dayCsv, I18n.T("Export to CSV"));
+            dayTips.SetToolTip(dayPdf, I18n.T("Export to PDF"));
+            dayTips.SetToolTip(dayMax, I18n.T("Enlarge"));
             foreach (Control c in new Control[] { dayMode, dayPrev, dayBtn, dayFromBtn, dayToBtn, dayNext, dayMax, dayCsv, dayPdf }) dayCard.Controls.Add(c);
             dayCard.Resize += delegate { PlaceDayControls(); };
             dayCard.Paint += PaintDayCard;
@@ -2582,8 +2582,8 @@ namespace GlucoPC
             foreach (var b in new[] { dayFromBtn, dayToBtn }) b.Width = TextRenderer.MeasureText(b.Text, b.Font).Width + Theme.S(32);
             dayPrev.Enabled = start > first;
             dayNext.Enabled = end < today;
-            dayTips.SetToolTip(dayPrev, RangeMode ? I18n.T("Periodo anterior") : I18n.T("Día anterior"));
-            dayTips.SetToolTip(dayNext, RangeMode ? I18n.T("Periodo siguiente") : I18n.T("Día siguiente"));
+            dayTips.SetToolTip(dayPrev, RangeMode ? I18n.T("Previous period") : I18n.T("Previous day"));
+            dayTips.SetToolTip(dayNext, RangeMode ? I18n.T("Next period") : I18n.T("Next day"));
             PlaceDayControls();
             if (reveal) { dayReveal = 0; Anim.Run("day", 600, p => { dayReveal = (float)p; if (dayCard != null && !dayCard.IsDisposed) dayCard.Invalidate(); }, null); }
             dayCard.Invalidate();
@@ -2635,7 +2635,7 @@ namespace GlucoPC
             {
                 var g = e.Graphics;
                 CardBg(g, dayPlace);
-                string a = I18n.T("Se muestra en una ventana ampliada"), b = I18n.T("Haz clic aquí para volver a mostrarlo en el panel");
+                string a = I18n.T("Shown in an enlarged window"), b = I18n.T("Click here to show it on the Dashboard again");
                 var r = new Rectangle(Theme.S(16), 0, dayPlace.Width - Theme.S(32), dayPlace.Height / 2);
                 TextRenderer.DrawText(g, a, Theme.Base, r, Theme.Dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.Bottom | TextFormatFlags.WordBreak);
                 r = new Rectangle(Theme.S(16), dayPlace.Height / 2 + Theme.S(6), dayPlace.Width - Theme.S(32), dayPlace.Height / 2 - Theme.S(6));
@@ -2651,7 +2651,7 @@ namespace GlucoPC
             dayCard.Dock = DockStyle.Fill;
             pop.Controls.Add(dayTip); // the view's explanation goes along, on top of the card
             dayMax.Icon = "\uE73F"; dayMax.Invalidate();
-            dayTips.SetToolTip(dayMax, I18n.T("Volver al panel"));
+            dayTips.SetToolTip(dayMax, I18n.T("Back to the Dashboard"));
             EventHandler hidden = null;
             hidden = delegate { if (!Visible && dayPop != null) dayPop.Close(); }; // GlucoWin hidden in the tray
             VisibleChanged += hidden;
@@ -2667,7 +2667,7 @@ namespace GlucoPC
                 Controls.Add(dayTip);
                 if (dayPlace != null) { dayCard.Bounds = dayPlace.Bounds; dayPlace.Dispose(); dayPlace = null; }
                 dayMax.Icon = "\uE740"; dayMax.Invalidate();
-                dayTips.SetToolTip(dayMax, I18n.T("Ampliar"));
+                dayTips.SetToolTip(dayMax, I18n.T("Enlarge"));
                 if (dashPage != null && !dashPage.IsDisposed) LayoutDashboard(dashPage);
                 PlaceDayControls();
             };
@@ -2729,7 +2729,7 @@ namespace GlucoPC
             var cal = new DayCalendar(FirstDay(), DateTime.Today, start && range ? dayStart : dayEnd,
                 ViewStore.Range(0, long.MaxValue).Select(v => Gl.Local(v.Time).Date).Distinct());
             if (range) { cal.RangeStart = dayStart; cal.RangeEnd = dayEnd; }
-            cal.AccessibleName = range ? (start ? I18n.T("Fecha de inicio") : I18n.T("Fecha de fin")) : I18n.T("Fecha");
+            cal.AccessibleName = range ? (start ? I18n.T("Start date") : I18n.T("End date")) : I18n.T("Date");
             DayCalendar.ShowUnder(btn, cal, d =>
             {
                 if (!range) SetDays(d, d);
@@ -2741,8 +2741,8 @@ namespace GlucoPC
         // "Reports"; in the enlarged window, with several people set up, "Reports - Anna"
         string ReportsTitle()
         {
-            if (dayPop != null && DashPeople().Count > 0 && ViewName != "") return I18n.T("Informes") + " - " + ViewName;
-            return I18n.T("Informes");
+            if (dayPop != null && DashPeople().Count > 0 && ViewName != "") return I18n.T("Reports") + " - " + ViewName;
+            return I18n.T("Reports");
         }
 
         void PaintDayCard(object sender, PaintEventArgs e)
@@ -2833,7 +2833,7 @@ namespace GlucoPC
             g.ResetClip();
             if (vals.Count == 0)
             {
-                string none = I18n.T("Sin datos en este periodo");
+                string none = I18n.T("No data in this period");
                 Txt(g, none, Theme.Base, Theme.Dim, rc.X + rc.Width / 2 - TextW(none, Theme.Base) / 2, rc.Y + rc.Height / 2 - Theme.S(10));
             }
             else if (dayReveal >= 1) PaintChartHover(g, dayMap, dayHoverX);
@@ -2880,7 +2880,7 @@ namespace GlucoPC
             var known = gmiVals.Where(v => v.HasValue).Select(v => v.Value).ToList();
             if (known.Count == 0)
             {
-                string none = I18n.T("Datos insuficientes");
+                string none = I18n.T("Insufficient Data");
                 Txt(g, none, Theme.Base, Theme.Dim, rc.X + rc.Width / 2 - TextW(none, Theme.Base) / 2, rc.Y + rc.Height / 2 - Theme.S(10));
                 return;
             }
@@ -2945,7 +2945,7 @@ namespace GlucoPC
                     using (var pen = new Pen(Color.FromArgb(140, Theme.Dim), 1) { DashStyle = DashStyle.Dash })
                         g.DrawLine(pen, px, ptop, px, bottom);
                     string when = dayStart.AddDays(k).ToString("ddd d MMM");
-                    if (gmiPartial[k]) when += " " + I18n.T("(hoy, parcial)");
+                    if (gmiPartial[k]) when += " " + I18n.T("(today, partial)");
                     string cov = ReportCalc.CoverageLabel(gmiCov[k], gmiDays.Basis[k]);
                     if (gmiVals[k].HasValue)
                     {
@@ -2955,9 +2955,9 @@ namespace GlucoPC
                         using (var pen = new Pen(Theme.CardFill, Theme.S(2))) g.DrawEllipse(pen, px - rr, py - rr, 2 * rr, 2 * rr);
                         DrawTip(g, px, py, bounds, Theme.Accent, "GMI " + v.ToString("0.0") + " %",
                             Math.Round(Stats.GmiMmolMol(v)).ToString("0") + " mmol/mol", when,
-                            I18n.T("Media de 14 días") + " " + Gl.FmtAvg(gmiAvg[k], S.UseMmol) + " " + Gl.Unit(S.UseMmol), cov);
+                            I18n.T("14-day average") + " " + Gl.FmtAvg(gmiAvg[k], S.UseMmol) + " " + Gl.Unit(S.UseMmol), cov);
                     }
-                    else DrawTip(g, px, (ptop + bottom) / 2, bounds, Theme.Dim, I18n.T("Datos insuficientes"), when, cov);
+                    else DrawTip(g, px, (ptop + bottom) / 2, bounds, Theme.Dim, I18n.T("Insufficient Data"), when, cov);
                 }
             }
         }
@@ -2992,7 +2992,7 @@ namespace GlucoPC
             adjBtn.Visible = !narrow;
             adjMini.Visible = narrow;
             adjMini.Left = (side.Width - adjMini.Width) / 2;
-            sideTip.SetToolTip(sideToggle, S.SideCollapsed ? I18n.T("Mostrar menú") : I18n.T("Ocultar menú"));
+            sideTip.SetToolTip(sideToggle, S.SideCollapsed ? I18n.T("Show menu") : I18n.T("Hide menu"));
             foreach (var b in navs) sideTip.SetToolTip(b, narrow ? b.Text : null);
             logo.Invalidate();
             sideStatus.Invalidate();
@@ -3038,7 +3038,7 @@ namespace GlucoPC
                 // MP-08 follow-up: a long name is shortened so that it still tells people apart (never cut off at the end)
                 SideCard.DrawOpenCaption(g, SideCard.OpenCaptionRect(x, sideStatus.Width - Theme.S(36)), cap, SideLabels(), Theme.Small, Theme.Dim);
             }
-            string sub = r == null ? (ViewEngine.LastError != "" ? I18n.T("Sin conexión") : I18n.T("Esperando datos")) : Gl.FmtDelta(r.Delta, S.UseMmol) + "  ·  " + I18n.T("hace {0}", Gl.Ago(r.Time, now));
+            string sub = r == null ? (ViewEngine.LastError != "" ? I18n.T("Offline") : I18n.T("Waiting for data")) : Gl.FmtDelta(r.Delta, S.UseMmol) + "  ·  " + I18n.T("{0} ago", Gl.Ago(r.Time, now));
             Txt(g, sub, Theme.Small, ViewEngine.LastError != "" ? Theme.Danger : Theme.Dim, x + Theme.S(16), Theme.S(56));
             if (Theme.Mecha)
             {
@@ -3108,10 +3108,10 @@ namespace GlucoPC
                         bool shown = OverlayShowing;
                         Log.I("Alert " + e.Type + ": window, because " + (shown ? "the overlay does not show this person" : "the overlay is hidden"));
                         return new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, shown
-                            ? I18n.T("Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.")
-                            : I18n.T("Esta ventana aparece porque el overlay está oculto y esta alarma solo se muestra con una animación."), others);
+                            ? I18n.T("This window appears because the overlay doesn't show this person and this alarm is only shown as an animation.")
+                            : I18n.T("This window appears because the overlay is hidden and this alarm is only shown as an animation."), others);
                     },
-                    Balloon = e => tray.ShowBalloonTip(5000, (e.Name != null ? e.Name + " · " : "") + I18n.T("Alarma: {0}", AlarmTypes.Name(e.Type)),
+                    Balloon = e => tray.ShowBalloonTip(5000, (e.Name != null ? e.Name + " · " : "") + I18n.T("Alarm: {0}", AlarmTypes.Name(e.Type)),
                         Gl.Fmt(e.Reading.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + " " + Gl.ArrowChar(e.Reading.Rate), ToolTipIcon.Warning),
                 };
                 return center;
@@ -3171,7 +3171,7 @@ namespace GlucoPC
         public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note, string others)
         {
             ScreenCapture.Track(this);
-            Text = "GlucoWin - " + I18n.T("Alarma");
+            Text = "GlucoWin - " + I18n.T("Alarm");
             Icon = Draw.AppIcon;
             TopMost = true;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -3187,9 +3187,9 @@ namespace GlucoPC
             lay.Controls.Add(new Label { Text = "", Font = Theme.Icon(26f), ForeColor = Theme.Danger, AutoSize = true });
             if (!string.IsNullOrEmpty(who))
                 lay.Controls.Add(whoLabel = new Label { Name = "who", Text = who, Font = Theme.Semi(13f), ForeColor = Theme.Accent, AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
-            lay.Controls.Add(new Label { Text = I18n.T("Alarma: {0}", AlarmTypes.Name(type)), Font = Theme.Semi(18f), AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
+            lay.Controls.Add(new Label { Text = I18n.T("Alarm: {0}", AlarmTypes.Name(type)), Font = Theme.Semi(18f), AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
             string v = Gl.Fmt(r.Mgdl, s.UseMmol) + " " + Gl.Unit(s.UseMmol) + "  " + Gl.ArrowChar(r.Rate) + "   " + Gl.FmtDelta(r.Delta, s.UseMmol);
-            if (type == AlarmTypes.Obsolete) v = I18n.T("Sin datos nuevos desde las {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
+            if (type == AlarmTypes.Obsolete) v = I18n.T("No new data since {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
             bool hasNote = !string.IsNullOrEmpty(note);
             lay.Controls.Add(new Label { Text = v, Font = Theme.Semi(15f), AutoSize = true, ForeColor = Draw.ValueColor(s, r.Mgdl), Margin = new Padding(3, Theme.S(6), 3, Theme.S(hasNote ? 8 : 16)) });
             this.others = new Label { Name = "others", Text = others ?? "", Font = Theme.Base, ForeColor = Theme.Warn, AutoSize = true, Visible = !string.IsNullOrEmpty(others),
@@ -3199,8 +3199,8 @@ namespace GlucoPC
                 lay.Controls.Add(new Label { Name = "note", Text = note, Font = Theme.Small, ForeColor = Theme.Dim, AutoSize = true,
                     MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(16)) });
             var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-            btns.Controls.Add(new FlatBtn(I18n.T("Detener"), true, delegate { Close(); }));
-            btns.Controls.Add(new FlatBtn(I18n.T("Posponer 30 min"), false, delegate { snooze(30); Close(); }));
+            btns.Controls.Add(new FlatBtn(I18n.T("Stop"), true, delegate { Close(); }));
+            btns.Controls.Add(new FlatBtn(I18n.T("Snooze 30 min"), false, delegate { snooze(30); Close(); }));
             btns.Controls.Add(new FlatBtn("1 h", false, delegate { snooze(60); Close(); }));
             btns.Controls.Add(new FlatBtn("2 h", false, delegate { snooze(120); Close(); }));
             lay.Controls.Add(btns);

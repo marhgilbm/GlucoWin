@@ -315,7 +315,7 @@ namespace GlucoPC.Tests
                             Ok(c.GetType() == typeof(CheckBox), w + "a standard Windows Forms check box");
                             var a = c.AccessibilityObject;
                             Eq(AccessibleRole.CheckButton, a.Role, w + "role check box");
-                            Ok(a.Name == c.Text && c.Text.Length > 20 && c.Text == I18n.T(c == dlg.AgreeBox ? "He leído y acepto los Términos y condiciones de GlucoWin." : "Entiendo que GlucoWin es solo complementario y que nunca debe ser mi único monitor ni mi única alarma de glucosa."),
+                            Ok(a.Name == c.Text && c.Text.Length > 20 && c.Text == I18n.T(c == dlg.AgreeBox ? "I have read and agree to the GlucoWin Terms and Conditions." : "I understand that GlucoWin is supplementary only and must never be my sole glucose monitor or alarm."),
                                 w + "the name is the full translated text");
                             Ok((a.State & AccessibleStates.Checked) == 0, w + "unchecked at first: not reported as checked");
                             Ok((a.State & AccessibleStates.Focusable) != 0, w + "focusable");
@@ -331,11 +331,11 @@ namespace GlucoPC.Tests
                         Ok(dlg.SafetyBox.Checked && !dlg.AgreeBox.Checked && !dlg.AgreeButton.Enabled && !dlg.Accepted, w + "the accessible action checks the box, and only it");
                         dlg.SafetyBox.Checked = false;
                         var sn = dlg.SafetyNotice;
-                        Eq(I18n.T("Aviso importante de seguridad médica"), sn.AccessibleName, w + "the safety notice has its name");
+                        Eq(I18n.T("Important medical safety notice"), sn.AccessibleName, w + "the safety notice has its name");
                         string all = string.Join(" ", Descend(sn).OfType<Label>().Select(x => x.Text));
-                        Ok(all.Contains(I18n.T("GlucoWin es solo una pantalla complementaria de glucosa. Las lecturas y las alertas pueden ser inexactas, llegar tarde, faltar o no estar disponibles. No dependas de GlucoWin para decisiones médicas, para vigilancia de emergencias ni como tu único monitor o alarma de glucosa. Usa siempre tu dispositivo de glucosa oficial y su app, y sigue las indicaciones de tu profesional de la salud.")),
+                        Ok(all.Contains(I18n.T("GlucoWin is intended as a supplementary glucose display only. Readings and alerts may be inaccurate, delayed, missing or unavailable. Do not rely on GlucoWin for medical decisions, emergency monitoring or as your sole glucose monitor or alarm. Always use your official glucose monitoring device/application and follow your healthcare professional's guidance.")),
                             w + "the safety notice's full text is in its labels");
-                        Eq(I18n.T("Texto completo de los Términos y condiciones"), dlg.Doc.AccessibleName, w + "the Terms text has its name");
+                        Eq(I18n.T("Full text of the Terms and Conditions"), dlg.Doc.AccessibleName, w + "the Terms text has its name");
                         Ok(dlg.Doc.TabStop && dlg.Doc.ReadOnly, w + "the Terms text can be reached with Tab and read, not changed");
                         foreach (var line in d.Text.Replace("\r\n", "\n").Split('\n').Where(x => x.StartsWith("## ")).Select(x => x.Substring(3).Replace("**", "").Replace("`", "").Trim()))
                             if (!dlg.Doc.Text.Contains(line)) { Fail(w + "the Terms text has the heading \"" + line + "\""); break; }
@@ -375,7 +375,7 @@ namespace GlucoPC.Tests
                             Eq(AccessibleRole.PushButton, b.AccessibilityObject.Role, w + "role button");
                             Ok(b.AccessibilityObject.Name == b.Text.Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&") && b.Text.Length > 3, w + "named with its translated text (" + b.Text + ")");
                         }
-                        Eq(I18n.T("Aceptar y continuar"), dlg.AgreeButton.Text, w + "Agree's name");
+                        Eq(I18n.T("Agree && Continue"), dlg.AgreeButton.Text, w + "Agree's name");
                         Ok((dlg.AgreeButton.AccessibilityObject.State & AccessibleStates.Unavailable) != 0, w + "Agree is reported unavailable at first");
                         dlg.AgreeButton.AccessibilityObject.DoDefaultAction();
                         Ok(!dlg.Accepted && Events() == 0, w + "Agree's accessible action, unavailable: nothing accepted");

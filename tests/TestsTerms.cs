@@ -475,7 +475,7 @@ namespace GlucoPC.Tests
                     rtb.Select(p, 4);
                     Ok(rtb.SelectionFont != null && !rtb.SelectionFont.Bold, "plain text stays plain");
 
-                    string notice = I18n.T("GlucoWin es solo una pantalla complementaria de glucosa. Las lecturas y las alertas pueden ser inexactas, llegar tarde, faltar o no estar disponibles. No dependas de GlucoWin para decisiones médicas, para vigilancia de emergencias ni como tu único monitor o alarma de glucosa. Usa siempre tu dispositivo de glucosa oficial y su app, y sigue las indicaciones de tu profesional de la salud.");
+                    string notice = I18n.T("GlucoWin is intended as a supplementary glucose display only. Readings and alerts may be inaccurate, delayed, missing or unavailable. Do not rely on GlucoWin for medical decisions, emergency monitoring or as your sole glucose monitor or alarm. Always use your official glucose monitoring device/application and follow your healthcare professional's guidance.");
                     foreach (int width in new[] { 820, 640, 1100 })
                     {
                         dlg.Width = Theme.S(width);

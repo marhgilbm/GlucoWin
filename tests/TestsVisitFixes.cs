@@ -674,7 +674,7 @@ namespace GlucoPC.Tests
                 var st = VrStore(VrSeries(new DateTime(2026, 11, 20), localNow, t => 90 + (int)((t / 300000) % 70)));
                 var t1 = ExportTarget.For(ExportKind.Visit, st);
                 string fail = I18n.T(ExportDialog.PrintFailKey), partial = I18n.T(ExportDialog.PrintPartialKey), none = I18n.T(ExportDialog.NoPrinterKey);
-                string exported = I18n.T("Informe exportado a:\n{0}", "").Split('\n')[0];
+                string exported = I18n.T("Report exported to:\n{0}", "").Split('\n')[0];
                 foreach (var stage in new[] { "discovery", "paper", "dialog", "submit", "none", "ok", "cancel" })
                 {
                     string w = "VR-05 " + stage;

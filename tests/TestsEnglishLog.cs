@@ -13,7 +13,7 @@ namespace GlucoPC.Tests
         {
             // LOG-01: the English line is made with the translated one from the same template and values (Msg), in every
             // language; nothing translated is turned back into English
-            string before = I18n.Lang;
+            var before = I18nTestState.Capture();
             try
             {
                 const string en = "Dexcom: invalid response. Next attempt in 5 min.";
@@ -22,17 +22,17 @@ namespace GlucoPC.Tests
                 foreach (var lang in I18n.Languages.Select(l => l[0]))
                 {
                     I18n.Init(lang);
-                    var composed = Msg.T("Dexcom: respuesta no válida.") + Msg.Plain(" ") + Msg.T("Próximo intento en {0} min.", 5);
+                    var composed = Msg.T("Dexcom: invalid response.") + Msg.Plain(" ") + Msg.T("Next attempt in {0} min.", 5);
                     Eq(en, composed.English, lang + ": a composed error is logged in English");
-                    Eq(I18n.T("Dexcom: respuesta no válida.") + " " + I18n.T("Próximo intento en {0} min.", 5), composed.Shown, lang + ": and shown in its language");
-                    var net = Msg.T("Error HTTP ") + Msg.Plain("503") + Msg.T(" (respuesta no válida)");
+                    Eq(I18n.T("Dexcom: invalid response.") + " " + I18n.T("Next attempt in {0} min.", 5), composed.Shown, lang + ": and shown in its language");
+                    var net = Msg.T("HTTP error ") + Msg.Plain("503") + Msg.T(" (invalid response)");
                     Eq(enNet, net.English, lang + ": a network error, built as the app builds it");
-                    Eq(enPick, Msg.T("Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.").English, lang + ": a whole message");
+                    Eq(enPick, Msg.T("Choose this person's patient in People (Search): their account was copied from the main person.").English, lang + ": a whole message");
                     Eq("Medtrum: server says no", (Msg.Plain("Medtrum: ") + Msg.External("server says no")).English, lang + ": text from the server is kept as it is");
                     Ok(Msg.None.IsEmpty && Msg.None.English == "" && Msg.None.Shown == "", lang + ": no message is empty");
                 }
             }
-            finally { I18n.Init(before); }
+            finally { I18nTestState.Restore(before); }
         }
 
         static readonly Regex SpanishWord = new Regex(@"[áéíóúñ¿¡]|\b(de|del|el|la|los|las|se|sin|una|por|para|con|lecturas|historial|nuevo|nueva|fuente|aviso|copia|borrado)\b",

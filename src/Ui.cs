@@ -84,6 +84,20 @@ namespace GlucoPC
         // Bg, Side, Card, Border, Input, Fg, Dim, Accent
         public static readonly string[] PresetNames = { "Oscuro", "Medianoche", "Grafito", "Océano", "Bosque", "Morado", "Rosa", "Claro", "Arena", "Cielo", "Niebla", "Lavanda", "Papel", "Alto contraste", "Neón Mecha" };
         public const string MechaName = "Neón Mecha";
+
+        // The theme ids above (and "Personalizado" for a changed theme) are saved in settings (UiTheme) and stay as they were
+        // first written, in Spanish. They are never shown: ShownName gives the theme's name in the chosen language.
+        static readonly Dictionary<string, string> titleKeys = new Dictionary<string, string> {
+            { "Oscuro", "Dark" }, { "Medianoche", "Midnight" }, { "Grafito", "Graphite" }, { "Océano", "Ocean" }, { "Bosque", "Forest" },
+            { "Morado", "Purple" }, { "Rosa", "Pink" }, { "Claro", "Light" }, { "Arena", "Sand" }, { "Cielo", "Sky" }, { "Niebla", "Mist" },
+            { "Lavanda", "Lavender" }, { "Papel", "Paper" }, { "Alto contraste", "High contrast" }, { "Neón Mecha", "Neon Mecha" },
+            { "Personalizado", "Custom" } };
+
+        /// <summary>The English name of a theme id (its translation key); an unknown id is returned as it is.</summary>
+        public static string TitleKey(string id) { string k; return id != null && titleKeys.TryGetValue(id, out k) ? k : id ?? ""; }
+
+        /// <summary>The name of a theme id in the chosen language.</summary>
+        public static string ShownName(string id) { return I18n.T(TitleKey(id)); }
         /// <summary>Mecha style active: cut corners, hex background, terminal look and extra animations.</summary>
         public static bool Mecha;
         public static readonly Color Orange = Color.FromArgb(255, 138, 0);
@@ -621,7 +635,7 @@ namespace GlucoPC
             if (password)
             {
                 var eye = new Label { Text = "", Font = Theme.Icon(11f), ForeColor = Theme.Dim, Dock = DockStyle.Right, Width = Theme.S(28), TextAlign = ContentAlignment.TopCenter, Cursor = Cursors.Hand, BackColor = Theme.Input };
-                new ToolTip().SetToolTip(eye, I18n.T("Mostrar u ocultar la contraseña"));
+                new ToolTip().SetToolTip(eye, I18n.T("Show or hide the password"));
                 eye.Click += delegate
                 {
                     Box.UseSystemPasswordChar = !Box.UseSystemPasswordChar;
@@ -1640,7 +1654,7 @@ namespace GlucoPC
                 g.ResetClip();
                 using (var pen = new Pen(current ? Theme.Accent : Theme.Mix(Theme.Border, Theme.Fg, hv * 0.6f), current ? Theme.S(2) : 1)) g.DrawPath(pen, p);
             }
-            TextRenderer.DrawText(g, I18n.T(name), Theme.Small, new Rectangle(0, (int)r.Bottom + Theme.S(6), Width, Theme.S(22)), current ? Theme.Fg : Theme.Dim, TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g, Theme.ShownName(name), Theme.Small, new Rectangle(0, (int)r.Bottom + Theme.S(6), Width, Theme.S(22)), current ? Theme.Fg : Theme.Dim, TextFormatFlags.HorizontalCenter);
         }
     }
 }

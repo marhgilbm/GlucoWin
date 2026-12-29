@@ -36,7 +36,7 @@ namespace GlucoPC.Tests
                 var all = DfAll(w).ToList();
                 Ok(w.BackColor == Theme.Bg, "PS: the window uses the theme's background");
                 Ok(all.OfType<RadioButton>().Count() == 3 && !all.OfType<CheckBox>().Any(), "PS: no orientation choice: only the three page choices");
-                Ok(all.OfType<Label>().Any(x => x.Text.Contains(I18n.T("Horizontal"))), "PS: says it prints in landscape");
+                Ok(all.OfType<Label>().Any(x => x.Text.Contains(I18n.T("Landscape"))), "PS: says it prints in landscape");
                 Ok(all.OfType<ComboBox>().Count() == 1, "PS: only one list: the printer");
                 Eq("Microsoft Print to PDF", w.PrinterList.SelectedItem as string, "PS: starts on the default printer");
 

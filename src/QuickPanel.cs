@@ -19,7 +19,7 @@ namespace GlucoPC
             ScreenCapture.Track(this);
             m = main;
             S = main.S;
-            Text = "GlucoWin - " + I18n.T("Modo ajuste");
+            Text = "GlucoWin - " + I18n.T("Adjust mode");
             Icon = Draw.AppIcon;
             FormBorderStyle = FormBorderStyle.FixedToolWindow;
             TopMost = true;
@@ -35,35 +35,35 @@ namespace GlucoPC
             var lay = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
             value = new Label { AutoSize = true, Font = new Font("Segoe UI", 14f, FontStyle.Bold), Margin = new Padding(3, 0, 3, 4) };
             lay.Controls.Add(value);
-            lay.Controls.Add(Hint(I18n.T("Arrastra el overlay (borde amarillo) a donde quieras.")));
+            lay.Controls.Add(Hint(I18n.T("Drag the overlay (yellow border) wherever you want.")));
 
-            lay.Controls.Add(Chk(I18n.T("Mostrar overlay"), S.OvEnabled, v => S.OvEnabled = v));
-            lay.Controls.Add(Slider(I18n.T("Opacidad general"), 10, 100, S.OvOpacity, "%", v => S.OvOpacity = v));
-            lay.Controls.Add(Slider(I18n.T("Opacidad del fondo"), 0, 100, S.OvBgOpacity, "%", v => S.OvBgOpacity = v));
-            lay.Controls.Add(Slider(I18n.T("Tamaño"), 50, 400, S.OvScale, "%", v => S.OvScale = v));
-            lay.Controls.Add(Slider(I18n.T("Esquinas"), 0, 30, S.OvCorner, "px", v => S.OvCorner = v));
+            lay.Controls.Add(Chk(I18n.T("Show overlay"), S.OvEnabled, v => S.OvEnabled = v));
+            lay.Controls.Add(Slider(I18n.T("Overall opacity"), 10, 100, S.OvOpacity, "%", v => S.OvOpacity = v));
+            lay.Controls.Add(Slider(I18n.T("Background opacity"), 0, 100, S.OvBgOpacity, "%", v => S.OvBgOpacity = v));
+            lay.Controls.Add(Slider(I18n.T("Size"), 50, 400, S.OvScale, "%", v => S.OvScale = v));
+            lay.Controls.Add(Slider(I18n.T("Corners"), 0, 30, S.OvCorner, "px", v => S.OvCorner = v));
 
             var grid = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
-            grid.Controls.Add(Chk(I18n.T("Reloj"), S.OvShowClock, v => S.OvShowClock = v));
-            grid.Controls.Add(Chk(I18n.T("Segundos"), S.OvClockSeconds, v => S.OvClockSeconds = v));
-            grid.Controls.Add(Chk(I18n.T("Flecha"), S.OvShowArrow, v => S.OvShowArrow = v));
+            grid.Controls.Add(Chk(I18n.T("Clock"), S.OvShowClock, v => S.OvShowClock = v));
+            grid.Controls.Add(Chk(I18n.T("Seconds"), S.OvClockSeconds, v => S.OvClockSeconds = v));
+            grid.Controls.Add(Chk(I18n.T("Arrow"), S.OvShowArrow, v => S.OvShowArrow = v));
             grid.Controls.Add(Chk(I18n.T("Delta"), S.OvShowDelta, v => S.OvShowDelta = v));
-            grid.Controls.Add(Chk(I18n.T("Tiempo"), S.OvShowTime, v => S.OvShowTime = v));
+            grid.Controls.Add(Chk(I18n.T("Time"), S.OvShowTime, v => S.OvShowTime = v));
             grid.Controls.Add(Chk(I18n.T("IOB / COB"), S.OvShowIobCob, v => S.OvShowIobCob = v));
-            grid.Controls.Add(Chk(I18n.T("Mini gráfico"), S.OvShowChart, v => S.OvShowChart = v));
+            grid.Controls.Add(Chk(I18n.T("Mini chart"), S.OvShowChart, v => S.OvShowChart = v));
             grid.Controls.Add(Chk(I18n.T("Vertical"), S.OvVertical, v => S.OvVertical = v));
-            grid.Controls.Add(Chk(I18n.T("Contorno"), S.OvOutline, v => S.OvOutline = v));
+            grid.Controls.Add(Chk(I18n.T("Outline"), S.OvOutline, v => S.OvOutline = v));
             grid.Controls.Add(Chk("mmol/L", S.UseMmol, v => S.UseMmol = v));
             lay.Controls.Add(grid);
 
-            lay.Controls.Add(Chk(I18n.T("Bloquear posición al salir"), S.OvLocked, v => S.OvLocked = v));
-            lay.Controls.Add(Chk(I18n.T("Ignorar clics al salir (el ratón lo atraviesa)"), S.OvClickThrough, v => S.OvClickThrough = v));
-            lay.Controls.Add(Chk(I18n.T("Iniciar al encender el PC"), S.StartWithWindows, v => { S.StartWithWindows = v; Autostart.Set(v); }));
+            lay.Controls.Add(Chk(I18n.T("Lock position when done"), S.OvLocked, v => S.OvLocked = v));
+            lay.Controls.Add(Chk(I18n.T("Click-through when done (the mouse passes through)"), S.OvClickThrough, v => S.OvClickThrough = v));
+            lay.Controls.Add(Chk(I18n.T("Start when the PC starts"), S.StartWithWindows, v => { S.StartWithWindows = v; Autostart.Set(v); }));
 
             var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 8, 0, 0) };
-            btns.Controls.Add(Btn(I18n.T("Listo"), delegate { Close(); }));
-            btns.Controls.Add(Btn(I18n.T("Posición inicial"), delegate { m.ResetOverlayPosition(); }));
-            btns.Controls.Add(Btn(I18n.T("Más opciones..."), delegate { m.ShowSettings(3); Close(); }));
+            btns.Controls.Add(Btn(I18n.T("Done"), delegate { Close(); }));
+            btns.Controls.Add(Btn(I18n.T("Initial position"), delegate { m.ResetOverlayPosition(); }));
+            btns.Controls.Add(Btn(I18n.T("More options..."), delegate { m.ShowSettings(3); Close(); }));
             lay.Controls.Add(btns);
             Controls.Add(lay);
 
@@ -89,7 +89,7 @@ namespace GlucoPC
         void UpdateValue()
         {
             var r = m.Engine.Store.Current;
-            if (r == null) { Strike(false); value.Text = I18n.T("Sin datos"); value.ForeColor = MainForm.Dim; return; }
+            if (r == null) { Strike(false); value.Text = I18n.T("No data"); value.ForeColor = MainForm.Dim; return; }
             long now = Gl.Now();
             bool old = now - r.Time >= S.ObsoleteMin * 60000L;
             value.Text = Gl.Fmt(r.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + "  " + Gl.ArrowChar(r.Rate) + "  " + Gl.FmtDelta(r.Delta, S.UseMmol) + "  ·  " + Gl.Ago(r.Time, now);

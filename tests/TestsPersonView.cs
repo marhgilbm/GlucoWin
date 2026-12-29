@@ -49,10 +49,10 @@ namespace GlucoPC.Tests
             string was = I18n.Lang;
             try
             {
-                foreach (var lang in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var lang in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(lang);
-                    Ok(I18n.T("Persona:") != "Persona:" || lang == "it", "PVIEW: 'Person:' translated (" + lang + ")");
+                    Ok(I18n.T("Person:") != "Person:", "PVIEW: 'Person:' translated (" + lang + ")");
                 }
             }
             finally { I18n.Init(was); }
@@ -93,7 +93,7 @@ namespace GlucoPC.Tests
         }
 
 
-        const string CopiedAccount = "Se copió tu cuenta de {0} a {1}. Pulsa \"Buscar\", elige el paciente y luego \"Guardar y conectar\".";
+        const string CopiedAccount = "Your {0} account was copied to {1}. Click \"Search\", choose the patient, then \"Save and connect\".";
 
         /// <summary>Would fail if "Use the main person's account" were offered for a source whose account covers one person
         /// (Dexcom Share, Nightscout, demo), copying the main person onto someone else, or if it gave no sign it worked.</summary>
@@ -101,13 +101,13 @@ namespace GlucoPC.Tests
         {
             string pg = System.IO.File.ReadAllText(@"src\Pages.cs");
             Ok(pg.Contains("bool shareable = S.Source == \"libre\" || S.Source == \"medtrum\";"), "PEOPLE: only LibreLinkUp and Medtrum accounts can follow several patients");
-            Ok(pg.Contains("if (shareable) btns.Add(new FlatBtn(I18n.T(\"Usar la cuenta de la persona principal\")"), "PEOPLE: the button shows only for those");
-            Ok(pg.Contains("if (shareable) act.Note(I18n.T(\"\\\"Usar la cuenta de la persona principal\\\""), "PEOPLE: its explanation too");
+            Ok(pg.Contains("if (shareable) btns.Add(new FlatBtn(I18n.T(\"Use the main person's account\")"), "PEOPLE: the button shows only for those");
+            Ok(pg.Contains("if (shareable) act.Note(I18n.T(\"\\\"Use the main person's account\\\""), "PEOPLE: its explanation too");
             Ok(pg.Contains("I18n.T(\"" + CopiedAccount.Replace("\"", "\\\"") + "\""), "PEOPLE: it says what it copied and what to do next");
             string was = I18n.Lang;
             try
             {
-                foreach (var lang in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var lang in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(lang);
                     Ok(I18n.T(CopiedAccount) != CopiedAccount, "PEOPLE: the confirmation is translated (" + lang + ")");
@@ -140,9 +140,9 @@ namespace GlucoPC.Tests
         {
             string mf = System.IO.File.ReadAllText(@"src\MainForm.cs");
             string t = MethodBody(mf, "string ReportsTitle()");
-            Ok(t != null && t.Contains("dayPop != null") && t.Contains("DashPeople().Count > 0") && t.Contains("I18n.T(\"Informes\") + \" - \" + ViewName"),
+            Ok(t != null && t.Contains("dayPop != null") && t.Contains("DashPeople().Count > 0") && t.Contains("I18n.T(\"Reports\") + \" - \" + ViewName"),
                 "PVIEW: the enlarged Reports card's title is 'Reports - <name>' with several people set up");
-            Ok(mf.Contains("TextRenderer.DrawText(g, ReportsTitle(), Theme.Section,") && mf.Contains("dayPdf.Left - Theme.S(8)") && !mf.Contains("Txt(g, I18n.T(\"Informes\")"),
+            Ok(mf.Contains("TextRenderer.DrawText(g, ReportsTitle(), Theme.Section,") && mf.Contains("dayPdf.Left - Theme.S(8)") && !mf.Contains("Txt(g, I18n.T(\"Reports\")"),
                 "PVIEW: the card draws that title, cut short before the PDF button");
         }
 

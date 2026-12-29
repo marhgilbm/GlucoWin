@@ -54,7 +54,7 @@ namespace GlucoPC
         {
             if (!SourceDirty) return true;
             if (med.Busy) return false; // MP-04: a Medtrum check is still running for this save
-            var ans = MessageBox.Show(m, I18n.T("Tienes cambios sin aplicar en Fuente de datos.\n\nSí: aplicarlos ahora.\nNo: descartarlos (se sigue usando la conexión actual).\nCancelar: seguir editando."),
+            var ans = MessageBox.Show(m, I18n.T("You have unapplied changes in Data source.\n\nYes: apply them now.\nNo: discard them (the current connection stays in use).\nCancel: keep editing."),
                 "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button3);
             if (ans == DialogResult.Cancel) return false;
             if (ans == DialogResult.Yes) return ApplySource();
@@ -68,7 +68,7 @@ namespace GlucoPC
         {
             if (!peopleDirty) return true;
             if (med.Busy) return false; // MP-04
-            var ans = MessageBox.Show(m, I18n.T("Tienes cambios sin aplicar en Personas.\n\nSí: aplicarlos ahora.\nNo: descartarlos (se siguen usando las conexiones actuales).\nCancelar: seguir editando."),
+            var ans = MessageBox.Show(m, I18n.T("You have unapplied changes in People.\n\nYes: apply them now.\nNo: discard them (the current connections stay in use).\nCancel: keep editing."),
                 "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button3);
             if (ans == DialogResult.Cancel) return false;
             if (ans == DialogResult.Yes) return ApplyPeople();
@@ -105,19 +105,19 @@ namespace GlucoPC
             // MP-04: one check at a time, for this draft, account, patient and edit; its result resumes this save once
             bool switched = change == SourceChange.Identity;
             if (!med.Settle(new[] { srcDraft }, d => switched, d => ReferenceEquals(srcDraft, d),
-                (d, done) => { SourceStatus.Text = I18n.T("Comprobando con Medtrum..."); m.CheckMedtrumUnit(DraftSettings(), false, done); },
+                (d, done) => { SourceStatus.Text = I18n.T("Checking with Medtrum..."); m.CheckMedtrumUnit(DraftSettings(), false, done); },
                 () => ApplySource()))
                 return false;
             var choice = HistoryChoice.Separate;
             if (change == SourceChange.Identity)
             {
                 int n = m.Engine.Store.CountBefore(long.MaxValue);
-                if ((n > 0 || DataStore.HistoryExists(S.MainHistoryFile)) && !AskHistoryChoice(I18n.T("la persona principal"), n, out choice)) return false;
+                if ((n > 0 || DataStore.HistoryExists(S.MainHistoryFile)) && !AskHistoryChoice(I18n.T("the main person"), n, out choice)) return false;
             }
             HistoryIntegrity.DeleteResult del;
             if (!m.CommitMainSource(srcDraft, change, choice, out del))
             {
-                MessageBox.Show(m, I18n.T("No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo."),
+                MessageBox.Show(m, I18n.T("The new connection couldn't be saved to disk, so nothing has changed. Check there's space on the disk and try again."),
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -139,18 +139,18 @@ namespace GlucoPC
             {
                 var outer = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Padding = new Padding(14), WrapContents = false };
                 outer.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(0, 0, 0, 10),
-                    Text = I18n.T("Has cambiado el servicio, la cuenta, el servidor o el paciente de {0}. GlucoWin no puede comprobar si la nueva conexión es de la misma persona.", who)
-                        + "\n\n" + I18n.T("Historial actual: {0} lecturas.", readings) });
+                    Text = I18n.T("You changed the service, account, server or patient of {0}. GlucoWin can't check whether the new connection belongs to the same person.", who)
+                        + "\n\n" + I18n.T("Current history: {0} readings.", readings) });
                 var sep = new RadioButton { AutoSize = true, MaximumSize = new Size(460, 0), Checked = true, Margin = new Padding(0, 2, 0, 6),
-                    Text = I18n.T("Empezar un historial nuevo para esta conexión. El historial actual se conserva en este PC, pero no se muestra (recomendado).") };
+                    Text = I18n.T("Start a new history for this connection. The current history is kept on this PC but isn't shown (recommended).") };
                 var cont = new RadioButton { AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(0, 2, 0, 6),
-                    Text = I18n.T("Es la misma persona: seguir usando el historial actual.") };
+                    Text = I18n.T("It's the same person: keep using the current history.") };
                 var del = new RadioButton { AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(0, 2, 0, 6),
-                    Text = I18n.T("Empezar un historial nuevo y borrar el actual de este PC.") };
+                    Text = I18n.T("Start a new history and delete the current one from this PC.") };
                 outer.Controls.Add(sep); outer.Controls.Add(cont); outer.Controls.Add(del);
                 var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 10, 0, 0) };
-                var cancel = new Button { Text = I18n.T("Cancelar"), AutoSize = true, DialogResult = DialogResult.Cancel };
-                var ok = new Button { Text = I18n.T("Aplicar"), AutoSize = true, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = I18n.T("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                var ok = new Button { Text = I18n.T("Apply"), AutoSize = true, DialogResult = DialogResult.OK };
                 buttons.Controls.Add(cancel); buttons.Controls.Add(ok);
                 outer.Controls.Add(buttons);
                 f.Controls.Add(outer);
@@ -158,13 +158,13 @@ namespace GlucoPC
                 if (f.ShowDialog(m) != DialogResult.OK) return false;
                 if (cont.Checked)
                 {
-                    if (MessageBox.Show(m, I18n.T("Elige esto solo si las dos conexiones son de la misma persona. Si no lo son, las lecturas de dos personas se mezclarían en el mismo historial, en los gráficos, las estadísticas y los informes.\n\n¿Es seguro la misma persona?"),
+                    if (MessageBox.Show(m, I18n.T("Choose this only if both connections belong to the same person. If they don't, two people's readings would be mixed in the same history, in the charts, the statistics and the reports.\n\nAre you sure it's the same person?"),
                             "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
                     choice = HistoryChoice.Continue;
                 }
                 else if (del.Checked)
                 {
-                    if (MessageBox.Show(m, I18n.T("¿Borrar de este PC el historial actual ({0} lecturas)? No se puede deshacer. Sus copias de recuperación se conservan.", readings),
+                    if (MessageBox.Show(m, I18n.T("Delete the current history ({0} readings) from this PC? This can't be undone. Its recovery copies are kept.", readings),
                             "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
                     choice = HistoryChoice.SeparateAndDelete;
                 }
@@ -176,10 +176,10 @@ namespace GlucoPC
         {
             if (SourceStatus == null || SourceStatus.IsDisposed) return;
             var r = m.Engine.Store.Current;
-            if (SourceDirty) { SourceStatus.Text = I18n.T("Cambios sin aplicar: pulsa \"Guardar y conectar\"."); SourceStatus.ForeColor = Color.FromArgb(241, 196, 15); }
+            if (SourceDirty) { SourceStatus.Text = I18n.T("Unsaved changes: press \"Save and connect\"."); SourceStatus.ForeColor = Color.FromArgb(241, 196, 15); }
             else if (m.Engine.LastError != "") { SourceStatus.Text = m.Engine.LastError; SourceStatus.ForeColor = Theme.Danger; }
-            else if (r != null) { SourceStatus.Text = I18n.T("Conectado · {0} hace {1} ({2})", Gl.Fmt(r.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol), Gl.Ago(r.Time, Gl.Now()), r.Source); SourceStatus.ForeColor = Theme.Ok; }
-            else { SourceStatus.Text = I18n.T("Sin datos todavía"); SourceStatus.ForeColor = Theme.Dim; }
+            else if (r != null) { SourceStatus.Text = I18n.T("Connected · {0} {1} ago ({2})", Gl.Fmt(r.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol), Gl.Ago(r.Time, Gl.Now()), r.Source); SourceStatus.ForeColor = Theme.Ok; }
+            else { SourceStatus.Text = I18n.T("No data yet"); SourceStatus.ForeColor = Theme.Dim; }
         }
 
         // ------------------------------------------------------------------ control helpers
@@ -257,82 +257,82 @@ namespace GlucoPC
         // ------------------------------------------------------------------ source
         public Page Source()
         {
-            var p = new Page(I18n.T("Fuente de datos"), I18n.T("De dónde obtiene GlucoWin tus valores de glucosa."));
+            var p = new Page(I18n.T("Data source"), I18n.T("Where GlucoWin gets your glucose values from."));
             var groups = new Dictionary<string, Control[]>();
 
-            var c = p.Section(I18n.T("Conexión"));
+            var c = p.Section(I18n.T("Connection"));
             var srcItems = new[] {
-                new UiItem("", I18n.T("Ninguna")),
+                new UiItem("", I18n.T("None")),
                 new UiItem("libre", I18n.T("LibreLinkUp (FreeStyle Libre)")),
                 new UiItem("dexcom", I18n.T("Dexcom Share")),
                 new UiItem("medtrum", I18n.T("Medtrum EasyFollow")),
                 new UiItem("nightscout", I18n.T("Nightscout / Juggluco / xDrip+")),
-                new UiItem("demo", I18n.T("Demostración (valores de prueba)")) };
+                new UiItem("demo", I18n.T("Demo (test values)")) };
             Action show = () =>
             {
                 foreach (var kv in groups) foreach (var ctl in kv.Value) ctl.Visible = kv.Key == (D.Source ?? "");
                 p.Fit();
             };
-            c.Row(I18n.T("Fuente"), I18n.T("El servicio en la nube o servidor del que se leen los datos."), Cmb(srcItems, D.Source, v => { D.Source = v; show(); SrcChanged(); }));
-            c.Row(I18n.T("Intervalo de consulta"), I18n.T("Cada cuánto se piden datos nuevos."), WithUnit(Num(1, 60, S.IntervalMin, 0, v => { S.IntervalMin = (int)v; S.Save(); }), "min"));
-            c.Row(I18n.T("Retraso tras un valor nuevo"), I18n.T("Espera antes de pedir el siguiente valor (como en GlucoDataHandler)."), WithUnit(Num(0, 120, S.DelaySec, 0, v => { S.DelaySec = (int)v; S.Save(); }), "s"));
-            c.Note(I18n.T("LibreLinkUp, Dexcom y Medtrum no ofrecen una conexión oficial para PC: GlucoWin usa la de sus apps, que pueden cambiarla o bloquearla sin aviso. No uses GlucoWin como tu única alarma."));
+            c.Row(I18n.T("Source"), I18n.T("The cloud service or server the data is read from."), Cmb(srcItems, D.Source, v => { D.Source = v; show(); SrcChanged(); }));
+            c.Row(I18n.T("Polling interval"), I18n.T("How often new data is requested."), WithUnit(Num(1, 60, S.IntervalMin, 0, v => { S.IntervalMin = (int)v; S.Save(); }), "min"));
+            c.Row(I18n.T("Delay after a new value"), I18n.T("Wait before requesting the next value (as in GlucoDataHandler)."), WithUnit(Num(0, 120, S.DelaySec, 0, v => { S.DelaySec = (int)v; S.Save(); }), "s"));
+            c.Note(I18n.T("LibreLinkUp, Dexcom and Medtrum offer no official connection for PCs: GlucoWin uses the one their apps use, which they can change or block without notice. Don't use GlucoWin as your only alarm."));
 
             // LibreLinkUp
             int before = p.Controls.Count;
-            var lg = p.Section(I18n.T("Cuenta LibreLinkUp"));
+            var lg = p.Section(I18n.T("LibreLinkUp account"));
             lg.Row(I18n.T("Email"), null, Inp(D.LibreUser, false, v => { D.LibreUser = v.Trim(); SrcChanged(); }));
-            lg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(D.LibrePassEnc), true, v => { D.LibrePassEnc = Crypto.Protect(v); SrcChanged(); }));
-            lg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("io", I18n.T("Global (libreview.io)")), new UiItem("ru", I18n.T("Rusia (libreview.ru)")) }, D.LibreTld, v => { D.LibreTld = v; SrcChanged(); }));
-            lg.Row(I18n.T("Aceptar términos y privacidad por mí"), I18n.T("Si LibreLinkUp pide aceptar nuevos términos de uso o su política de privacidad, GlucoWin los acepta en tu nombre. Desactivado: acéptalos tú en la app LibreLinkUp."), T(D.LibreAcceptTerms, v => { D.LibreAcceptTerms = v; SrcChanged(); }));
-            lg.Row(I18n.T("Paciente"), I18n.T("Si sigues a varias personas, elige a quién mostrar."), PatientPicker("libre", () => D.LibrePatientId, v => D.LibrePatientId = v, DraftSettings, SrcChanged));
-            lg.Note(I18n.T("Usa una cuenta de LibreLinkUp (seguidor). Si el sensor es tuyo, invita a una cuenta LibreLinkUp desde la app Libre (Compartir / Apps conectadas)."));
+            lg.Row(I18n.T("Password"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(D.LibrePassEnc), true, v => { D.LibrePassEnc = Crypto.Protect(v); SrcChanged(); }));
+            lg.Row(I18n.T("Server"), null, Cmb(new[] { new UiItem("io", I18n.T("Global (libreview.io)")), new UiItem("ru", I18n.T("Russia (libreview.ru)")) }, D.LibreTld, v => { D.LibreTld = v; SrcChanged(); }));
+            lg.Row(I18n.T("Accept terms and privacy for me"), I18n.T("If LibreLinkUp asks you to accept new terms of use or its privacy policy, GlucoWin accepts them on your behalf. Off: accept them yourself in the LibreLinkUp app."), T(D.LibreAcceptTerms, v => { D.LibreAcceptTerms = v; SrcChanged(); }));
+            lg.Row(I18n.T("Patient"), I18n.T("If you follow several people, choose who to show."), PatientPicker("libre", () => D.LibrePatientId, v => D.LibrePatientId = v, DraftSettings, SrcChanged));
+            lg.Note(I18n.T("Use a LibreLinkUp (follower) account. If the sensor is yours, invite a LibreLinkUp account from the Libre app (Share / Connected apps)."));
             groups["libre"] = Take(p, before);
 
             // Dexcom
             before = p.Controls.Count;
-            var dg = p.Section(I18n.T("Cuenta Dexcom Share"));
-            dg.Row(I18n.T("Usuario"), I18n.T("Si es un teléfono, incluye el prefijo del país."), Inp(D.DexUser, false, v => { D.DexUser = v.Trim(); SrcChanged(); }));
-            dg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(D.DexPassEnc), true, v => { D.DexPassEnc = Crypto.Protect(v); SrcChanged(); }));
-            dg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Fuera de EE. UU.")), new UiItem("us", I18n.T("EE. UU.")), new UiItem("jp", I18n.T("Japón")) }, D.DexServer, v => { D.DexServer = v; SrcChanged(); }));
-            dg.Note(I18n.T("Cuenta Dexcom del paciente con Share activado y al menos un seguidor. No funciona con una cuenta de seguidor."));
-            dg.Note(I18n.T("Dexcom solo permite entrar con la cuenta principal, así que GlucoWin necesita su contraseña (se guarda cifrada en este PC). Si prefieres no darla, usa Nightscout."));
+            var dg = p.Section(I18n.T("Dexcom Share account"));
+            dg.Row(I18n.T("Username"), I18n.T("If it is a phone number, include the country code."), Inp(D.DexUser, false, v => { D.DexUser = v.Trim(); SrcChanged(); }));
+            dg.Row(I18n.T("Password"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(D.DexPassEnc), true, v => { D.DexPassEnc = Crypto.Protect(v); SrcChanged(); }));
+            dg.Row(I18n.T("Server"), null, Cmb(new[] { new UiItem("eu", I18n.T("Outside the US")), new UiItem("us", I18n.T("US")), new UiItem("jp", I18n.T("Japan")) }, D.DexServer, v => { D.DexServer = v; SrcChanged(); }));
+            dg.Note(I18n.T("The patient's Dexcom account with Share enabled and at least one follower. It does not work with a follower account."));
+            dg.Note(I18n.T("Dexcom only allows signing in with the main account, so GlucoWin needs its password (stored encrypted on this PC). If you'd rather not give it, use Nightscout."));
             groups["dexcom"] = Take(p, before);
 
             // Medtrum
             before = p.Controls.Count;
-            var mg = p.Section(I18n.T("Cuenta Medtrum EasyFollow"));
-            mg.Row(I18n.T("Usuario"), null, Inp(D.MedUser, false, v => { D.MedUser = v.Trim(); SrcChanged(); }));
-            mg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(D.MedPassEnc), true, v => { D.MedPassEnc = Crypto.Protect(v); SrcChanged(); }));
-            mg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europa (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, D.MedTld, v => { D.MedTld = v; SrcChanged(); }));
-            mg.Row(I18n.T("Paciente"), null, PatientPicker("medtrum", () => D.MedPatientId, v => D.MedPatientId = v, DraftSettings, SrcChanged));
-            mg.Row(I18n.T("Unidad de los valores de Medtrum"), I18n.T("Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno."),
+            var mg = p.Section(I18n.T("Medtrum EasyFollow account"));
+            mg.Row(I18n.T("Username"), null, Inp(D.MedUser, false, v => { D.MedUser = v.Trim(); SrcChanged(); }));
+            mg.Row(I18n.T("Password"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(D.MedPassEnc), true, v => { D.MedPassEnc = Crypto.Protect(v); SrcChanged(); }));
+            mg.Row(I18n.T("Server"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europe (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, D.MedTld, v => { D.MedTld = v; SrcChanged(); }));
+            mg.Row(I18n.T("Patient"), null, PatientPicker("medtrum", () => D.MedPatientId, v => D.MedPatientId = v, DraftSettings, SrcChanged));
+            mg.Row(I18n.T("Unit of Medtrum values"), I18n.T("Compare the value with your Medtrum app to confirm the unit. A wrong unit never shows false values: it shows none."),
                 MedUnitRow(() => D, DraftSettings, SrcChanged));
             groups["medtrum"] = Take(p, before);
 
             // Nightscout
             before = p.Controls.Count;
-            var ng = p.Section(I18n.T("Servidor Nightscout"));
-            ng.Row("URL", I18n.T("Ej.: https://misitio.herokuapp.com o http://192.168.1.50:17580 (Juggluco / xDrip+)."), Inp(D.NsUrl, false, v => { D.NsUrl = v.Trim(); SrcChanged(); }));
-            ng.Row(I18n.T("API secret"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(D.NsSecretEnc), true, v => { D.NsSecretEnc = Crypto.Protect(v); SrcChanged(); }));
-            ng.Row(I18n.T("Token de acceso"), I18n.T("Opcional."), Inp(D.NsToken, true, v => { D.NsToken = v.Trim(); SrcChanged(); }));
-            ng.Row(I18n.T("Leer IOB y COB"), null, T(D.NsIobCob, v => { D.NsIobCob = v; SrcChanged(); }));
-            ng.Row(I18n.T("Aceptar certificados no válidos"), I18n.T("Solo se aplica a servidores en este PC o en tu red local (direcciones como 192.168.1.50): desactiva allí la comprobación del certificado. Nunca se aplica a servidores en Internet."), T(D.NsTrustAll, v => { D.NsTrustAll = v; SrcChanged(); }));
-            ng.Note(I18n.T("Aviso: con una dirección http:// o con 'Aceptar certificados no válidos' activado, otros en tu red pueden ver tu API secret y tu token. Usa https:// siempre que puedas."));
+            var ng = p.Section(I18n.T("Nightscout server"));
+            ng.Row("URL", I18n.T("E.g.: https://mysite.herokuapp.com or http://192.168.1.50:17580 (Juggluco / xDrip+)."), Inp(D.NsUrl, false, v => { D.NsUrl = v.Trim(); SrcChanged(); }));
+            ng.Row(I18n.T("API secret"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(D.NsSecretEnc), true, v => { D.NsSecretEnc = Crypto.Protect(v); SrcChanged(); }));
+            ng.Row(I18n.T("Access token"), I18n.T("Optional."), Inp(D.NsToken, true, v => { D.NsToken = v.Trim(); SrcChanged(); }));
+            ng.Row(I18n.T("Read IOB and COB"), null, T(D.NsIobCob, v => { D.NsIobCob = v; SrcChanged(); }));
+            ng.Row(I18n.T("Accept invalid certificates"), I18n.T("Only applies to servers on this PC or your local network (addresses like 192.168.1.50): there it turns off the certificate check. It never applies to servers on the internet."), T(D.NsTrustAll, v => { D.NsTrustAll = v; SrcChanged(); }));
+            ng.Note(I18n.T("Warning: with an http:// address or with 'Accept invalid certificates' on, others on your network can see your API secret and token. Use https:// whenever you can."));
             groups["nightscout"] = Take(p, before);
 
             before = p.Controls.Count;
             var dm = p.Section(null);
-            dm.Note(I18n.T("Genera valores de prueba para ajustar el overlay y probar las alarmas sin conectar ninguna cuenta."));
+            dm.Note(I18n.T("Generates test values to adjust the overlay and try the alarms without connecting an account."));
             groups["demo"] = Take(p, before);
 
-            var st = p.Section(I18n.T("Estado"));
+            var st = p.Section(I18n.T("Status"));
             SourceStatus = new Label { AutoSize = true, MaximumSize = new Size(Theme.S(520), 0), Font = Theme.Base, BackColor = Color.Transparent, Anchor = AnchorStyles.Right };
-            st.Row(I18n.T("Conexión"), null, SourceStatus);
-            st.Full(Flow(new FlatBtn(I18n.T("Guardar y conectar"), true, "", delegate { if (SourceDirty) ApplySource(); else m.Engine.PollNow(true); }),
-                         new FlatBtn(I18n.T("Actualizar ahora"), false, delegate { m.Engine.PollNow(false); })));
-            st.Note(I18n.T("Las fuentes locales de Android (Juggluco, xDrip+, AAPS o leer notificaciones) no existen en el PC: usa la nube del fabricante, Nightscout, ")
-                + I18n.T("o el servidor web de Juggluco / xDrip+ en la misma red Wi-Fi."));
+            st.Row(I18n.T("Connection"), null, SourceStatus);
+            st.Full(Flow(new FlatBtn(I18n.T("Save and connect"), true, "", delegate { if (SourceDirty) ApplySource(); else m.Engine.PollNow(true); }),
+                         new FlatBtn(I18n.T("Refresh now"), false, delegate { m.Engine.PollNow(false); })));
+            st.Note(I18n.T("Android-only sources (Juggluco, xDrip+, AAPS or reading notifications) don't exist on the PC: use the manufacturer's cloud, Nightscout, ")
+                + I18n.T("or the Juggluco / xDrip+ web server on the same Wi-Fi network."));
             show();
             UpdateSourceStatus();
             return p;
@@ -351,8 +351,8 @@ namespace GlucoPC
         Control PatientPicker(string key, Func<string> get, Action<string> set, Func<AppSettings> settingsFor, Action changed)
         {
             var c = new DarkCombo { Width = Theme.S(220) };
-            c.Items.Add(new UiItem("", I18n.T("Automático (el primero)")));
-            if (!string.IsNullOrEmpty(get())) c.Items.Add(new UiItem(get(), I18n.T("Paciente guardado")));
+            c.Items.Add(new UiItem("", I18n.T("Automatic (the first one)")));
+            if (!string.IsNullOrEmpty(get())) c.Items.Add(new UiItem(get(), I18n.T("Saved patient")));
             c.SelectedIndex = c.Items.Count - 1;
             c.SelectedIndexChanged += delegate
             {
@@ -360,7 +360,7 @@ namespace GlucoPC
                 if (it != null && it.Key != get()) { set(it.Key); if (changed != null) changed(); else SrcChanged(); }
             };
             FlatBtn b = null;
-            b = new FlatBtn(I18n.T("Buscar"), false, "", delegate
+            b = new FlatBtn(I18n.T("Search"), false, "", delegate
             {
                 b.Enabled = false; b.Invalidate();
                 // MP-05 follow-up: results for an account or server changed while searching are not offered
@@ -382,7 +382,7 @@ namespace GlucoPC
                             if (res == null || res.Count == 0) { MessageBox.Show(m, err == "" ? "No se encontraron pacientes." : err, "GlucoWin"); return; }
                             string cur = get();
                             c.Items.Clear();
-                            c.Items.Add(new UiItem("", I18n.T("Automático (el primero)")));
+                            c.Items.Add(new UiItem("", I18n.T("Automatic (the first one)")));
                             foreach (var kv in res) c.Items.Add(new UiItem(kv.Key, kv.Value));
                             var sel = c.Items.Cast<UiItem>().FirstOrDefault(i => i.Key == cur);
                             c.SelectedItem = sel ?? c.Items[0];
@@ -405,7 +405,7 @@ namespace GlucoPC
             var c = new DarkCombo { Width = Theme.S(220) };
             Func<string> get = () => draftOf().MedUnit;
             string cur = get() ?? "";
-            var unset = cur == "" ? new UiItem("", I18n.T("Sin comprobar (se leen en mmol/L)")) : new UiItem(MedtrumSource.Pending, I18n.T("Sin confirmar (no se muestran lecturas)"));
+            var unset = cur == "" ? new UiItem("", I18n.T("Not checked (read as mmol/L)")) : new UiItem(MedtrumSource.Pending, I18n.T("Not confirmed (no readings shown)"));
             var items = new[] { unset, new UiItem("mmol", "mmol/L"), new UiItem("mgdl", "mg/dL") };
             foreach (var it in items) c.Items.Add(it);
             c.SelectedItem = items.FirstOrDefault(i => i.Key == cur) ?? items[0];
@@ -415,7 +415,7 @@ namespace GlucoPC
                 if (it != null && it.Key != (get() ?? "")) { med.Chose(draftOf(), it.Key); changed(); }
             };
             FlatBtn b = null;
-            b = new FlatBtn(I18n.T("Comprobar con mi app..."), false, "", delegate
+            b = new FlatBtn(I18n.T("Check with my app..."), false, "", delegate
             {
                 // MP-04: one check at a time; only a result still valid for this draft, account, patient and edit is used
                 // (it counts as chosen even if it matches the unit already set, R2), and a failed check changes nothing
@@ -450,14 +450,14 @@ namespace GlucoPC
             draft.MedBoundEnc = same ? medBound ?? "" : "";
         }
 
-        string MainLabel() { return S.MainName != "" ? S.MainName : I18n.T("la persona principal"); }
+        string MainLabel() { return S.MainName != "" ? S.MainName : I18n.T("the main person"); }
 
         string PersonLabel(PersonConfig p)
         {
             var pl = peopleDraft ?? S.People;
             int n = pl.IndexOf(p);
             if (n < 0) n = S.People.IndexOf(p);
-            return string.IsNullOrEmpty(p.Name) ? I18n.T("Persona {0}", n + 1) : p.Name;
+            return string.IsNullOrEmpty(p.Name) ? I18n.T("Person {0}", n + 1) : p.Name;
         }
 
         /// <summary>MP-05: why the connection of "who" can't be saved (it would show the same person as one of the others), or
@@ -470,10 +470,10 @@ namespace GlucoPC
                 string svc = SourceLabel(c.Source);
                 // the advice names the one who has no patient chosen (choosing theirs is what makes the two different)
                 if (SourceIdentity.PatientOf(c) != "" && SourceIdentity.PatientOf(o.Value) == "")
-                    return I18n.T("{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \"Buscar\" y elige el paciente de {0}: cada persona necesita el suyo.", o.Key, who, svc);
+                    return I18n.T("{0} and {1} follow the same patient (or none chosen) with the same {2} account. Click \"Search\" and choose {0}'s patient: each person needs their own.", o.Key, who, svc);
                 return (c.Source == "libre" || c.Source == "medtrum")
-                    ? I18n.T("{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \"Buscar\" y elige el paciente de {0}: cada persona necesita el suyo.", who, o.Key, svc)
-                    : I18n.T("{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}.", who, o.Key, svc);
+                    ? I18n.T("{0} and {1} follow the same patient (or none chosen) with the same {2} account. Click \"Search\" and choose {0}'s patient: each person needs their own.", who, o.Key, svc)
+                    : I18n.T("{0} and {1} use the same {2} connection, so they would show the same readings. Change or remove {0}'s connection.", who, o.Key, svc);
             }
             return null;
         }
@@ -569,7 +569,7 @@ namespace GlucoPC
                         var run = m.People.FirstOrDefault(x => x.P.Id == old.Id);
                         int n = run != null ? run.Engine.Store.CountBefore(long.MaxValue) : -1;
                         var choice = HistoryChoice.Separate;
-                        string who = string.IsNullOrEmpty(d.Name) ? I18n.T("Persona") : d.Name;
+                        string who = string.IsNullOrEmpty(d.Name) ? I18n.T("Person") : d.Name;
                         if ((n != 0 || DataStore.HistoryExists(old.HistoryFile)) && !AskHistoryChoice(who, n, out choice)) return false;
                         if (choice != HistoryChoice.Continue)
                         {
@@ -595,7 +595,7 @@ namespace GlucoPC
             bool ok = m.CommitPeople(PeopleRoster.ChangedBy(plan, S.MultiEnabled), () => S.CommitSource(PeopleChange(S, plan)));
             if (!ok)
             {
-                MessageBox.Show(m, I18n.T("No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo."),
+                MessageBox.Show(m, I18n.T("The new connection couldn't be saved to disk, so nothing has changed. Check there's space on the disk and try again."),
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -622,7 +622,7 @@ namespace GlucoPC
             m.RebuildPages(true);
             if (!ok)
             {
-                MessageBox.Show(m, I18n.T("No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo."),
+                MessageBox.Show(m, I18n.T("The new connection couldn't be saved to disk, so nothing has changed. Check there's space on the disk and try again."),
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -632,113 +632,113 @@ namespace GlucoPC
 
         public Page People()
         {
-            var p = new Page(I18n.T("Personas"), I18n.T("Sigue la glucosa de varias personas a la vez (familia, hijos, pareja...)."));
-            var g = p.Section(I18n.T("Varias personas"));
-            g.Row(I18n.T("Seguir a varias personas"), S.MultiEnabled ? null : I18n.T("Desactivado: GlucoWin solo muestra a la persona de \"Fuente de datos\"."),
+            var p = new Page(I18n.T("People"), I18n.T("Follow the glucose of several people at once (family, children, partner...)."));
+            var g = p.Section(I18n.T("Several people"));
+            g.Row(I18n.T("Follow several people"), S.MultiEnabled ? null : I18n.T("Off: GlucoWin only shows the person in \"Data source\"."),
                 T(S.MultiEnabled, v => { S.MultiEnabled = v; S.Save(); m.RebuildPeople(); m.RebuildPages(true); }));
             if (!S.MultiEnabled)
             {
-                g.Note(I18n.T("Actívalo para añadir tantas personas como quieras. Cada una tiene su propia cuenta o servidor, su historial y sus alarmas."));
+                g.Note(I18n.T("Turn it on to add as many people as you want. Each one has their own account or server, history and alarms."));
                 return p;
             }
-            g.Row(I18n.T("Nombre de la persona principal"), I18n.T("La de \"Fuente de datos\". Opcional."), Inp(S.MainName, false, v => { S.MainName = v.Trim(); S.Save(); m.SettingsChanged(false); }));
-            g.Row(I18n.T("Mostrar a todas en el overlay"), I18n.T("Una línea por persona debajo del valor principal."), T(S.MultiOverlay, v => { S.MultiOverlay = v; Changed(); }));
+            g.Row(I18n.T("Name of the main person"), I18n.T("The one in \"Data source\". Optional."), Inp(S.MainName, false, v => { S.MainName = v.Trim(); S.Save(); m.SettingsChanged(false); }));
+            g.Row(I18n.T("Show everyone in the overlay"), I18n.T("One line per person under the main value."), T(S.MultiOverlay, v => { S.MultiOverlay = v; Changed(); }));
 
             int n = 0;
             foreach (var person in PD.ToList())
             {
                 var pc = person;
                 n++;
-                string title = string.IsNullOrEmpty(pc.Name) ? I18n.T("Persona {0}", n) : pc.Name;
+                string title = string.IsNullOrEmpty(pc.Name) ? I18n.T("Person {0}", n) : pc.Name;
                 var c = p.Section(title);
                 Action dirty = () => { peopleDirty = true; med.Edited(); };
-                c.Row(I18n.T("Nombre"), null, Inp(pc.Name, false, v => { pc.Name = v.Trim(); dirty(); }));
-                c.Row(I18n.T("Activada"), null, T(pc.Enabled, v => { pc.Enabled = v; dirty(); }));
-                c.Row(I18n.T("Alarmas para esta persona"), I18n.T("Usa los mismos niveles y avisos de la página Alarmas."), T(pc.UseAlarms, v => { pc.UseAlarms = v; dirty(); }));
+                c.Row(I18n.T("Name"), null, Inp(pc.Name, false, v => { pc.Name = v.Trim(); dirty(); }));
+                c.Row(I18n.T("Enabled"), null, T(pc.Enabled, v => { pc.Enabled = v; dirty(); }));
+                c.Row(I18n.T("Alarms for this person"), I18n.T("Uses the same levels and alerts as the Alarms page."), T(pc.UseAlarms, v => { pc.UseAlarms = v; dirty(); }));
 
                 var srcItems = new[] {
-                    new UiItem("", I18n.T("Ninguna")),
+                    new UiItem("", I18n.T("None")),
                     new UiItem("libre", I18n.T("LibreLinkUp (FreeStyle Libre)")),
                     new UiItem("dexcom", I18n.T("Dexcom Share")),
                     new UiItem("medtrum", I18n.T("Medtrum EasyFollow")),
                     new UiItem("nightscout", I18n.T("Nightscout / Juggluco / xDrip+")),
-                    new UiItem("demo", I18n.T("Demostración (valores de prueba)")) };
+                    new UiItem("demo", I18n.T("Demo (test values)")) };
                 // rows of each source live in their own card so they can be shown/hidden together
                 var fields = new Dictionary<string, Card>();
                 Action show = () => { foreach (var kv in fields) kv.Value.Visible = kv.Key == (pc.Source ?? ""); p.Fit(); };
-                c.Row(I18n.T("Fuente"), null, Cmb(srcItems, pc.Source, v => { pc.Source = v; pc.LibreStateEnc = ""; dirty(); show(); }));
+                c.Row(I18n.T("Source"), null, Cmb(srcItems, pc.Source, v => { pc.Source = v; pc.LibreStateEnc = ""; dirty(); show(); }));
 
                 Func<AppSettings> temp = () => { var t = new AppSettings(); pc.ApplyTo(t); t.SaveHook = () => pc.ReadBack(t); return t; };
 
                 var lg = p.Section(null);
                 lg.Row(I18n.T("Email"), null, Inp(pc.LibreUser, false, v => { pc.LibreUser = v.Trim(); pc.LibreStateEnc = ""; dirty(); }));
-                lg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(pc.LibrePassEnc), true, v => { pc.LibrePassEnc = Crypto.Protect(v); pc.LibreStateEnc = ""; dirty(); }));
-                lg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("io", I18n.T("Global (libreview.io)")), new UiItem("ru", I18n.T("Rusia (libreview.ru)")) }, pc.LibreTld, v => { pc.LibreTld = v; pc.LibreStateEnc = ""; dirty(); }));
-                lg.Row(I18n.T("Paciente"), I18n.T("Si sigues a varias personas, elige a quién mostrar."), PatientPicker("libre", () => pc.LibrePatientId, v => SourceIdentity.ChoosePatient(pc, false, v), temp, dirty));
+                lg.Row(I18n.T("Password"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(pc.LibrePassEnc), true, v => { pc.LibrePassEnc = Crypto.Protect(v); pc.LibreStateEnc = ""; dirty(); }));
+                lg.Row(I18n.T("Server"), null, Cmb(new[] { new UiItem("io", I18n.T("Global (libreview.io)")), new UiItem("ru", I18n.T("Russia (libreview.ru)")) }, pc.LibreTld, v => { pc.LibreTld = v; pc.LibreStateEnc = ""; dirty(); }));
+                lg.Row(I18n.T("Patient"), I18n.T("If you follow several people, choose who to show."), PatientPicker("libre", () => pc.LibrePatientId, v => SourceIdentity.ChoosePatient(pc, false, v), temp, dirty));
                 fields["libre"] = lg;
 
                 var dg = p.Section(null);
-                dg.Row(I18n.T("Usuario"), I18n.T("Si es un teléfono, incluye el prefijo del país."), Inp(pc.DexUser, false, v => { pc.DexUser = v.Trim(); dirty(); }));
-                dg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(pc.DexPassEnc), true, v => { pc.DexPassEnc = Crypto.Protect(v); dirty(); }));
-                dg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Fuera de EE. UU.")), new UiItem("us", I18n.T("EE. UU.")), new UiItem("jp", I18n.T("Japón")) }, pc.DexServer, v => { pc.DexServer = v; dirty(); }));
+                dg.Row(I18n.T("Username"), I18n.T("If it is a phone number, include the country code."), Inp(pc.DexUser, false, v => { pc.DexUser = v.Trim(); dirty(); }));
+                dg.Row(I18n.T("Password"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(pc.DexPassEnc), true, v => { pc.DexPassEnc = Crypto.Protect(v); dirty(); }));
+                dg.Row(I18n.T("Server"), null, Cmb(new[] { new UiItem("eu", I18n.T("Outside the US")), new UiItem("us", I18n.T("US")), new UiItem("jp", I18n.T("Japan")) }, pc.DexServer, v => { pc.DexServer = v; dirty(); }));
                 fields["dexcom"] = dg;
 
                 var mg = p.Section(null);
-                mg.Row(I18n.T("Usuario"), null, Inp(pc.MedUser, false, v => { pc.MedUser = v.Trim(); dirty(); }));
-                mg.Row(I18n.T("Contraseña"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(pc.MedPassEnc), true, v => { pc.MedPassEnc = Crypto.Protect(v); dirty(); }));
-                mg.Row(I18n.T("Servidor"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europa (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, pc.MedTld, v => { pc.MedTld = v; dirty(); }));
-                mg.Row(I18n.T("Paciente"), null, PatientPicker("medtrum", () => pc.MedPatientId, v => SourceIdentity.ChoosePatient(pc, true, v), temp, dirty));
-                mg.Row(I18n.T("Unidad de los valores de Medtrum"), I18n.T("Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno."),
+                mg.Row(I18n.T("Username"), null, Inp(pc.MedUser, false, v => { pc.MedUser = v.Trim(); dirty(); }));
+                mg.Row(I18n.T("Password"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(pc.MedPassEnc), true, v => { pc.MedPassEnc = Crypto.Protect(v); dirty(); }));
+                mg.Row(I18n.T("Server"), null, Cmb(new[] { new UiItem("eu", I18n.T("Europe (medtrum.eu)")), new UiItem("com", I18n.T("Global (medtrum.com)")) }, pc.MedTld, v => { pc.MedTld = v; dirty(); }));
+                mg.Row(I18n.T("Patient"), null, PatientPicker("medtrum", () => pc.MedPatientId, v => SourceIdentity.ChoosePatient(pc, true, v), temp, dirty));
+                mg.Row(I18n.T("Unit of Medtrum values"), I18n.T("Compare the value with your Medtrum app to confirm the unit. A wrong unit never shows false values: it shows none."),
                     MedUnitRow(() => pc, temp, dirty));
                 fields["medtrum"] = mg;
 
                 var ng = p.Section(null);
-                ng.Row("URL", I18n.T("Ej.: https://misitio.herokuapp.com o http://192.168.1.50:17580 (Juggluco / xDrip+)."), Inp(pc.NsUrl, false, v => { pc.NsUrl = v.Trim(); dirty(); }));
-                ng.Row(I18n.T("API secret"), I18n.T("Pulsa el ojo para ver lo que escribes."), Inp(Crypto.Unprotect(pc.NsSecretEnc), true, v => { pc.NsSecretEnc = Crypto.Protect(v); dirty(); }));
-                ng.Row(I18n.T("Token de acceso"), I18n.T("Opcional."), Inp(pc.NsToken, true, v => { pc.NsToken = v.Trim(); dirty(); }));
-                ng.Row(I18n.T("Leer IOB y COB"), null, T(pc.NsIobCob, v => { pc.NsIobCob = v; dirty(); }));
-                ng.Row(I18n.T("Aceptar certificados no válidos"), I18n.T("Solo se aplica a servidores en este PC o en tu red local (direcciones como 192.168.1.50): desactiva allí la comprobación del certificado. Nunca se aplica a servidores en Internet."), T(pc.NsTrustAll, v => { pc.NsTrustAll = v; dirty(); }));
-                ng.Note(I18n.T("Aviso: con una dirección http:// o con 'Aceptar certificados no válidos' activado, otros en tu red pueden ver tu API secret y tu token. Usa https:// siempre que puedas."));
+                ng.Row("URL", I18n.T("E.g.: https://mysite.herokuapp.com or http://192.168.1.50:17580 (Juggluco / xDrip+)."), Inp(pc.NsUrl, false, v => { pc.NsUrl = v.Trim(); dirty(); }));
+                ng.Row(I18n.T("API secret"), I18n.T("Click the eye to see what you type."), Inp(Crypto.Unprotect(pc.NsSecretEnc), true, v => { pc.NsSecretEnc = Crypto.Protect(v); dirty(); }));
+                ng.Row(I18n.T("Access token"), I18n.T("Optional."), Inp(pc.NsToken, true, v => { pc.NsToken = v.Trim(); dirty(); }));
+                ng.Row(I18n.T("Read IOB and COB"), null, T(pc.NsIobCob, v => { pc.NsIobCob = v; dirty(); }));
+                ng.Row(I18n.T("Accept invalid certificates"), I18n.T("Only applies to servers on this PC or your local network (addresses like 192.168.1.50): there it turns off the certificate check. It never applies to servers on the internet."), T(pc.NsTrustAll, v => { pc.NsTrustAll = v; dirty(); }));
+                ng.Note(I18n.T("Warning: with an http:// address or with 'Accept invalid certificates' on, others on your network can see your API secret and token. Use https:// whenever you can."));
                 fields["nightscout"] = ng;
 
                 // status and actions
                 var run = peopleDirty ? null : m.People.FirstOrDefault(x => x.P.Id == pc.Id);
                 var stl = new Label { AutoSize = true, MaximumSize = new Size(Theme.S(520), 0), Font = Theme.Base, BackColor = Color.Transparent, Anchor = AnchorStyles.Right };
                 var cur = run == null ? null : run.Engine.Store.Current;
-                if (run == null) { stl.Text = pc.Enabled && !string.IsNullOrEmpty(pc.Source) ? I18n.T("Cambios sin aplicar: pulsa \"Guardar y conectar\".") : I18n.T("Desactivada"); stl.ForeColor = Theme.Dim; }
+                if (run == null) { stl.Text = pc.Enabled && !string.IsNullOrEmpty(pc.Source) ? I18n.T("Unsaved changes: press \"Save and connect\".") : I18n.T("Off"); stl.ForeColor = Theme.Dim; }
                 else if (run.Engine.LastError != "" && cur == null) { stl.Text = run.Engine.LastError; stl.ForeColor = Theme.Danger; }
-                else if (cur != null) { stl.Text = I18n.T("Conectado · {0} hace {1} ({2})", Gl.Fmt(cur.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol), Gl.Ago(cur.Time, Gl.Now()), cur.Source); stl.ForeColor = Theme.Ok; }
-                else { stl.Text = I18n.T("Conectando..."); stl.ForeColor = Theme.Dim; }
+                else if (cur != null) { stl.Text = I18n.T("Connected · {0} {1} ago ({2})", Gl.Fmt(cur.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol), Gl.Ago(cur.Time, Gl.Now()), cur.Source); stl.ForeColor = Theme.Ok; }
+                else { stl.Text = I18n.T("Connecting..."); stl.ForeColor = Theme.Dim; }
                 var act = p.Section(null);
-                act.Row(I18n.T("Estado"), null, stl);
+                act.Row(I18n.T("Status"), null, stl);
                 // MP-06: the key this person's PhoneBox widget uses (given when the person is saved)
                 if (S.PhoneBoxEnabled)
-                    act.Row(I18n.T("Clave del widget de PhoneBox"), null, new Label { AutoSize = true, Font = Theme.Base, ForeColor = Theme.Dim, BackColor = Color.Transparent,
-                        Text = pc.PhoneKey >= 2 ? PhoneKeys.KeyOf(pc) : I18n.T("Se asigna al guardar") });
+                    act.Row(I18n.T("PhoneBox widget key"), null, new Label { AutoSize = true, Font = Theme.Base, ForeColor = Theme.Dim, BackColor = Color.Transparent,
+                        Text = pc.PhoneKey >= 2 ? PhoneKeys.KeyOf(pc) : I18n.T("Given when saved") });
                 // only a LibreLinkUp or Medtrum follower account can follow several patients: a Dexcom Share account, a Nightscout
                 // site or the demo covers one person, so copying it would only make this person a copy of the main one
                 bool shareable = S.Source == "libre" || S.Source == "medtrum";
                 var btns = new List<Control>();
-                if (shareable) btns.Add(new FlatBtn(I18n.T("Usar la cuenta de la persona principal"), false, "", delegate
+                if (shareable) btns.Add(new FlatBtn(I18n.T("Use the main person's account"), false, "", delegate
                 {
                     SourceIdentity.CopyMainAccount(pc, S); med.ChosenFor.Remove(pc); med.AskedFor.Remove(pc); med.Edited(); peopleDirty = true;
                     string svc = S.Source == "libre" ? "LibreLinkUp" : "Medtrum";
                     m.RebuildPages();
-                    MessageBox.Show(m, I18n.T("Se copió tu cuenta de {0} a {1}. Pulsa \"Buscar\", elige el paciente y luego \"Guardar y conectar\".", svc, title),
+                    MessageBox.Show(m, I18n.T("Your {0} account was copied to {1}. Click \"Search\", choose the patient, then \"Save and connect\".", svc, title),
                         "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }));
-                btns.Add(new FlatBtn(I18n.T("Quitar persona"), false, "", delegate
+                btns.Add(new FlatBtn(I18n.T("Remove person"), false, "", delegate
                     {
                         int copies = HistoryIntegrity.Archives(System.IO.Path.GetFileNameWithoutExtension(pc.HistoryFile)).Count;
                         bool archives = true;
                         if (copies == 0)
                         {
-                            if (MessageBox.Show(m, I18n.T("¿Quitar a {0}? Se borra su configuración y su historial en este PC.", title), "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                            if (MessageBox.Show(m, I18n.T("Remove {0}? Their settings and history on this PC will be deleted.", title), "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                         }
                         else
                         {
-                            var ans = MessageBox.Show(m, I18n.T("¿Quitar a {0}? Se borra su configuración y su historial en este PC.", title) + "\n\n"
-                                + I18n.T("También hay {0} copias de recuperación de historial dañado o ilegible.\n\nSí: borrar el historial y las copias de recuperación.\nNo: borrar el historial y conservar las copias.\nCancelar: no borrar nada.", copies),
+                            var ans = MessageBox.Show(m, I18n.T("Remove {0}? Their settings and history on this PC will be deleted.", title) + "\n\n"
+                                + I18n.T("There are also {0} recovery copies of damaged or unreadable history.\n\nYes: delete the history and the recovery copies.\nNo: delete the history and keep the copies.\nCancel: delete nothing.", copies),
                                 "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button3);
                             if (ans == DialogResult.Cancel) return;
                             archives = ans == DialogResult.Yes;
@@ -746,37 +746,37 @@ namespace GlucoPC
                         RemovePerson(pc, archives);
                     }));
                 act.Full(Flow(btns.ToArray()));
-                if (shareable) act.Note(I18n.T("\"Usar la cuenta de la persona principal\" sirve si sigues a varias personas con la misma cuenta: después pulsa \"Buscar\" y elige el paciente."));
+                if (shareable) act.Note(I18n.T("\"Use the main person's account\" helps if you follow several people with the same account: then press \"Search\" and choose the patient."));
                 show();
             }
 
             var add = p.Section(null);
             add.Full(Flow(
-                new FlatBtn(I18n.T("Añadir persona"), true, "", delegate
+                new FlatBtn(I18n.T("Add person"), true, "", delegate
                 {
-                    PD.Add(new PersonConfig { Id = HistoryIds.NewUnused(S, PD.Select(x => x.Id)), Name = I18n.T("Persona {0}", PD.Count + 1) }); med.Edited();
+                    PD.Add(new PersonConfig { Id = HistoryIds.NewUnused(S, PD.Select(x => x.Id)), Name = I18n.T("Person {0}", PD.Count + 1) }); med.Edited();
                     peopleDirty = true;
                     m.RebuildPages();
                 }),
-                new FlatBtn(I18n.T("Guardar y conectar"), false, "", delegate { ApplyPeople(); })));
-            add.Note(I18n.T("Puedes añadir tantas personas como quieras. Las contraseñas se guardan cifradas con tu usuario de Windows."));
+                new FlatBtn(I18n.T("Save and connect"), false, "", delegate { ApplyPeople(); })));
+            add.Note(I18n.T("You can add as many people as you want. Passwords are stored encrypted with your Windows user."));
             return p;
         }
 
         // ------------------------------------------------------------------ display
         public Page Display()
         {
-            var p = new Page(I18n.T("Pantalla"), I18n.T("Unidades, rango objetivo y colores (ventana, overlay e icono de la bandeja)."));
-            var c = p.Section(I18n.T("Valores"));
-            c.Row(I18n.T("Unidad"), null, Cmb(new[] { new UiItem("mg", "mg/dL"), new UiItem("mmol", "mmol/L") }, S.UseMmol ? "mmol" : "mg", v => { S.UseMmol = v == "mmol"; Changed(); m.RebuildPages(); }));
-            c.Row(I18n.T("Formato de hora"), I18n.T("Para toda la aplicación, el overlay y el reloj."), Cmb(new[] { new UiItem("24", I18n.T("24 horas (14:30)")), new UiItem("12", I18n.T("12 horas (2:30 p. m.)")) },
+            var p = new Page(I18n.T("Display"), I18n.T("Units, target range and colours (window, overlay and tray icon)."));
+            var c = p.Section(I18n.T("Values"));
+            c.Row(I18n.T("Unit"), null, Cmb(new[] { new UiItem("mg", "mg/dL"), new UiItem("mmol", "mmol/L") }, S.UseMmol ? "mmol" : "mg", v => { S.UseMmol = v == "mmol"; Changed(); m.RebuildPages(); }));
+            c.Row(I18n.T("Time format"), I18n.T("For the whole app, the overlay and the clock."), Cmb(new[] { new UiItem("24", I18n.T("24-hour (14:30)")), new UiItem("12", I18n.T("12-hour (2:30 p.m.)")) },
                 S.OvClock24 ? "24" : "12", v => { S.OvClock24 = v == "24"; Gl.Use24 = S.OvClock24; Changed(); }));
-            c.Row(I18n.T("Mostrar también la otra unidad"), I18n.T("En el panel principal."), T(S.ShowOtherUnit, v => { S.ShowOtherUnit = v; Changed(); }));
-            c.Row(I18n.T("Delta de 5 minutos"), I18n.T("Si está desactivado, se muestra el delta por minuto."), T(S.FiveMinDelta, v => { S.FiveMinDelta = v; Changed(); }));
-            c.Row(I18n.T("Tiempo relativo"), I18n.T("\"3 min\" en vez de la hora del valor."), T(S.RelativeTime, v => { S.RelativeTime = v; Changed(); }));
-            c.Row(I18n.T("Valor antiguo tras"), I18n.T("Después de este tiempo el valor se muestra gris y tachado."), WithUnit(Num(2, 60, S.ObsoleteMin, 0, v => { S.ObsoleteMin = (int)v; Changed(); }), "min"));
+            c.Row(I18n.T("Also show the other unit"), I18n.T("On the dashboard."), T(S.ShowOtherUnit, v => { S.ShowOtherUnit = v; Changed(); }));
+            c.Row(I18n.T("5-minute delta"), I18n.T("If off, the delta per minute is shown."), T(S.FiveMinDelta, v => { S.FiveMinDelta = v; Changed(); }));
+            c.Row(I18n.T("Relative time"), I18n.T("\"3 min\" instead of the time of the reading."), T(S.RelativeTime, v => { S.RelativeTime = v; Changed(); }));
+            c.Row(I18n.T("Old value after"), I18n.T("After this time the value is shown grey and struck through."), WithUnit(Num(2, 60, S.ObsoleteMin, 0, v => { S.ObsoleteMin = (int)v; Changed(); }), "min"));
 
-            var r = p.Section(I18n.T("Rango objetivo"));
+            var r = p.Section(I18n.T("Target range"));
             // GW-CALC-02: the minimum must stay below the maximum. A pair that isn't is not saved (the saved range stays as
             // it was) and a message says why; a saved pair that is already invalid is shown, never corrected silently.
             int pendMin = S.TargetMin, pendMax = S.TargetMax;
@@ -787,22 +787,22 @@ namespace GlucoPC
                 if (ok && (S.TargetMin != pendMin || S.TargetMax != pendMax)) { S.TargetMin = pendMin; S.TargetMax = pendMax; Changed(); }
                 if (rangeWarn != null)
                 {
-                    rangeWarn.Text = I18n.T("El mínimo debe ser menor que el máximo. Este cambio no se guarda hasta corregirlo.");
+                    rangeWarn.Text = I18n.T("The minimum must be lower than the maximum. This change isn't saved until you correct it.");
                     rangeWarn.Visible = !ok;
                 }
             };
-            r.Row(I18n.T("Mínimo"), null, GlucoseNum(S.TargetMin, 40, 200, v => { pendMin = v; applyRange(); }));
-            r.Row(I18n.T("Máximo"), null, GlucoseNum(S.TargetMax, 100, 400, v => { pendMax = v; applyRange(); }));
+            r.Row(I18n.T("Minimum"), null, GlucoseNum(S.TargetMin, 40, 200, v => { pendMin = v; applyRange(); }));
+            r.Row(I18n.T("Maximum"), null, GlucoseNum(S.TargetMax, 100, 400, v => { pendMax = v; applyRange(); }));
             bool savedOk = Stats.TargetsValid(S.TargetMin, S.TargetMax);
-            rangeWarn = r.LiveNote(savedOk ? "" : I18n.T("El rango objetivo guardado no es válido: el mínimo no es menor que el máximo. Corrígelo aquí; mientras tanto no se muestran porcentajes por rango."), Draw.C(S.ColorAlarm));
+            rangeWarn = r.LiveNote(savedOk ? "" : I18n.T("The saved target range isn't valid: the minimum isn't lower than the maximum. Correct it here; until then, no range percentages are shown."), Draw.C(S.ColorAlarm));
             rangeWarn.Visible = !savedOk;
-            r.Note(I18n.T("El color de alarma se usa cuando la glucosa es igual o menor que el umbral de la alarma \"Baja\", o igual o mayor que el de \"Alta\"."));
+            r.Note(I18n.T("The alarm colour is used when glucose is at or below the \"Low\" alarm threshold, or at or above the \"High\" one."));
 
-            var k = p.Section(I18n.T("Colores"));
-            k.Row(I18n.T("En rango"), null, Sw(S.ColorOk, v => { S.ColorOk = v; Changed(); }));
-            k.Row(I18n.T("Fuera de rango"), null, Sw(S.ColorOut, v => { S.ColorOut = v; Changed(); }));
-            k.Row(I18n.T("Alarma"), null, Sw(S.ColorAlarm, v => { S.ColorAlarm = v; Changed(); }));
-            k.Row(I18n.T("Valor antiguo"), null, Sw(S.ColorObsolete, v => { S.ColorObsolete = v; Changed(); }));
+            var k = p.Section(I18n.T("Colours"));
+            k.Row(I18n.T("In range"), null, Sw(S.ColorOk, v => { S.ColorOk = v; Changed(); }));
+            k.Row(I18n.T("Out of range"), null, Sw(S.ColorOut, v => { S.ColorOut = v; Changed(); }));
+            k.Row(I18n.T("Alarm"), null, Sw(S.ColorAlarm, v => { S.ColorAlarm = v; Changed(); }));
+            k.Row(I18n.T("Old value"), null, Sw(S.ColorObsolete, v => { S.ColorObsolete = v; Changed(); }));
             return p;
         }
 
@@ -836,115 +836,115 @@ namespace GlucoPC
 
         public Page Overlay()
         {
-            var p = new Page(I18n.T("Overlay"), I18n.T("El indicador flotante que se ve encima de todo, como un contador de FPS."));
-            var c = p.Section(I18n.T("Visibilidad y aspecto"));
-            c.Row(I18n.T("Mostrar overlay"), I18n.T("Atajo: Ctrl+Alt+G."), T(S.OvEnabled, v => { S.OvEnabled = v; Changed(); }));
-            c.Row(I18n.T("Modo ajuste"), I18n.T("Panel rápido con vista previa; el overlay se puede arrastrar."), new FlatBtn(I18n.T("Abrir modo ajuste"), true, "", delegate { m.ShowQuick(false); }) { Anchor = AnchorStyles.Right });
-            c.Row(I18n.T("Diseño"), null, Cmb(new[] { new UiItem("h", I18n.T("Horizontal (una línea, tipo FPS)")), new UiItem("v", I18n.T("Vertical (varias líneas)")) }, S.OvVertical ? "v" : "h", v => { S.OvVertical = v == "v"; Changed(); }));
-            c.Row(I18n.T("Tamaño"), null, Sl(50, 400, S.OvScale, " %", v => { S.OvScale = v; Changed(); }));
-            c.Row(I18n.T("Opacidad general"), I18n.T("Transparencia de todo el overlay."), Sl(10, 100, S.OvOpacity, " %", v => { S.OvOpacity = v; Changed(); }));
-            c.Row(I18n.T("Opacidad del fondo"), I18n.T("0 % = solo los números, sin caja."), Sl(0, 100, S.OvBgOpacity, " %", v => { S.OvBgOpacity = v; Changed(); }));
-            c.Row(I18n.T("Esquinas redondeadas"), null, Sl(0, 30, S.OvCorner, I18n.T(" px"), v => { S.OvCorner = v; Changed(); }));
-            c.Row(I18n.T("Color de fondo"), null, Sw(S.OvBgColor, v => { S.OvBgColor = v; Changed(); }));
-            c.Row(I18n.T("Color del texto"), null, Sw(S.OvTextColor, v => { S.OvTextColor = v; Changed(); }));
-            c.Row(I18n.T("Colorear el valor según el rango"), I18n.T("Verde, amarillo o rojo según tus límites."), T(S.OvColored, v => { S.OvColored = v; Changed(); }));
-            c.Row(I18n.T("Contorno oscuro"), I18n.T("Mejora la lectura encima de juegos y vídeos."), T(S.OvOutline, v => { S.OvOutline = v; Changed(); }));
+            var p = new Page(I18n.T("Overlay"), I18n.T("The floating indicator shown on top of everything, like an FPS counter."));
+            var c = p.Section(I18n.T("Visibility and look"));
+            c.Row(I18n.T("Show overlay"), I18n.T("Shortcut: Ctrl+Alt+G."), T(S.OvEnabled, v => { S.OvEnabled = v; Changed(); }));
+            c.Row(I18n.T("Adjust mode"), I18n.T("Quick panel with live preview; the overlay can be dragged."), new FlatBtn(I18n.T("Open adjust mode"), true, "", delegate { m.ShowQuick(false); }) { Anchor = AnchorStyles.Right });
+            c.Row(I18n.T("Layout"), null, Cmb(new[] { new UiItem("h", I18n.T("Horizontal (one line, FPS style)")), new UiItem("v", I18n.T("Vertical (several lines)")) }, S.OvVertical ? "v" : "h", v => { S.OvVertical = v == "v"; Changed(); }));
+            c.Row(I18n.T("Size"), null, Sl(50, 400, S.OvScale, " %", v => { S.OvScale = v; Changed(); }));
+            c.Row(I18n.T("Overall opacity"), I18n.T("Transparency of the whole overlay."), Sl(10, 100, S.OvOpacity, " %", v => { S.OvOpacity = v; Changed(); }));
+            c.Row(I18n.T("Background opacity"), I18n.T("0 % = numbers only, no box."), Sl(0, 100, S.OvBgOpacity, " %", v => { S.OvBgOpacity = v; Changed(); }));
+            c.Row(I18n.T("Rounded corners"), null, Sl(0, 30, S.OvCorner, I18n.T(" px"), v => { S.OvCorner = v; Changed(); }));
+            c.Row(I18n.T("Background colour"), null, Sw(S.OvBgColor, v => { S.OvBgColor = v; Changed(); }));
+            c.Row(I18n.T("Text colour"), null, Sw(S.OvTextColor, v => { S.OvTextColor = v; Changed(); }));
+            c.Row(I18n.T("Colour the value by range"), I18n.T("Green, yellow or red depending on your limits."), T(S.OvColored, v => { S.OvColored = v; Changed(); }));
+            c.Row(I18n.T("Dark outline"), I18n.T("Easier to read over games and videos."), T(S.OvOutline, v => { S.OvOutline = v; Changed(); }));
 
-            var f = p.Section(I18n.T("Tipos de letra"));
-            f.Row(I18n.T("Números (valor de glucosa)"), null, FontCombo(S.OvFont, v => { S.OvFont = v; Changed(); }));
-            f.Row(I18n.T("Negrita en los números"), null, T(S.OvBold, v => { S.OvBold = v; Changed(); }));
-            f.Row(I18n.T("Letras y datos (delta, tiempo, IOB...)"), null, FontCombo(S.OvFontText, v => { S.OvFontText = v; Changed(); }));
-            f.Row(I18n.T("Negrita en las letras"), null, T(S.OvBoldText, v => { S.OvBoldText = v; Changed(); }));
-            f.Row(I18n.T("Reloj"), null, FontCombo(S.OvFontClock, v => { S.OvFontClock = v; Changed(); }));
-            f.Row(I18n.T("Negrita en el reloj"), null, T(S.OvBoldClock, v => { S.OvBoldClock = v; Changed(); }));
+            var f = p.Section(I18n.T("Fonts"));
+            f.Row(I18n.T("Numbers (glucose value)"), null, FontCombo(S.OvFont, v => { S.OvFont = v; Changed(); }));
+            f.Row(I18n.T("Bold numbers"), null, T(S.OvBold, v => { S.OvBold = v; Changed(); }));
+            f.Row(I18n.T("Letters and data (delta, time, IOB...)"), null, FontCombo(S.OvFontText, v => { S.OvFontText = v; Changed(); }));
+            f.Row(I18n.T("Bold letters"), null, T(S.OvBoldText, v => { S.OvBoldText = v; Changed(); }));
+            f.Row(I18n.T("Clock"), null, FontCombo(S.OvFontClock, v => { S.OvFontClock = v; Changed(); }));
+            f.Row(I18n.T("Bold clock"), null, T(S.OvBoldClock, v => { S.OvBoldClock = v; Changed(); }));
 
-            var e = p.Section(I18n.T("Qué mostrar"));
-            e.Row(I18n.T("Flecha de tendencia"), null, T(S.OvShowArrow, v => { S.OvShowArrow = v; Changed(); }));
-            e.Row(I18n.T("Unidad"), null, T(S.OvShowUnit, v => { S.OvShowUnit = v; Changed(); }));
+            var e = p.Section(I18n.T("What to show"));
+            e.Row(I18n.T("Trend arrow"), null, T(S.OvShowArrow, v => { S.OvShowArrow = v; Changed(); }));
+            e.Row(I18n.T("Unit"), null, T(S.OvShowUnit, v => { S.OvShowUnit = v; Changed(); }));
             e.Row(I18n.T("Delta"), null, T(S.OvShowDelta, v => { S.OvShowDelta = v; Changed(); }));
-            e.Row(I18n.T("Tiempo desde el último valor"), null, T(S.OvShowTime, v => { S.OvShowTime = v; Changed(); }));
-            e.Row(I18n.T("Otra unidad"), null, T(S.OvShowOtherUnit, v => { S.OvShowOtherUnit = v; Changed(); }));
-            e.Row(I18n.T("IOB / COB"), I18n.T("Si la fuente lo proporciona."), T(S.OvShowIobCob, v => { S.OvShowIobCob = v; Changed(); }));
-            e.Row(I18n.T("Mini gráfico"), null, T(S.OvShowChart, v => { S.OvShowChart = v; Changed(); }));
-            e.Row(I18n.T("Horas en el mini gráfico"), null, WithUnit(Num(1, 24, S.OvChartHours, 0, v => { S.OvChartHours = (int)v; Changed(); }), "h"));
+            e.Row(I18n.T("Time since last value"), null, T(S.OvShowTime, v => { S.OvShowTime = v; Changed(); }));
+            e.Row(I18n.T("Other unit"), null, T(S.OvShowOtherUnit, v => { S.OvShowOtherUnit = v; Changed(); }));
+            e.Row(I18n.T("IOB / COB"), I18n.T("If the source provides it."), T(S.OvShowIobCob, v => { S.OvShowIobCob = v; Changed(); }));
+            e.Row(I18n.T("Mini chart"), null, T(S.OvShowChart, v => { S.OvShowChart = v; Changed(); }));
+            e.Row(I18n.T("Hours in the mini chart"), null, WithUnit(Num(1, 24, S.OvChartHours, 0, v => { S.OvChartHours = (int)v; Changed(); }), "h"));
 
-            var k = p.Section(I18n.T("Reloj"));
-            k.Row(I18n.T("Mostrar reloj"), I18n.T("Atajo: Ctrl+Alt+R."), T(S.OvShowClock, v => { S.OvShowClock = v; Changed(); }));
-            k.Row(I18n.T("Formato 24 horas"), null, T(S.OvClock24, v => { S.OvClock24 = v; Gl.Use24 = v; Changed(); }));
-            k.Row(I18n.T("Mostrar segundos"), null, T(S.OvClockSeconds, v => { S.OvClockSeconds = v; Changed(); }));
-            k.Row(I18n.T("Reloj delante del valor"), null, T(S.OvClockFirst, v => { S.OvClockFirst = v; Changed(); }));
+            var k = p.Section(I18n.T("Clock"));
+            k.Row(I18n.T("Show clock"), I18n.T("Shortcut: Ctrl+Alt+R."), T(S.OvShowClock, v => { S.OvShowClock = v; Changed(); }));
+            k.Row(I18n.T("24-hour format"), null, T(S.OvClock24, v => { S.OvClock24 = v; Gl.Use24 = v; Changed(); }));
+            k.Row(I18n.T("Show seconds"), null, T(S.OvClockSeconds, v => { S.OvClockSeconds = v; Changed(); }));
+            k.Row(I18n.T("Clock before the value"), null, T(S.OvClockFirst, v => { S.OvClockFirst = v; Changed(); }));
 
             var fxItems = OverlayForm.FxKeys.Select(fk => new UiItem(fk, OverlayForm.FxName(fk))).ToArray();
-            var fl = p.Section(I18n.T("Animaciones por nivel de glucosa"));
-            fl.Note(I18n.T("El overlay se anima cuando la glucosa pasa de los niveles que elijas. Puedes combinar dos animaciones."));
-            fl.Row(I18n.T("Qué se anima"), null, Cmb(new[] { new UiItem("number", I18n.T("Solo el número de glucosa")), new UiItem("all", I18n.T("Todo el overlay")) },
+            var fl = p.Section(I18n.T("Animations by glucose level"));
+            fl.Note(I18n.T("The overlay animates when glucose crosses the levels you choose. You can combine two animations."));
+            fl.Row(I18n.T("What animates"), null, Cmb(new[] { new UiItem("number", I18n.T("Only the glucose number")), new UiItem("all", I18n.T("The whole overlay")) },
                 S.OvFxTarget, v => { S.OvFxTarget = v; Changed(); m.TestOverlayFx(S.OvFxHighEnabled ? "high" : "low"); }));
-            fl.Row(I18n.T("Animar cuando la glucosa baja"), null, T(S.OvFxLowEnabled, v => { S.OvFxLowEnabled = v; Changed(); }));
-            fl.Row(I18n.T("Nivel bajo: igual o menor que"), null, GlucoseNum(S.OvFxLowLevel, 40, 180, v => { S.OvFxLowLevel = v; Changed(); }));
-            fl.Row(I18n.T("Animación 1"), null, Cmb(fxItems, S.OvFxLow1, v => { S.OvFxLow1 = v; Changed(); m.TestOverlayFx("low"); }));
-            fl.Row(I18n.T("Animación 2 (combinada)"), null, Cmb(fxItems, S.OvFxLow2, v => { S.OvFxLow2 = v; Changed(); m.TestOverlayFx("low"); }));
-            fl.Row(I18n.T("Color de la animación"), I18n.T("Para Resplandor y Color pulsante."), Sw(S.OvFxLowColor, v => { S.OvFxLowColor = v; Changed(); m.TestOverlayFx("low"); }));
-            fl.Row(I18n.T("Probar"), null, new FlatBtn(I18n.T("Probar animación de glucosa baja"), false, "", delegate { m.TestOverlayFx("low"); }) { Anchor = AnchorStyles.Right });
-            fl.Row(I18n.T("Animar cuando la glucosa sube"), null, T(S.OvFxHighEnabled, v => { S.OvFxHighEnabled = v; Changed(); }));
-            fl.Row(I18n.T("Nivel alto: igual o mayor que"), null, GlucoseNum(S.OvFxHighLevel, 120, 450, v => { S.OvFxHighLevel = v; Changed(); }));
-            fl.Row(I18n.T("Animación 1"), null, Cmb(fxItems, S.OvFxHigh1, v => { S.OvFxHigh1 = v; Changed(); m.TestOverlayFx("high"); }));
-            fl.Row(I18n.T("Animación 2 (combinada)"), null, Cmb(fxItems, S.OvFxHigh2, v => { S.OvFxHigh2 = v; Changed(); m.TestOverlayFx("high"); }));
-            fl.Row(I18n.T("Color de la animación"), I18n.T("Para Resplandor y Color pulsante."), Sw(S.OvFxHighColor, v => { S.OvFxHighColor = v; Changed(); m.TestOverlayFx("high"); }));
-            fl.Row(I18n.T("Probar"), null, new FlatBtn(I18n.T("Probar animación de glucosa alta"), false, "", delegate { m.TestOverlayFx("high"); }) { Anchor = AnchorStyles.Right });
-            fl.Row(I18n.T("Intensidad"), null, Sl(10, 100, S.OvFxIntensity, " %", v => { S.OvFxIntensity = v; S.Save(); }));
-            fl.Row(I18n.T("Velocidad"), null, Sl(30, 250, S.OvFxSpeed, " %", v => { S.OvFxSpeed = v; S.Save(); }));
+            fl.Row(I18n.T("Animate when glucose is low"), null, T(S.OvFxLowEnabled, v => { S.OvFxLowEnabled = v; Changed(); }));
+            fl.Row(I18n.T("Low level: equal to or lower than"), null, GlucoseNum(S.OvFxLowLevel, 40, 180, v => { S.OvFxLowLevel = v; Changed(); }));
+            fl.Row(I18n.T("Animation 1"), null, Cmb(fxItems, S.OvFxLow1, v => { S.OvFxLow1 = v; Changed(); m.TestOverlayFx("low"); }));
+            fl.Row(I18n.T("Animation 2 (combined)"), null, Cmb(fxItems, S.OvFxLow2, v => { S.OvFxLow2 = v; Changed(); m.TestOverlayFx("low"); }));
+            fl.Row(I18n.T("Animation colour"), I18n.T("For Glow and Pulsing colour."), Sw(S.OvFxLowColor, v => { S.OvFxLowColor = v; Changed(); m.TestOverlayFx("low"); }));
+            fl.Row(I18n.T("Test"), null, new FlatBtn(I18n.T("Test low glucose animation"), false, "", delegate { m.TestOverlayFx("low"); }) { Anchor = AnchorStyles.Right });
+            fl.Row(I18n.T("Animate when glucose is high"), null, T(S.OvFxHighEnabled, v => { S.OvFxHighEnabled = v; Changed(); }));
+            fl.Row(I18n.T("High level: equal to or higher than"), null, GlucoseNum(S.OvFxHighLevel, 120, 450, v => { S.OvFxHighLevel = v; Changed(); }));
+            fl.Row(I18n.T("Animation 1"), null, Cmb(fxItems, S.OvFxHigh1, v => { S.OvFxHigh1 = v; Changed(); m.TestOverlayFx("high"); }));
+            fl.Row(I18n.T("Animation 2 (combined)"), null, Cmb(fxItems, S.OvFxHigh2, v => { S.OvFxHigh2 = v; Changed(); m.TestOverlayFx("high"); }));
+            fl.Row(I18n.T("Animation colour"), I18n.T("For Glow and Pulsing colour."), Sw(S.OvFxHighColor, v => { S.OvFxHighColor = v; Changed(); m.TestOverlayFx("high"); }));
+            fl.Row(I18n.T("Test"), null, new FlatBtn(I18n.T("Test high glucose animation"), false, "", delegate { m.TestOverlayFx("high"); }) { Anchor = AnchorStyles.Right });
+            fl.Row(I18n.T("Intensity"), null, Sl(10, 100, S.OvFxIntensity, " %", v => { S.OvFxIntensity = v; S.Save(); }));
+            fl.Row(I18n.T("Speed"), null, Sl(30, 250, S.OvFxSpeed, " %", v => { S.OvFxSpeed = v; S.Save(); }));
 
-            var b = p.Section(I18n.T("Comportamiento"));
-            b.Row(I18n.T("Parpadear con una alarma"), null, T(S.OvFlash, v => { S.OvFlash = v; Changed(); }));
+            var b = p.Section(I18n.T("Behaviour"));
+            b.Row(I18n.T("Flash on alarm"), null, T(S.OvFlash, v => { S.OvFlash = v; Changed(); }));
             var alItems = OverlayForm.AlarmStyles.Select(ak => new UiItem(ak, OverlayForm.AlarmStyleName(ak))).ToArray();
-            b.Row(I18n.T("Animación de alarma"), I18n.T("Cómo se anima el overlay mientras suena o se muestra una alarma."),
+            b.Row(I18n.T("Alarm animation"), I18n.T("How the overlay animates while an alarm sounds or is shown."),
                 Cmb(alItems, string.IsNullOrEmpty(S.OvAlarmStyle) ? "flash" : S.OvAlarmStyle, v => { S.OvAlarmStyle = v; Changed(); m.TestOverlayAlarm(v); }));
-            b.Row(I18n.T("Probar"), null, new FlatBtn(I18n.T("Probar animación de alarma"), false, "", delegate { m.TestOverlayAlarm(S.OvAlarmStyle); }) { Anchor = AnchorStyles.Right });
-            b.Row(I18n.T("Estilo del marco"), null, Cmb(new[] { new UiItem("", I18n.T("Redondeado")), new UiItem("mecha", I18n.T("Mecha (esquinas cortadas y neón)")) },
+            b.Row(I18n.T("Test"), null, new FlatBtn(I18n.T("Test alarm animation"), false, "", delegate { m.TestOverlayAlarm(S.OvAlarmStyle); }) { Anchor = AnchorStyles.Right });
+            b.Row(I18n.T("Frame style"), null, Cmb(new[] { new UiItem("", I18n.T("Rounded")), new UiItem("mecha", I18n.T("Mecha (cut corners and neon)")) },
                 S.OvStyle ?? "", v => { S.OvStyle = v; Changed(); }));
-            b.Row(I18n.T("Bloquear posición"), I18n.T("Atajo: Ctrl+Alt+L."), T(S.OvLocked, v => { S.OvLocked = v; Changed(); }));
-            b.Row(I18n.T("Ignorar clics"), I18n.T("El ratón atraviesa el overlay. Atajo: Ctrl+Alt+T."), T(S.OvClickThrough, v => { S.OvClickThrough = v; Changed(); }));
-            b.Row(I18n.T("Posición"), null, new FlatBtn(I18n.T("Volver a la esquina superior izquierda"), false, delegate { S.OvEnabled = true; Changed(); m.ResetOverlayPosition(); }) { Anchor = AnchorStyles.Right });
-            b.Note(I18n.T("Arrastra el overlay con el ratón. Encima del overlay: rueda = opacidad, Shift+rueda = fondo, Ctrl+rueda = tamaño, clic derecho = menú. ")
-                + I18n.T("Se ve encima de los juegos en modo \"ventana sin bordes\"; en pantalla completa exclusiva Windows no permite dibujar encima."));
+            b.Row(I18n.T("Lock position"), I18n.T("Shortcut: Ctrl+Alt+L."), T(S.OvLocked, v => { S.OvLocked = v; Changed(); }));
+            b.Row(I18n.T("Click-through"), I18n.T("The mouse passes through the overlay. Shortcut: Ctrl+Alt+T."), T(S.OvClickThrough, v => { S.OvClickThrough = v; Changed(); }));
+            b.Row(I18n.T("Position"), null, new FlatBtn(I18n.T("Back to the top-left corner"), false, delegate { S.OvEnabled = true; Changed(); m.ResetOverlayPosition(); }) { Anchor = AnchorStyles.Right });
+            b.Note(I18n.T("Drag the overlay with the mouse. Over the overlay: wheel = opacity, Shift+wheel = background, Ctrl+wheel = size, right click = menu. ")
+                + I18n.T("It shows on top of games in \"borderless window\" mode; in exclusive full screen Windows does not allow drawing on top."));
             return p;
         }
 
         // ------------------------------------------------------------------ appearance
         static readonly string[] BgModes = { "cover", "fit", "stretch", "center", "tile" };
-        static readonly string[] BgModeNames = { I18n.T("Cubrir"), I18n.T("Ajustar"), I18n.T("Estirar"), I18n.T("Centrar"), I18n.T("Mosaico") };
+        static readonly string[] BgModeNames = { I18n.T("Cover"), I18n.T("Fit"), I18n.T("Stretch"), I18n.T("Center"), I18n.T("Tile") };
 
         void Theme2(Action change) { change(); S.UiTheme = "Personalizado"; m.ApplyTheme(); }
 
         /// <summary>Copies the picked image into the app folder so it survives if the original moves.</summary>
         string ImportImage()
         {
-            using (var dlg = new OpenFileDialog { Filter = I18n.T("Imágenes (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Todos|*.*") })
+            using (var dlg = new OpenFileDialog { Filter = I18n.T("Images (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All|*.*") })
             {
                 if (dlg.ShowDialog(m) != DialogResult.OK) return null;
                 // read once, checked, and exactly the checked bytes saved under a new name (GW-11)
                 try { return Media.ImportImage(dlg.FileName); }
-                catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo abrir la imagen: ") + ex.Message, "GlucoWin"); return null; }
+                catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not open the image: ") + ex.Message, "GlucoWin"); return null; }
             }
         }
 
         /// <summary>Whose history a file stem is, in words.</summary>
         string HistoryOwner(string stem)
         {
-            if (stem == HistoryIds.Stem(S.MainHistoryId)) return string.IsNullOrEmpty(S.MainName) ? I18n.T("Persona principal") : S.MainName;
+            if (stem == HistoryIds.Stem(S.MainHistoryId)) return string.IsNullOrEmpty(S.MainName) ? I18n.T("Main person") : S.MainName;
             var p = S.People.FirstOrDefault(x => x != null && "history_" + x.Id == stem);
-            return p != null ? (string.IsNullOrEmpty(p.Name) ? I18n.T("Otra persona") : p.Name) : I18n.T("Persona que ya no está en la configuración");
+            return p != null ? (string.IsNullOrEmpty(p.Name) ? I18n.T("Another person") : p.Name) : I18n.T("Person no longer in the settings");
         }
 
         static string ProblemReason(string reason)
         {
             switch (reason)
             {
-                case "damaged": return I18n.T("partes del archivo cifrado estaban dañadas");
-                case "unreadable": return I18n.T("el archivo no se podía leer (otra clave o cuenta de Windows)");
-                case "malformed": return I18n.T("filas no válidas en el archivo sin cifrar");
-                case "key-reset": return I18n.T("apartado al empezar con una clave nueva");
-                case "context": return I18n.T("el archivo pertenecía a otra persona");
+                case "damaged": return I18n.T("parts of the encrypted file were damaged");
+                case "unreadable": return I18n.T("the file couldn't be read (different key or Windows account)");
+                case "malformed": return I18n.T("invalid rows in the unencrypted file");
+                case "key-reset": return I18n.T("set aside when starting with a new key");
+                case "context": return I18n.T("the file belonged to another person");
                 default: return "?";
             }
         }
@@ -956,13 +956,13 @@ namespace GlucoPC
             // a history whose deletion record cannot be read is neither shown nor written until the user decides (GW-17)
             foreach (var h in m.HistoryStores().Where(x => x.Item3.DeletionRecordUnreadable).ToList())
             {
-                var a = MessageBox.Show(m, I18n.T("No se puede leer el registro de un borrado del historial de {0}. GlucoWin no sabe si ese historial se estaba borrando, así que no lo muestra ni lo modifica.\n\nSí: conservar el historial y volver a mostrarlo.\nNo: borrar ese historial.\nCancelar: decidir más tarde.", HistoryOwner(h.Item3.StatusName)),
+                var a = MessageBox.Show(m, I18n.T("The record of a deletion of {0}'s history can't be read. GlucoWin doesn't know whether that history was being deleted, so it doesn't show or change it.\n\nYes: keep the history and show it again.\nNo: delete that history.\nCancel: decide later.", HistoryOwner(h.Item3.StatusName)),
                     "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button3);
                 if (a == DialogResult.Cancel) continue;
-                if (a == DialogResult.No && MessageBox.Show(m, I18n.T("¿Borrar el historial de {0} de este PC? No se puede deshacer.", HistoryOwner(h.Item3.StatusName)),
+                if (a == DialogResult.No && MessageBox.Show(m, I18n.T("Delete {0}'s history from this PC? This can't be undone.", HistoryOwner(h.Item3.StatusName)),
                         "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) continue;
                 var r = h.Item3.ResolveUnknownDeletion(a == DialogResult.Yes);
-                if (r == null) MessageBox.Show(m, I18n.T("No se pudo cambiar el registro del borrado. Comprueba que haya espacio en el disco y vuelve a intentarlo."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (r == null) MessageBox.Show(m, I18n.T("The deletion record couldn't be changed. Check there's space on the disk and try again."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 else if (a == DialogResult.No) m.ShowDeleteResult(r);
                 m.RefreshHistoryStatus();
                 m.UpdateAll();
@@ -971,7 +971,7 @@ namespace GlucoPC
             var stems = new SortedSet<string>(HistoryIntegrity.StemsWithArchives().Concat(open.Keys), StringComparer.Ordinal);
             if (stems.Count == 0)
             {
-                MessageBox.Show(m, I18n.T("No hay copias de recuperación: no se ha encontrado ningún historial dañado."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(m, I18n.T("No recovery copies: no damaged history has been found."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             var sb = new System.Text.StringBuilder();
@@ -980,20 +980,20 @@ namespace GlucoPC
                 var all = HistoryIntegrity.All(s);
                 int copies = HistoryIntegrity.Archives(s).Count, waiting = all.Count(x => !x.Acknowledged);
                 sb.Append("• ").Append(HistoryOwner(s)).Append(": ")
-                  .Append(I18n.T("{0} copias de recuperación", copies));
-                if (waiting > 0) sb.Append(", ").Append(I18n.T("{0} sin revisar", waiting));
+                  .Append(I18n.T("{0} recovery copies", copies));
+                if (waiting > 0) sb.Append(", ").Append(I18n.T("{0} not reviewed", waiting));
                 var reasons = all.Select(x => ProblemReason(x.Reason)).Distinct().ToList();
                 if (reasons.Count > 0) sb.Append(" (").Append(string.Join("; ", reasons)).Append(")");
                 sb.Append('\n');
             }
-            var ans = MessageBox.Show(m, I18n.T("Lecturas que GlucoWin no pudo leer. Las copias de recuperación están en la carpeta de datos de GlucoWin, tal como estaban; las lecturas que se pudieron leer siguen en tu historial.") + "\n\n" + sb
-                + "\n" + I18n.T("Sí: marcar como revisado (las copias se conservan).\nNo: borrar las copias de recuperación (tu historial no se toca).\nCancelar: no cambiar nada."),
+            var ans = MessageBox.Show(m, I18n.T("Readings GlucoWin couldn't read. The recovery copies are in GlucoWin's data folder, exactly as they were; the readings that could be read are still in your history.") + "\n\n" + sb
+                + "\n" + I18n.T("Yes: mark as reviewed (the copies are kept).\nNo: delete the recovery copies (your history is not touched).\nCancel: change nothing."),
                 "GlucoWin", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information, MessageBoxDefaultButton.Button3);
             if (ans == DialogResult.Cancel) return;
             int failed = 0;
             if (ans == DialogResult.No)
             {
-                if (MessageBox.Show(m, I18n.T("¿Borrar las copias de recuperación? Las lecturas que contienen y que no se pudieron leer se perderán."), "GlucoWin",
+                if (MessageBox.Show(m, I18n.T("Delete the recovery copies? The readings they contain that couldn't be read will be lost."), "GlucoWin",
                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 foreach (var s in stems) { var r = HistoryIntegrity.DeleteArchives(s); failed += r.Failed + r.Refused; }
             }
@@ -1001,20 +1001,20 @@ namespace GlucoPC
             m.RefreshHistoryStatus();
             m.UpdateAll();
             if (failed > 0)
-                MessageBox.Show(m, I18n.T("{0} archivos del historial no se pudieron borrar y siguen en la carpeta de datos de GlucoWin. Cierra los programas que puedan estar usándolos y vuelve a intentarlo.", failed), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(m, I18n.T("{0} history files couldn't be deleted and are still in GlucoWin's data folder. Close any programs that may be using them and try again.", failed), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         /// <summary>The history key cannot be used here: the user chooses to start again with a new one (A03). Nothing is
         /// deleted: the old key and the encrypted files are set aside as recovery copies, then GlucoWin restarts.</summary>
         void NewHistoryKey()
         {
-            if (MessageBox.Show(m, I18n.T("¿Empezar con una clave de cifrado nueva?\n\nTus archivos de historial cifrados actuales no se borran: se apartan como copias de recuperación, por si recuperas la cuenta de Windows o el PC donde se crearon. El historial de este PC empezará de nuevo (las lecturas recientes se volverán a descargar). GlucoWin se reiniciará."),
+            if (MessageBox.Show(m, I18n.T("Start with a new encryption key?\n\nYour current encrypted history files are not deleted: they're set aside as recovery copies, in case you get back the Windows account or the PC where they were created. The history on this PC will start over (recent readings will be downloaded again). GlucoWin will restart."),
                     "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             try { HistoryCrypto.ResetKey(); }
             catch (Exception ex)
             {
                 Log.E("New key: " + Msg.LogMessage(ex));
-                MessageBox.Show(m, I18n.T("No se pudo crear la clave nueva:") + " " + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(m, I18n.T("Could not create the new key:") + " " + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             Program.Restart = true;
@@ -1030,13 +1030,13 @@ namespace GlucoPC
 
         public Page Appearance()
         {
-            var p = new Page(I18n.T("Apariencia"), I18n.T("Temas, colores, letras, fondos y animaciones de la aplicación."));
+            var p = new Page(I18n.T("Appearance"), I18n.T("Themes, colours, fonts, backgrounds and animations of the app."));
 
-            var t = p.Section(I18n.T("Tema"));
+            var t = p.Section(I18n.T("Theme"));
             var names = Theme.PresetNames.ToList();
-            var items = names.Select(n => new UiItem(n, I18n.T(n))).ToList();
-            if (!names.Contains(S.UiTheme)) items.Add(new UiItem(S.UiTheme ?? "Personalizado", I18n.T(S.UiTheme ?? "Personalizado")));
-            t.Row(I18n.T("Tema"), I18n.T("Elige un tema y luego cambia lo que quieras."), Cmb(items.ToArray(), S.UiTheme, v =>
+            var items = names.Select(n => new UiItem(n, Theme.ShownName(n))).ToList();
+            if (!names.Contains(S.UiTheme)) items.Add(new UiItem(S.UiTheme ?? "Personalizado", Theme.ShownName(S.UiTheme ?? "Personalizado")));
+            t.Row(I18n.T("Theme"), I18n.T("Choose a theme, then change whatever you like."), Cmb(items.ToArray(), S.UiTheme, v =>
             {
                 int i = names.IndexOf(v);
                 if (i < 0) return;
@@ -1045,31 +1045,31 @@ namespace GlucoPC
             }));
             t.Full(ThemeStrip());
 
-            var c = p.Section(I18n.T("Colores"));
-            c.Row(I18n.T("Color de acento"), I18n.T("Botones, interruptores y selección."), Sw(S.UiAccent, v => Theme2(() => S.UiAccent = v)));
-            c.Row(I18n.T("Fondo"), null, Sw(S.UiBg, v => Theme2(() => S.UiBg = v)));
-            c.Row(I18n.T("Barra lateral"), null, Sw(S.UiSide, v => Theme2(() => S.UiSide = v)));
-            c.Row(I18n.T("Tarjetas"), null, Sw(S.UiCard, v => Theme2(() => S.UiCard = v)));
-            c.Row(I18n.T("Bordes"), null, Sw(S.UiBorder, v => Theme2(() => S.UiBorder = v)));
-            c.Row(I18n.T("Campos y botones"), null, Sw(S.UiInput, v => Theme2(() => S.UiInput = v)));
-            c.Row(I18n.T("Texto"), null, Sw(S.UiText, v => Theme2(() => S.UiText = v)));
-            c.Row(I18n.T("Texto secundario"), null, Sw(S.UiDim, v => Theme2(() => S.UiDim = v)));
+            var c = p.Section(I18n.T("Colours"));
+            c.Row(I18n.T("Accent colour"), I18n.T("Buttons, switches and selection."), Sw(S.UiAccent, v => Theme2(() => S.UiAccent = v)));
+            c.Row(I18n.T("Background"), null, Sw(S.UiBg, v => Theme2(() => S.UiBg = v)));
+            c.Row(I18n.T("Sidebar"), null, Sw(S.UiSide, v => Theme2(() => S.UiSide = v)));
+            c.Row(I18n.T("Cards"), null, Sw(S.UiCard, v => Theme2(() => S.UiCard = v)));
+            c.Row(I18n.T("Borders"), null, Sw(S.UiBorder, v => Theme2(() => S.UiBorder = v)));
+            c.Row(I18n.T("Fields and buttons"), null, Sw(S.UiInput, v => Theme2(() => S.UiInput = v)));
+            c.Row(I18n.T("Text"), null, Sw(S.UiText, v => Theme2(() => S.UiText = v)));
+            c.Row(I18n.T("Secondary text"), null, Sw(S.UiDim, v => Theme2(() => S.UiDim = v)));
             var ca = Sl(30, 100, S.UiCardAlpha, " %", v => { S.UiCardAlpha = v; Theme.CardAlpha = Math.Max(30, v * 255 / 100); m.RepaintContent(); });
             ca.Released += delegate { S.Save(); };
-            c.Row(I18n.T("Opacidad de las tarjetas"), I18n.T("Bájala para ver tu imagen de fondo a través de las tarjetas (efecto cristal)."), ca);
+            c.Row(I18n.T("Card opacity"), I18n.T("Lower it to see your background image through the cards (glass effect)."), ca);
 
-            var f = p.Section(I18n.T("Letra de la aplicación"));
+            var f = p.Section(I18n.T("App font"));
             var fc = FontCombo(S.UiFont, v => { S.UiFont = v; m.ApplyTheme(); });
-            f.Row(I18n.T("Tipo de letra"), I18n.T("Para toda la aplicación (los números del overlay se eligen en Overlay)."), fc);
+            f.Row(I18n.T("Font"), I18n.T("For the whole app (overlay numbers are chosen in Overlay)."), fc);
             var fs = Sl(80, 130, S.UiFontScale, " %", v => S.UiFontScale = v);
             fs.Released += delegate { m.ApplyTheme(); };
-            f.Row(I18n.T("Tamaño del texto"), I18n.T("Suelta el control para aplicar."), fs);
+            f.Row(I18n.T("Text size"), I18n.T("Release the control to apply."), fs);
 
-            var b = p.Section(I18n.T("Fondo de la aplicación"));
+            var b = p.Section(I18n.T("App background"));
             var bl = new Label { AutoSize = true, ForeColor = Theme.Dim, BackColor = Color.Transparent, Margin = new Padding(0, Theme.S(9), Theme.S(10), 0), MaximumSize = new Size(Theme.S(220), 0),
-                Text = string.IsNullOrEmpty(S.UiBgImage) ? I18n.T("Sin imagen") : Path.GetFileName(S.UiBgImage) };
-            b.Row(I18n.T("Imagen de fondo"), I18n.T("JPG, PNG, BMP o GIF. Se copia a la carpeta de GlucoWin."), Flow(bl,
-                new FlatBtn(I18n.T("Importar..."), true, "", delegate
+                Text = string.IsNullOrEmpty(S.UiBgImage) ? I18n.T("No image") : Path.GetFileName(S.UiBgImage) };
+            b.Row(I18n.T("Background image"), I18n.T("JPG, PNG, BMP or GIF. It is copied to the GlucoWin folder."), Flow(bl,
+                new FlatBtn(I18n.T("Import..."), true, "", delegate
                 {
                     string path = ImportImage();
                     if (path == null) return;
@@ -1079,18 +1079,18 @@ namespace GlucoPC
                     m.ApplyTheme();
                     DropImage(old);
                 }),
-                new FlatBtn(I18n.T("Quitar"), false, delegate { string old = S.UiBgImage; S.UiBgImage = ""; m.ApplyTheme(); DropImage(old); })));
+                new FlatBtn(I18n.T("Remove"), false, delegate { string old = S.UiBgImage; S.UiBgImage = ""; m.ApplyTheme(); DropImage(old); })));
             int mi = Array.IndexOf(BgModes, S.UiBgMode);
-            b.Row(I18n.T("Ajuste de la imagen"), null, Cmb(BgModes.Select((k, i) => new UiItem(k, BgModeNames[i])).ToArray(), mi < 0 ? "cover" : S.UiBgMode, v => { S.UiBgMode = v; m.ApplyTheme(); }));
+            b.Row(I18n.T("Image fit"), null, Cmb(BgModes.Select((k, i) => new UiItem(k, BgModeNames[i])).ToArray(), mi < 0 ? "cover" : S.UiBgMode, v => { S.UiBgMode = v; m.ApplyTheme(); }));
             var dim = Sl(0, 95, S.UiBgDim, " %", v => { S.UiBgDim = v; Theme.BgDim = v; m.RepaintContent(); });
             dim.Released += delegate { S.Save(); };
-            b.Row(I18n.T("Oscurecer la imagen"), I18n.T("Para que el texto se lea bien encima."), dim);
+            b.Row(I18n.T("Darken the image"), I18n.T("So text stays readable on top."), dim);
 
-            var o = p.Section(I18n.T("Fondo del overlay"));
+            var o = p.Section(I18n.T("Overlay background"));
             var ol = new Label { AutoSize = true, ForeColor = Theme.Dim, BackColor = Color.Transparent, Margin = new Padding(0, Theme.S(9), Theme.S(10), 0), MaximumSize = new Size(Theme.S(220), 0),
-                Text = string.IsNullOrEmpty(S.OvBgImage) ? I18n.T("Sin imagen") : Path.GetFileName(S.OvBgImage) };
-            o.Row(I18n.T("Imagen dentro del overlay"), I18n.T("Su transparencia sigue a \"Opacidad del fondo\" del overlay."), Flow(ol,
-                new FlatBtn(I18n.T("Importar..."), true, "", delegate
+                Text = string.IsNullOrEmpty(S.OvBgImage) ? I18n.T("No image") : Path.GetFileName(S.OvBgImage) };
+            o.Row(I18n.T("Image inside the overlay"), I18n.T("Its transparency follows the overlay's \"Background opacity\"."), Flow(ol,
+                new FlatBtn(I18n.T("Import..."), true, "", delegate
                 {
                     string path = ImportImage();
                     if (path == null) return;
@@ -1101,17 +1101,17 @@ namespace GlucoPC
                     Changed();
                     DropImage(old);
                 }),
-                new FlatBtn(I18n.T("Quitar"), false, delegate { string old = S.OvBgImage; S.OvBgImage = ""; ol.Text = I18n.T("Sin imagen"); Changed(); DropImage(old); })));
+                new FlatBtn(I18n.T("Remove"), false, delegate { string old = S.OvBgImage; S.OvBgImage = ""; ol.Text = I18n.T("No image"); Changed(); DropImage(old); })));
 
-            var a = p.Section(I18n.T("Animaciones"));
-            a.Row(I18n.T("Animaciones"), I18n.T("Transiciones entre secciones, interruptores, botones y gráficos."), T(S.UiAnimations, v => { S.UiAnimations = v; Theme.Apply(S); S.Save(); }));
-            a.Row(I18n.T("Velocidad"), null, Cmb(new[] { new UiItem("60", I18n.T("Lenta")), new UiItem("100", I18n.T("Normal")), new UiItem("170", I18n.T("Rápida")) },
+            var a = p.Section(I18n.T("Animations"));
+            a.Row(I18n.T("Animations"), I18n.T("Transitions between sections, switches, buttons and charts."), T(S.UiAnimations, v => { S.UiAnimations = v; Theme.Apply(S); S.Save(); }));
+            a.Row(I18n.T("Speed"), null, Cmb(new[] { new UiItem("60", I18n.T("Slow")), new UiItem("100", I18n.T("Normal")), new UiItem("170", I18n.T("Fast")) },
                 S.UiAnimSpeed <= 70 ? "60" : S.UiAnimSpeed >= 150 ? "170" : "100", v => { S.UiAnimSpeed = int.Parse(v); Theme.Apply(S); S.Save(); }));
-            a.Row(I18n.T("Animar el valor de glucosa"), I18n.T("El número sube o baja hasta el valor nuevo."), T(S.UiValueAnim, v => { S.UiValueAnim = v; S.Save(); }));
-            a.Row(I18n.T("Probar"), null, new FlatBtn(I18n.T("Ver animación"), false, "", delegate { m.Navigate(0); }) { Anchor = AnchorStyles.Right });
+            a.Row(I18n.T("Animate the glucose value"), I18n.T("The number counts up or down to the new value."), T(S.UiValueAnim, v => { S.UiValueAnim = v; S.Save(); }));
+            a.Row(I18n.T("Test"), null, new FlatBtn(I18n.T("See animation"), false, "", delegate { m.Navigate(0); }) { Anchor = AnchorStyles.Right });
 
-            var r = p.Section(I18n.T("Restablecer"));
-            r.Row(I18n.T("Apariencia original"), I18n.T("Tema oscuro, letra Segoe UI, sin imagen de fondo."), new FlatBtn(I18n.T("Restablecer"), false, "", delegate
+            var r = p.Section(I18n.T("Reset"));
+            r.Row(I18n.T("Original appearance"), I18n.T("Dark theme, Segoe UI font, no background image."), new FlatBtn(I18n.T("Reset"), false, "", delegate
             {
                 Theme.PickPreset(S, 0);
                 S.UiFont = "Segoe UI"; S.UiFontScale = 100; S.UiCardAlpha = 100; S.UiBgImage = ""; S.UiBgDim = 55; S.UiBgMode = "cover";
@@ -1142,48 +1142,48 @@ namespace GlucoPC
         // ------------------------------------------------------------------ alarms
         public Page Alarms()
         {
-            var p = new Page(I18n.T("Alarmas"), I18n.T("Avisos con sonido, ventana emergente y parpadeo del overlay."));
+            var p = new Page(I18n.T("Alarms"), I18n.T("Alerts with sound, pop-up window and overlay flashing."));
             var g = p.Section(I18n.T("General"));
-            g.Note(I18n.T("Las alarmas de GlucoWin son complementarias: pueden llegar tarde o no sonar (conexión, sonido, suspensión o configuración de Windows). Mantén activadas las alarmas de tu app o receptor oficial, también por la noche."));
-            g.Row(I18n.T("Alarmas activadas"), null, T(S.AlarmsEnabled, v => { S.AlarmsEnabled = v; S.Save(); }));
-            g.Row(I18n.T("Modo notificación (sin sonido)"), I18n.T("Ajuste general: cambia TODAS las alarmas a solo animación (el overlay parpadea y el número se mueve). Sin sonido ni ventanas."), T(S.AlarmSilent, v => { S.AlarmSilent = v; S.Save(); m.RebuildPages(); }));
-            g.Row(I18n.T("Periodo inactivo"), I18n.T("Sin alarmas durante este horario."), T(S.InactiveEnabled, v => { S.InactiveEnabled = v; S.Save(); }));
-            g.Row(I18n.T("Desde"), null, TimePick(S.InactiveStart, v => { S.InactiveStart = v; S.Save(); }));
-            g.Row(I18n.T("Hasta"), null, TimePick(S.InactiveEnd, v => { S.InactiveEnd = v; S.Save(); }));
-            g.Row(I18n.T("La alarma \"Muy baja\" suena siempre"), I18n.T("Ignora el periodo inactivo y posponer."), T(S.ForceVeryLow, v => { S.ForceVeryLow = v; S.Save(); }));
-            if (S.AlarmSilent) g.Note("⚠ " + I18n.T("El modo notificación general está activado: todas las alarmas solo se ven, sin sonido. El tipo de aviso de cada alarma no se aplica hasta que lo desactives."));
-            var modes = new[] { new UiItem("both", I18n.T("Sonido y animación")), new UiItem("sound", I18n.T("Solo sonido")), new UiItem("visual", I18n.T("Solo animación (sin sonido)")) };
+            g.Note(I18n.T("GlucoWin's alarms are supplementary: they can be late or not sound at all (connection, sound, sleep or Windows settings). Keep your official app's or receiver's alarms on, at night too."));
+            g.Row(I18n.T("Alarms enabled"), null, T(S.AlarmsEnabled, v => { S.AlarmsEnabled = v; S.Save(); }));
+            g.Row(I18n.T("Notification mode (no sound)"), I18n.T("General setting: switches ALL alarms to animation only (the overlay flashes and the number moves). No sound or popups."), T(S.AlarmSilent, v => { S.AlarmSilent = v; S.Save(); m.RebuildPages(); }));
+            g.Row(I18n.T("Quiet period"), I18n.T("No alarms during these hours."), T(S.InactiveEnabled, v => { S.InactiveEnabled = v; S.Save(); }));
+            g.Row(I18n.T("From"), null, TimePick(S.InactiveStart, v => { S.InactiveStart = v; S.Save(); }));
+            g.Row(I18n.T("To"), null, TimePick(S.InactiveEnd, v => { S.InactiveEnd = v; S.Save(); }));
+            g.Row(I18n.T("The \"Very low\" alarm always sounds"), I18n.T("Ignores the quiet period and snooze."), T(S.ForceVeryLow, v => { S.ForceVeryLow = v; S.Save(); }));
+            if (S.AlarmSilent) g.Note("⚠ " + I18n.T("General notification mode is on: all alarms are only visual, without sound. Each alarm's alert type is ignored until you turn it off."));
+            var modes = new[] { new UiItem("both", I18n.T("Sound and animation")), new UiItem("sound", I18n.T("Sound only")), new UiItem("visual", I18n.T("Animation only (no sound)")) };
 
             foreach (var type in new[] { AlarmTypes.VeryLow, AlarmTypes.Low, AlarmTypes.High, AlarmTypes.VeryHigh, AlarmTypes.Obsolete, AlarmTypes.Falling, AlarmTypes.Rising })
             {
                 var a = S.Alarm(type);
                 var c = p.Section(AlarmTypes.Name(type));
-                c.Row(I18n.T("Activada"), null, T(a.Enabled, v => { a.Enabled = v; S.Save(); }));
-                c.Row(I18n.T("Tipo de aviso"), S.AlarmSilent ? I18n.T("Ahora: solo animación (por el modo notificación general).") : null,
+                c.Row(I18n.T("Enabled"), null, T(a.Enabled, v => { a.Enabled = v; S.Save(); }));
+                c.Row(I18n.T("Alert type"), S.AlarmSilent ? I18n.T("Now: animation only (general notification mode).") : null,
                     Cmb(modes, string.IsNullOrEmpty(a.Mode) ? "both" : a.Mode, v => { a.Mode = v; S.Save(); }));
                 switch (type)
                 {
                     case AlarmTypes.VeryLow:
                     case AlarmTypes.Low:
-                        c.Row(I18n.T("Cuando la glucosa sea igual o menor que"), null, GlucoseNum(a.Threshold, 40, 150, v => { a.Threshold = v; Changed(); })); break;
+                        c.Row(I18n.T("When glucose is equal to or lower than"), null, GlucoseNum(a.Threshold, 40, 150, v => { a.Threshold = v; Changed(); })); break;
                     case AlarmTypes.High:
                     case AlarmTypes.VeryHigh:
-                        c.Row(I18n.T("Cuando la glucosa sea igual o mayor que"), null, GlucoseNum(a.Threshold, 120, 500, v => { a.Threshold = v; Changed(); })); break;
+                        c.Row(I18n.T("When glucose is equal to or higher than"), null, GlucoseNum(a.Threshold, 120, 500, v => { a.Threshold = v; Changed(); })); break;
                     case AlarmTypes.Obsolete:
-                        c.Row(I18n.T("Sin datos nuevos durante"), null, WithUnit(Num(5, 180, a.Threshold, 0, v => { a.Threshold = (int)v; S.Save(); }), "min")); break;
+                        c.Row(I18n.T("No new data for"), null, WithUnit(Num(5, 180, a.Threshold, 0, v => { a.Threshold = (int)v; S.Save(); }), "min")); break;
                     case AlarmTypes.Falling:
-                        c.Row(I18n.T("Baja al menos (en 5 min)"), null, GlucoseNum(a.Threshold, 5, 60, v => { a.Threshold = v; S.Save(); }));
-                        c.Row(I18n.T("Solo si la glucosa es menor o igual que"), null, GlucoseNum(a.Border, 40, 400, v => { a.Border = v; S.Save(); })); break;
+                        c.Row(I18n.T("Drops at least (in 5 min)"), null, GlucoseNum(a.Threshold, 5, 60, v => { a.Threshold = v; S.Save(); }));
+                        c.Row(I18n.T("Only if glucose is lower than or equal to"), null, GlucoseNum(a.Border, 40, 400, v => { a.Border = v; S.Save(); })); break;
                     case AlarmTypes.Rising:
-                        c.Row(I18n.T("Sube al menos (en 5 min)"), null, GlucoseNum(a.Threshold, 5, 60, v => { a.Threshold = v; S.Save(); }));
-                        c.Row(I18n.T("Solo si la glucosa es mayor o igual que"), null, GlucoseNum(a.Border, 40, 400, v => { a.Border = v; S.Save(); })); break;
+                        c.Row(I18n.T("Rises at least (in 5 min)"), null, GlucoseNum(a.Threshold, 5, 60, v => { a.Threshold = v; S.Save(); }));
+                        c.Row(I18n.T("Only if glucose is higher than or equal to"), null, GlucoseNum(a.Border, 40, 400, v => { a.Border = v; S.Save(); })); break;
                 }
-                c.Row(I18n.T("Repetir cada"), I18n.T("Mientras siga la condición."), WithUnit(Num(1, 240, a.RepeatMin, 0, v => { a.RepeatMin = (int)v; S.Save(); }), "min"));
-                c.Row(I18n.T("Sonido"), null, SoundPicker(a));
-                c.Row(I18n.T("Duración del sonido"), null, WithUnit(Num(3, 600, a.SoundSec, 0, v => { a.SoundSec = (int)v; S.Save(); }), "s"));
-                c.Row(I18n.T("Ventana emergente"), null, T(a.Popup, v => { a.Popup = v; S.Save(); }));
+                c.Row(I18n.T("Repeat every"), I18n.T("While the condition lasts."), WithUnit(Num(1, 240, a.RepeatMin, 0, v => { a.RepeatMin = (int)v; S.Save(); }), "min"));
+                c.Row(I18n.T("Sound"), null, SoundPicker(a));
+                c.Row(I18n.T("Sound duration"), null, WithUnit(Num(3, 600, a.SoundSec, 0, v => { a.SoundSec = (int)v; S.Save(); }), "s"));
+                c.Row(I18n.T("Pop-up window"), null, T(a.Popup, v => { a.Popup = v; S.Save(); }));
                 string tt = type;
-                c.Row(I18n.T("Probar"), null, new FlatBtn(I18n.T("Probar alarma"), false, "", delegate { m.TestAlarm(tt); }) { Anchor = AnchorStyles.Right });
+                c.Row(I18n.T("Test"), null, new FlatBtn(I18n.T("Test alarm"), false, "", delegate { m.TestAlarm(tt); }) { Anchor = AnchorStyles.Right });
             }
             return p;
         }
@@ -1201,24 +1201,24 @@ namespace GlucoPC
         Control SoundPicker(AlarmConfig a)
         {
             var l = new Label { AutoSize = true, MaximumSize = new Size(Theme.S(200), 0), Margin = new Padding(0, Theme.S(9), Theme.S(10), 0), ForeColor = Theme.Dim, BackColor = Color.Transparent };
-            Action upd = () => l.Text = string.IsNullOrEmpty(a.SoundFile) ? I18n.T("Tono predeterminado") : Path.GetFileName(a.SoundFile);
+            Action upd = () => l.Text = string.IsNullOrEmpty(a.SoundFile) ? I18n.T("Default tone") : Path.GetFileName(a.SoundFile);
             upd();
             return Flow(l,
-                new FlatBtn(I18n.T("Elegir..."), false, delegate
+                new FlatBtn(I18n.T("Choose..."), false, delegate
                 {
-                    using (var dlg = new OpenFileDialog { Filter = I18n.T("Audio (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|Todos|*.*") })
+                    using (var dlg = new OpenFileDialog { Filter = I18n.T("Audio (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|All|*.*") })
                     {
                         if (dlg.ShowDialog(m) != DialogResult.OK) return;
                         string path;
                         // checked and copied into GlucoWin's folder, so the alarm never depends on a file that can change (GW-11)
                         try { path = Media.ImportSound(dlg.FileName); }
-                        catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo usar el sonido:") + " " + ex.Message, "GlucoWin"); return; }
+                        catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not use the sound:") + " " + ex.Message, "GlucoWin"); return; }
                         string old = a.SoundFile;
                         a.SoundFile = path; upd(); S.Save();
                         DropSound(old);
                     }
                 }),
-                new FlatBtn(I18n.T("Predeterminado"), false, delegate { string old = a.SoundFile; a.SoundFile = ""; upd(); S.Save(); DropSound(old); }));
+                new FlatBtn(I18n.T("Default"), false, delegate { string old = a.SoundFile; a.SoundFile = ""; upd(); S.Save(); DropSound(old); }));
         }
 
         /// <summary>A sound GlucoWin saved earlier that no alarm uses any more is deleted.</summary>
@@ -1230,12 +1230,12 @@ namespace GlucoPC
         // ------------------------------------------------------------------ general
         public Page General()
         {
-            var p = new Page(I18n.T("General"), I18n.T("Inicio, bandeja del sistema, atajos y datos."));
-            var lg = p.Section(I18n.T("Idioma"));
+            var p = new Page(I18n.T("General"), I18n.T("Startup, system tray, shortcuts and data."));
+            var lg = p.Section(I18n.T("Language"));
             var det = I18n.Languages.First(l => l[0] == I18n.Detect());
-            var langs = new List<UiItem> { new UiItem("", I18n.T("Automático: idioma de Windows ({0})", det[1])) };
+            var langs = new List<UiItem> { new UiItem("", I18n.T("Automatic: Windows language ({0})", det[1])) };
             foreach (var l in I18n.Languages.OrderBy(x => x[1], StringComparer.InvariantCultureIgnoreCase)) langs.Add(new UiItem(l[0], l[1]));
-            lg.Row(I18n.T("Idioma de la aplicación"), I18n.T("GlucoWin se reiniciará para aplicar el cambio."), Cmb(langs.ToArray(), S.UiLanguage ?? "", v =>
+            lg.Row(I18n.T("App language"), I18n.T("GlucoWin will restart to apply the change."), Cmb(langs.ToArray(), S.UiLanguage ?? "", v =>
             {
                 if (v == (S.UiLanguage ?? "")) return;
                 S.UiLanguage = v;
@@ -1244,30 +1244,30 @@ namespace GlucoPC
                 Program.RestartArgs = "/pagina:6"; // reopen the window on General, even if it normally starts as overlay only
                 m.BeginInvoke(new Action(m.ExitApp));
             }));
-            var s = p.Section(I18n.T("Inicio"));
-            s.Row(I18n.T("Iniciar al encender el PC"), I18n.T("GlucoWin arranca con Windows y muestra el overlay."), T(S.StartWithWindows, v => { S.StartWithWindows = v; Autostart.Set(v); S.Save(); }));
-            s.Row(I18n.T("Abrir solo el overlay al iniciar"), I18n.T("Al abrirlo tú, sin la ventana principal (al encender el PC siempre arranca minimizado)."), T(S.StartMinimized, v => { S.StartMinimized = v; S.Save(); }));
+            var s = p.Section(I18n.T("Startup"));
+            s.Row(I18n.T("Start when the PC starts"), I18n.T("GlucoWin starts with Windows and shows the overlay."), T(S.StartWithWindows, v => { S.StartWithWindows = v; Autostart.Set(v); S.Save(); }));
+            s.Row(I18n.T("Open only the overlay at startup"), I18n.T("When you open it yourself, without the main window (at PC startup it always starts minimized)."), T(S.StartMinimized, v => { S.StartMinimized = v; S.Save(); }));
             if (Installer.RunningInstalled)
-                s.Note(I18n.T("GlucoWin está instalado en este PC. Para desinstalarlo: Configuración de Windows > Aplicaciones > Aplicaciones instaladas > GlucoWin."));
+                s.Note(I18n.T("GlucoWin is installed on this PC. To uninstall it: Windows Settings > Apps > Installed apps > GlucoWin."));
             else
-                s.Row(I18n.T("Instalar en este PC"), I18n.T("Copia GlucoWin a tu carpeta de programas, crea accesos directos y lo añade a las aplicaciones instaladas de Windows."),
-                    new FlatBtn(I18n.T("Instalar"), true, delegate
+                s.Row(I18n.T("Install on this PC"), I18n.T("Copies GlucoWin to your programs folder, creates shortcuts and adds it to Windows' installed apps."),
+                    new FlatBtn(I18n.T("Install"), true, delegate
                     {
                         try { Program.RestartPath = Installer.Install(S); m.BeginInvoke(new Action(m.ExitApp)); }
-                        catch (Exception ex) { Log.E("Install: " + Msg.LogDetail(ex)); MessageBox.Show(m, I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin"); }
+                        catch (Exception ex) { Log.E("Install: " + Msg.LogDetail(ex)); MessageBox.Show(m, I18n.T("Could not install: ") + ex.Message, "GlucoWin"); }
                     }) { Anchor = AnchorStyles.Right });
 
             if (Installer.RunningInstalled)
             {
-                var up = p.Section(I18n.T("Actualizaciones"));
-                up.Row(I18n.T("Buscar actualizaciones una vez al día"), I18n.T("Al abrir GlucoWin por primera vez cada día, comprueba en GitHub si hay una versión nueva y te pregunta antes de instalarla."), T(S.AutoUpdateCheck, v => { S.AutoUpdateCheck = v; S.Save(); }));
-                up.Row(I18n.T("Buscar actualizaciones ahora"), I18n.T("Versión actual: {0}", Program.Version),
-                    new FlatBtn(I18n.T("Comprobar"), false, delegate { Updater.Check(m, true); }) { Anchor = AnchorStyles.Right });
+                var up = p.Section(I18n.T("Updates"));
+                up.Row(I18n.T("Check for updates once a day"), I18n.T("The first time GlucoWin opens each day, it checks GitHub for a new version and asks you before installing it."), T(S.AutoUpdateCheck, v => { S.AutoUpdateCheck = v; S.Save(); }));
+                up.Row(I18n.T("Check for updates now"), I18n.T("Current version: {0}", Program.Version),
+                    new FlatBtn(I18n.T("Check"), false, delegate { Updater.Check(m, true); }) { Anchor = AnchorStyles.Right });
             }
 
-            var pb = p.Section(I18n.T("Enviar al móvil (PhoneBox)"));
-            pb.Row(I18n.T("Enviar la glucosa y las alarmas a PhoneBox"),
-                I18n.T("Muestra la glucosa en un teléfono Android conectado al PC. Necesita PhoneBox abierto en este PC; si no lo está, no pasa nada."),
+            var pb = p.Section(I18n.T("Send to phone (PhoneBox)"));
+            pb.Row(I18n.T("Send glucose and alarms to PhoneBox"),
+                I18n.T("Shows your glucose on an Android phone connected to the PC. Needs PhoneBox running on this PC; if it isn't, nothing happens."),
                 T(S.PhoneBoxEnabled, v =>
                 {
                     S.PhoneBoxEnabled = v;
@@ -1278,26 +1278,26 @@ namespace GlucoPC
                     if (v && cur != null) PhoneBox.PushReading(S, cur, "glucosa", m.MainSendLabel, () => ReferenceEquals(e, m.Engine) && e.IsLive(cur));
                 }));
 
-            var t = p.Section(I18n.T("Barra de notificaciones"));
-            t.Row(I18n.T("El icono muestra el valor de glucosa"), I18n.T("Clic en el icono: modo ajuste. Clic derecho: menú rápido."), T(S.TrayValueIcon, v => { S.TrayValueIcon = v; Changed(); }));
+            var t = p.Section(I18n.T("Notification area"));
+            t.Row(I18n.T("The icon shows the glucose value"), I18n.T("Click the icon: adjust mode. Right click: quick menu."), T(S.TrayValueIcon, v => { S.TrayValueIcon = v; Changed(); }));
 
-            var h = p.Section(I18n.T("Atajos de teclado globales"));
-            h.Row(I18n.T("Activar atajos"), null, T(S.Hotkeys, v => { S.Hotkeys = v; S.Save(); m.ReRegisterHotkeys(); }));
-            h.Note(I18n.T("Ctrl+Alt+G mostrar u ocultar el overlay  ·  Ctrl+Alt+T ignorar clics  ·  Ctrl+Alt+L bloquear posición  ·  Ctrl+Alt+R reloj"));
+            var h = p.Section(I18n.T("Global keyboard shortcuts"));
+            h.Row(I18n.T("Enable shortcuts"), null, T(S.Hotkeys, v => { S.Hotkeys = v; S.Save(); m.ReRegisterHotkeys(); }));
+            h.Note(I18n.T("Ctrl+Alt+G show or hide the overlay  ·  Ctrl+Alt+T click-through  ·  Ctrl+Alt+L lock position  ·  Ctrl+Alt+R clock"));
 
-            var d = p.Section(I18n.T("Datos"));
-            d.Row(I18n.T("Copia de la configuración"), I18n.T("Las contraseñas se guardan cifradas con tu usuario de Windows y no sirven en otro PC."),
-                Flow(new FlatBtn(I18n.T("Exportar..."), false, delegate { Export(); }), new FlatBtn(I18n.T("Importar..."), false, delegate { Import(); })));
-            d.Row(I18n.T("Carpeta de datos y registros"), I18n.T("El registro (log.txt) ayuda a resolver problemas. Las versiones antiguas podían guardar nombres o mensajes de los servidores: puedes borrarlo cuando quieras."),
-                Flow(new FlatBtn(I18n.T("Abrir carpeta"), false, "\uE838", delegate { Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + Paths.Dir.TrimEnd('\\') + "\"") /* full path (F10) */; }),
-                    new FlatBtn(I18n.T("Borrar registros"), false, "\uE74D", delegate
+            var d = p.Section(I18n.T("Data"));
+            d.Row(I18n.T("Settings backup"), I18n.T("Passwords are stored encrypted with your Windows user and won't work on another PC."),
+                Flow(new FlatBtn(I18n.T("Export..."), false, delegate { Export(); }), new FlatBtn(I18n.T("Import..."), false, delegate { Import(); })));
+            d.Row(I18n.T("Data and log folder"), I18n.T("The log (log.txt) helps solve problems. Older versions could save names or messages from the servers: you can delete it whenever you like."),
+                Flow(new FlatBtn(I18n.T("Open folder"), false, "\uE838", delegate { Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + Paths.Dir.TrimEnd('\\') + "\"") /* full path (F10) */; }),
+                    new FlatBtn(I18n.T("Delete logs"), false, "\uE74D", delegate
                     {
-                        if (MessageBox.Show(m, I18n.T("¿Borrar el registro de GlucoWin (log.txt y log.txt.old)? Tu configuración y tu historial no se tocan."), "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-                        try { Log.DeleteAll(); MessageBox.Show(m, I18n.T("Registro borrado."), "GlucoWin"); }
-                        catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo borrar el registro: ") + ex.Message, "GlucoWin"); }
+                        if (MessageBox.Show(m, I18n.T("Delete GlucoWin's log (log.txt and log.txt.old)? Your settings and history are not touched."), "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                        try { Log.DeleteAll(); MessageBox.Show(m, I18n.T("Log deleted."), "GlucoWin"); }
+                        catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not delete the log: ") + ex.Message, "GlucoWin"); }
                     })));
             // How long to keep the history: number + days/months/years, or unlimited (minimum 8 days for the 7-day chart and statistics)
-            var units = new[] { new UiItem("d", I18n.T("Días")), new UiItem("m", I18n.T("Meses")), new UiItem("y", I18n.T("Años")), new UiItem("all", I18n.T("Ilimitado")) };
+            var units = new[] { new UiItem("d", I18n.T("Days")), new UiItem("m", I18n.T("Months")), new UiItem("y", I18n.T("Years")), new UiItem("all", I18n.T("Unlimited")) };
             NumericUpDown keepN = null;
             DarkCombo keepU = null;
             bool keepBusy = false;
@@ -1325,13 +1325,13 @@ namespace GlucoPC
             keepN.Visible = S.HistoryUnit != "all";
             keepU = Cmb(units, S.HistoryUnit, k => keepApply());
             keepU.Width = Theme.S(140);
-            d.Row(I18n.T("Guardar el historial"), I18n.T("Las lecturas más antiguas se borran de este PC. Mínimo 8 días."), Flow(keepN, keepU));
+            d.Row(I18n.T("Keep history for"), I18n.T("Older readings are deleted from this PC. Minimum 8 days."), Flow(keepN, keepU));
 
-            d.Row(I18n.T("Ocultar al compartir pantalla"), I18n.T("Windows intenta que GlucoWin no aparezca en Teams, Zoom, Discord, grabaciones ni capturas de pantalla, para que nadie vea tu glucosa sin querer. Algunos programas de captura pueden mostrarlo igualmente. Desactívalo si quieres mostrarla, por ejemplo en un directo.")
-                + (ScreenCapture.Failed ? " " + I18n.T("Windows no lo admite en este PC.") : ""),
+            d.Row(I18n.T("Hide when sharing the screen"), I18n.T("Windows tries to keep GlucoWin out of Teams, Zoom, Discord, recordings and screenshots, so nobody sees your glucose by accident. Some capture programs may show it anyway. Turn it off if you want to show it, for example on a live stream.")
+                + (ScreenCapture.Failed ? " " + I18n.T("Windows doesn't support this on this PC.") : ""),
                 T(S.HideFromCapture, v => { S.HideFromCapture = v; S.Save(); ScreenCapture.Hide = v; ScreenCapture.ApplyAll(); }));
 
-            d.Row(I18n.T("Cifrar el historial en este PC"), I18n.T("Tus lecturas se guardan cifradas con tu cuenta de Windows y solo se pueden leer en este PC. Para pasarlas a otro ordenador, usa la copia de seguridad del historial."),
+            d.Row(I18n.T("Encrypt history on this PC"), I18n.T("Your readings are saved encrypted with your Windows account and can only be read on this PC. To move them to another computer, use the history backup."),
                 T(S.EncryptHistory, v =>
                 {
                     S.EncryptHistory = v;
@@ -1349,70 +1349,70 @@ namespace GlucoPC
                     if (!listed) failed++;
                     Cursor.Current = Cursors.Default;
                     if (failed > 0)
-                        MessageBox.Show(m, I18n.T("No se pudo cambiar el historial de {0} personas. Se reintentará al abrir GlucoWin; tus lecturas se conservan.", failed), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show(m, I18n.T("Could not change the history of {0} people. It will be tried again when GlucoWin opens; your readings are kept.", failed), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     m.RefreshHistoryStatus();
                 }));
             // what is really happening, not just what the switch asks for (R-01)
             var hs = new Label { AutoSize = true, MaximumSize = new Size(Theme.S(420), 0), Font = Theme.Small, BackColor = Color.Transparent };
             m.HistoryStatusLabel = hs;
             m.RefreshHistoryStatus();
-            d.Row(I18n.T("Estado del historial"), null, hs);
-            d.Row(I18n.T("Copias de recuperación"), I18n.T("Cuando parte de un historial está dañada o no se puede leer, GlucoWin guarda una copia del archivo tal como estaba y no la borra hasta que tú lo decides."),
-                new FlatBtn(I18n.T("Revisar..."), false, delegate { RecoveryCopies(); }) { Anchor = AnchorStyles.Right });
+            d.Row(I18n.T("History status"), null, hs);
+            d.Row(I18n.T("Recovery copies"), I18n.T("When part of a history is damaged or can't be read, GlucoWin keeps a copy of the file as it was and doesn't delete it until you decide."),
+                new FlatBtn(I18n.T("Review..."), false, delegate { RecoveryCopies(); }) { Anchor = AnchorStyles.Right });
             if (HistoryCrypto.Problem == "key")
-                d.Row(I18n.T("Clave de cifrado"), I18n.T("La clave de tu historial no se puede usar en esta cuenta de Windows (por ejemplo, tras restablecer la contraseña de Windows o copiar la carpeta de otro PC)."),
-                    new FlatBtn(I18n.T("Empezar con una clave nueva..."), false, delegate { NewHistoryKey(); }) { Anchor = AnchorStyles.Right });
-            d.Row(I18n.T("Copia de seguridad del historial"), I18n.T("Guarda todas las lecturas de todas las personas en un archivo CSV. Restaurar añade las lecturas que falten; no borra ni cambia las que ya hay."),
-                Flow(new FlatBtn(I18n.T("Guardar copia..."), false, "\uE74E", delegate { BackupHistory(); }),
-                    new FlatBtn(I18n.T("Restaurar..."), false, "\uE777", delegate { RestoreHistory(); })));
+                d.Row(I18n.T("Encryption key"), I18n.T("Your history key can't be used with this Windows account (for example, after resetting the Windows password or copying the folder from another PC)."),
+                    new FlatBtn(I18n.T("Start with a new key..."), false, delegate { NewHistoryKey(); }) { Anchor = AnchorStyles.Right });
+            d.Row(I18n.T("History backup"), I18n.T("Saves every reading of every person in one CSV file. Restore adds the readings that are missing; it never deletes or changes the ones already there."),
+                Flow(new FlatBtn(I18n.T("Save backup..."), false, "\uE74E", delegate { BackupHistory(); }),
+                    new FlatBtn(I18n.T("Restore..."), false, "\uE777", delegate { RestoreHistory(); })));
 
-            d.Row(I18n.T("Historial de glucosa"), null, new FlatBtn(I18n.T("Borrar historial"), false, delegate { m.DeleteAllHistory(); }) { Anchor = AnchorStyles.Right });
+            d.Row(I18n.T("Glucose history"), null, new FlatBtn(I18n.T("Delete history"), false, delegate { m.DeleteAllHistory(); }) { Anchor = AnchorStyles.Right });
 
             if (Beta.PublicBeta)
             {
                 // About > Public Beta: readable offline, by keyboard and screen reader (LEG-10)
                 var b = p.Section(Beta.Label);
                 b.Note(Beta.Notice + "\n\n" + "GlucoWin " + Beta.VersionLabel(Program.Version) + "\n"
-                    + I18n.T("Límites conocidos: los servicios de glucosa pueden cambiar o bloquear su conexión sin aviso; las lecturas dependen de tu conexión, de tu PC y de esos servicios; las alarmas dependen del sonido y de la configuración de Windows. Los informes son estimaciones, no resultados de laboratorio.") + "\n"
-                    + I18n.T("La ayuda se da en la medida de lo posible, en el tiempo libre del mantenedor, sin plazos de respuesta ni servicio de emergencias.") + "\n"
-                    + I18n.T("Al informar de un problema, no incluyas contraseñas, datos personales, lecturas de glucosa ni capturas con información de salud."));
+                    + I18n.T("Known limitations: glucose services can change or block their connection without notice; readings depend on your connection, your PC and those services; alarms depend on Windows sound and settings. Reports are estimates, not laboratory results.") + "\n"
+                    + I18n.T("Support is best effort, in the maintainer's spare time, with no response times and no emergency service.") + "\n"
+                    + I18n.T("When reporting a problem, leave out passwords, personal details, glucose readings and screenshots with health information."));
                 var bb = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent };
-                bb.Controls.Add(new FlatBtn(I18n.T("Problemas conocidos"), false, "\uE946", delegate { Open(Beta.KnownIssuesUrl); }));
-                bb.Controls.Add(new FlatBtn(I18n.T("Enviar comentarios"), false, "\uED15", delegate { Open(Beta.FeedbackUrl); }));
+                bb.Controls.Add(new FlatBtn(I18n.T("Known issues"), false, "\uE946", delegate { Open(Beta.KnownIssuesUrl); }));
+                bb.Controls.Add(new FlatBtn(I18n.T("Send feedback"), false, "\uED15", delegate { Open(Beta.FeedbackUrl); }));
                 b.Full(bb);
                 BetaAnchor = b;
             }
 
             // About > Terms and privacy (LEG-04, LEG-06): the built-in documents work offline
-            var legal = p.Section(I18n.T("Términos y privacidad"));
+            var legal = p.Section(I18n.T("Terms and privacy"));
             var acc = TermsRecord.For(Legal.Terms);
             DateTime when;
             string accepted = acc != null && DateTime.TryParse(acc.AcceptedAtUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out when)
-                ? I18n.T("Aceptaste la versión {0} de los Términos ({1}) el {2}.", acc.AgreementVersion, Legal.Terms.LanguageName, when.ToLocalTime().ToString("f"))
-                : I18n.T("No hay una aceptación registrada de estos Términos en este PC.");
-            legal.Note(accepted + "\n" + I18n.T("El registro de tu aceptación se guarda solo en este PC, en la carpeta de datos de GlucoWin. No se envía a nadie, no forma parte de las copias ni de la configuración exportada, y no identifica quién aceptó."));
+                ? I18n.T("You accepted version {0} of the Terms ({1}) on {2}.", acc.AgreementVersion, Legal.Terms.LanguageName, when.ToLocalTime().ToString("f"))
+                : I18n.T("No acceptance of these Terms is recorded on this PC.");
+            legal.Note(accepted + "\n" + I18n.T("The record of your acceptance is kept only on this PC, in GlucoWin's data folder. It is not sent to anyone, is not part of backups or exported settings, and does not identify who accepted."));
             var lb = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent };
-            lb.Controls.Add(new FlatBtn(I18n.T("Ver los Términos"), false, "\uE8A5", delegate { LegalViewer.Open(m, Legal.Terms); }));
-            lb.Controls.Add(new FlatBtn(I18n.T("Ver la Política de privacidad"), false, "\uE72E", delegate { LegalViewer.Open(m, Legal.Privacy); }));
+            lb.Controls.Add(new FlatBtn(I18n.T("View the Terms"), false, "\uE8A5", delegate { LegalViewer.Open(m, Legal.Terms); }));
+            lb.Controls.Add(new FlatBtn(I18n.T("View the Privacy Policy"), false, "\uE72E", delegate { LegalViewer.Open(m, Legal.Privacy); }));
             if (acc != null)
-                lb.Controls.Add(new FlatBtn(I18n.T("Guardar el comprobante de aceptación..."), false, "\uE74E", delegate { SaveReceipt(); }));
-            lb.Controls.Add(new FlatBtn(I18n.T("Informar de un problema de seguridad"), false, "\uE72E", delegate { Open("https://github.com/marhgilbm/GlucoWin/security/advisories/new"); }));
+                lb.Controls.Add(new FlatBtn(I18n.T("Save acceptance receipt..."), false, "\uE74E", delegate { SaveReceipt(); }));
+            lb.Controls.Add(new FlatBtn(I18n.T("Report a security issue"), false, "\uE72E", delegate { Open("https://github.com/marhgilbm/GlucoWin/security/advisories/new"); }));
             legal.Full(lb);
             if (acc != null)
             {
-                var del = new FlatBtn(I18n.T("Borrar el registro de aceptación..."), false, "\uE74D", delegate { DeleteAcceptance(); });
-                legal.Row(I18n.T("Registro de aceptación"), I18n.T("Al borrarlo, GlucoWin te pedirá aceptar los Términos la próxima vez que se inicie. Tu historial y tu configuración no cambian."), del);
+                var del = new FlatBtn(I18n.T("Delete the acceptance record..."), false, "\uE74D", delegate { DeleteAcceptance(); });
+                legal.Row(I18n.T("Acceptance record"), I18n.T("If you delete it, GlucoWin asks you to accept the Terms the next time it starts. Your history and settings don't change."), del);
             }
 
             // About: the last section of the page
-            var a = p.Section(I18n.T("Acerca de"));
-            a.Note(I18n.T("GlucoWin {0} — versión para Windows inspirada en GlucoDataHandler (pachi81).", Program.Version) + "\n"
-                + I18n.T("Versión derivada (fork) de {0}, mantenida por {1}.", "Jaam196/GlucoPC", "Marhgil Macuha (" + DonateEmail + ")") + "\n"
-                + I18n.T("Solo es una pantalla informativa complementaria. No sirve para diagnosticar, decidir tratamientos, monitorizar la glucosa como sistema principal ni dar alertas de emergencia."));
+            var a = p.Section(I18n.T("About"));
+            a.Note(I18n.T("GlucoWin {0} — Windows version inspired by GlucoDataHandler (pachi81).", Program.Version) + "\n"
+                + I18n.T("Forked version of {0}, maintained by {1}.", "Jaam196/GlucoPC", "Marhgil Macuha (" + DonateEmail + ")") + "\n"
+                + I18n.T("Supplementary informational display only. Not for diagnosis, treatment decisions, primary monitoring or emergency alerts."));
             // Donations: the title with the button under it, opening the maintainer's PayPal.Me page (no amount filled in)
             var donate = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Color.Transparent };
-            donate.Controls.Add(new Label { Text = I18n.T("Apoyar GlucoWin"), AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, Margin = new Padding(0, 0, 0, Theme.S(8)), BackColor = Color.Transparent });
-            donate.Controls.Add(new FlatBtn(I18n.T("Donar con PayPal"), true, "\uEB51", delegate
+            donate.Controls.Add(new Label { Text = I18n.T("Support GlucoWin"), AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, Margin = new Padding(0, 0, 0, Theme.S(8)), BackColor = Color.Transparent });
+            donate.Controls.Add(new FlatBtn(I18n.T("Donate with PayPal"), true, "\uEB51", delegate
             {
                 try { Process.Start(DonateUrl); }
                 catch (Exception ex) { Log.E("Open PayPal: " + Msg.LogMessage(ex)); }
@@ -1435,21 +1435,21 @@ namespace GlucoPC
         {
             var a = TermsRecord.For(Legal.Terms);
             if (a == null) return;
-            using (var dlg = new SaveFileDialog { Filter = I18n.T("Texto") + " (*.txt)|*.txt", FileName = "GlucoWin-terms-receipt.txt" })
+            using (var dlg = new SaveFileDialog { Filter = I18n.T("Text") + " (*.txt)|*.txt", FileName = "GlucoWin-terms-receipt.txt" })
             {
                 if (dlg.ShowDialog(m) != DialogResult.OK) return;
                 try { SafeExport.WriteText(dlg.FileName, TermsRecord.Receipt(a)); }
                 catch (ExportRefusedException ex) { MessageBox.Show(m, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-                catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo guardar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not save: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
         }
 
         void DeleteAcceptance()
         {
-            if (MessageBox.Show(m, I18n.T("¿Borrar el registro de tu aceptación de los Términos en este PC?\n\nGlucoWin seguirá funcionando ahora, y te pedirá aceptar los Términos la próxima vez que se inicie. Tu historial y tu configuración no cambian."),
+            if (MessageBox.Show(m, I18n.T("Delete the record of your acceptance of the Terms on this PC?\n\nGlucoWin keeps working now, and asks you to accept the Terms the next time it starts. Your history and settings don't change."),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             try { TermsRecord.Delete(); }
-            catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo borrar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not delete: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }
 
         /// <summary>Saves every person's whole history in one CSV (exact times in UTC), for moving to another PC.</summary>
@@ -1464,7 +1464,7 @@ namespace GlucoPC
             {
                 var old = new DataStore { FileName = st + ".csv", ReadOnly = true, NoRetention = true }; // all of it (GW-21)
                 old.Load();
-                stores.Add(Tuple.Create("prev-" + (st == "history" ? "main" : st.Substring(8)), I18n.T("Historial anterior, sin usar"), old));
+                stores.Add(Tuple.Create("prev-" + (st == "history" ? "main" : st.Substring(8)), I18n.T("Earlier history, unused"), old));
             }
             // a store whose file could not be read, or had damaged blocks, does not hold all of the history: say so (GW-02),
             // also when that was found at an earlier start and not reviewed yet (GW-08). GW-21: so is a history whose
@@ -1475,17 +1475,17 @@ namespace GlucoPC
             if (stores.Sum(x => x.Item3.CountBefore(long.MaxValue)) == 0)
             {
                 // an empty file is not a backup (GW-08)
-                MessageBox.Show(m, I18n.T("No hay lecturas guardadas en este PC: no se ha creado ninguna copia."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(m, I18n.T("There are no readings saved on this PC: no copy was created."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             bool partial = unread > 0 || damaged > 0 || malformed > 0 || gaps > 0;
             if (partial)
             {
                 var r = new HistoryReader.Result { Unreadable = unread, DamagedLines = damaged, MalformedRows = malformed, KnownGaps = gaps };
-                if (MessageBox.Show(m, I18n.T("Parte del historial no se pudo leer en este PC: {0}. La copia estará INCOMPLETA. Los archivos del historial no se modificarán.\n\n¿Guardar una copia parcial de todos modos?", HistoryExport.Missing(r)),
+                if (MessageBox.Show(m, I18n.T("Part of the history could not be read on this PC: {0}. The copy will be INCOMPLETE. The history files will not be changed.\n\nSave a partial copy anyway?", HistoryExport.Missing(r)),
                     "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             }
-            using (var dlg = new SaveFileDialog { Filter = I18n.T("Historial") + " (*.csv)|*.csv", Title = I18n.T("Guardar una copia SIN CIFRAR del historial"),
+            using (var dlg = new SaveFileDialog { Filter = I18n.T("History") + " (*.csv)|*.csv", Title = I18n.T("Save an UNENCRYPTED copy of the history"),
                 FileName = "GlucoWin-backup-" + DateTime.Now.ToString("yyyy-MM-dd") + (partial ? "-partial" : "") + ".csv" })
             {
                 if (dlg.ShowDialog(m) != DialogResult.OK) return;
@@ -1495,30 +1495,30 @@ namespace GlucoPC
                     int n = sets.Sum(x => x.Item3.Count);
                     SafeExport.WriteText(dlg.FileName, HistoryBackup.Build(sets));
                     Log.I("History backup saved: " + n + " readings" + (partial ? ", partial" : ""));
-                    MessageBox.Show(m, (partial ? I18n.T("Copia PARCIAL guardada: {0} lecturas. Faltan las partes del historial que no se pudieron leer.", n)
-                        : I18n.T("Copia guardada: {0} lecturas.", n)) + "\n\n"
-                        + I18n.T("El archivo no está cifrado: guárdalo en un lugar seguro."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(m, (partial ? I18n.T("PARTIAL copy saved: {0} readings. The parts of the history that could not be read are missing.", n)
+                        : I18n.T("Backup saved: {0} readings.", n)) + "\n\n"
+                        + I18n.T("The file is not encrypted: keep it somewhere safe."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (ExportRefusedException ex) { MessageBox.Show(m, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-                catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo guardar la copia: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not save the backup: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
         }
 
         /// <summary>Adds the readings of a backup (or of a GlucoWin CSV export) to the history. Never changes or deletes readings.</summary>
         void RestoreHistory()
         {
-            using (var dlg = new OpenFileDialog { Filter = I18n.T("Historial") + " (*.csv)|*.csv" })
+            using (var dlg = new OpenFileDialog { Filter = I18n.T("History") + " (*.csv)|*.csv" })
             {
                 if (dlg.ShowDialog(m) != DialogResult.OK) return;
                 try
                 {
-                    if (new FileInfo(dlg.FileName).Length > HistoryBackup.MaxBytes) { var em = Msg.T("el archivo es demasiado grande"); throw Msg.Tag(new Exception(em.Shown), em); }
+                    if (new FileInfo(dlg.FileName).Length > HistoryBackup.MaxBytes) { var em = Msg.T("the file is too large"); throw Msg.Tag(new Exception(em.Shown), em); }
                     HistoryBackup.Parsed p;
                     try { using (var rd = new StreamReader(dlg.FileName, System.Text.Encoding.UTF8, true)) p = HistoryBackup.Parse(rd); }
-                    catch (FormatException) { var em = Msg.T("no es una copia ni una exportación de GlucoWin"); throw Msg.Tag(new Exception(em.Shown), em); }
+                    catch (FormatException) { var em = Msg.T("it is not a GlucoWin backup or export"); throw Msg.Tag(new Exception(em.Shown), em); }
                     var stores = m.HistoryStores();
-                    string mainLabel = I18n.T("Persona principal");
-                    if (p.Rows.Count == 0) { var em = Msg.T("el archivo no tiene lecturas válidas ({0} filas no válidas)", p.Invalid); throw Msg.Tag(new Exception(em.Shown), em); }
+                    string mainLabel = I18n.T("Main person");
+                    if (p.Rows.Count == 0) { var em = Msg.T("the file has no valid readings ({0} invalid rows)", p.Invalid); throw Msg.Tag(new Exception(em.Shown), em); }
                     // nothing is written until the user has seen and confirmed where every person's readings go (R-05)
                     var plan = HistoryBackup.Plan(p, stores.Select(x => Tuple.Create(x.Item1, x.Item2)).ToList(), mainLabel);
                     if (!PreviewRestore(m, plan, RestoreTargets(stores, mainLabel))) { Log.I("History restore cancelled"); return; }
@@ -1539,14 +1539,14 @@ namespace GlucoPC
                         + skipped + " not restored, " + (p.Invalid + old) + " skipped");
                     m.UpdateAll();
                     m.RefreshHistoryStatus();
-                    string msg = I18n.T("Lecturas restauradas: {0}. Ya estaban: {1}.", added, already);
-                    if (notSaved > 0) msg += "\n" + I18n.T("Lecturas que no se pudieron guardar en el disco: {0}. Mira General > Datos > Estado del historial y vuelve a restaurar cuando se solucione.", notSaved);
-                    if (skipped > 0) msg += "\n" + I18n.T("Lecturas de personas que elegiste no restaurar: {0}.", skipped);
-                    if (p.Invalid > 0) msg += "\n" + I18n.T("Filas no válidas omitidas: {0}.", p.Invalid);
-                    if (old > 0) msg += "\n" + I18n.T("Lecturas más antiguas que el tiempo que guardas el historial: {0}.", old);
+                    string msg = I18n.T("Readings restored: {0}. Already there: {1}.", added, already);
+                    if (notSaved > 0) msg += "\n" + I18n.T("Readings that couldn't be saved to disk: {0}. Check General > Data > History status and restore again once it's fixed.", notSaved);
+                    if (skipped > 0) msg += "\n" + I18n.T("Readings of people you chose not to restore: {0}.", skipped);
+                    if (p.Invalid > 0) msg += "\n" + I18n.T("Invalid rows skipped: {0}.", p.Invalid);
+                    if (old > 0) msg += "\n" + I18n.T("Readings older than how long you keep history: {0}.", old);
                     MessageBox.Show(m, msg, "GlucoWin", MessageBoxButtons.OK, notSaved > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                 }
-                catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo restaurar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not restore: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
         }
 
@@ -1559,7 +1559,7 @@ namespace GlucoPC
             for (int i = 0; i < stores.Count; i++)
             {
                 string n = (stores[i].Item2 ?? "").Trim();
-                string label = i == 0 ? (n != "" ? n + " (" + mainLabel + ")" : mainLabel) : (n != "" ? n : I18n.T("(sin nombre)"));
+                string label = i == 0 ? (n != "" ? n + " (" + mainLabel + ")" : mainLabel) : (n != "" ? n : I18n.T("(no name)"));
                 int c;
                 seen[label] = c = (seen.TryGetValue(label, out c) ? c : 0) + 1;
                 l.Add(c > 1 ? label + " (" + c + ")" : label);
@@ -1571,29 +1571,29 @@ namespace GlucoPC
         /// People that could not be matched for certain must be chosen or left out; Cancel changes nothing.</summary>
         internal static bool PreviewRestore(IWin32Window owner, List<HistoryBackup.Source> plan, List<string> targets)
         {
-            using (var f = new Form { Text = I18n.T("Restaurar historial"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+            using (var f = new Form { Text = I18n.T("Restore history"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
                 ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Font, Font = SystemFonts.MessageBoxFont,
                 AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(12) })
             {
                 var outer = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill };
                 outer.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(560, 0), Margin = new Padding(0, 0, 0, 10),
-                    Text = I18n.T("Elige a quién pertenecen las lecturas de este archivo. No se cambia nada hasta que pulses Restaurar.") });
+                    Text = I18n.T("Choose whose readings these are. Nothing changes until you click Restore.") });
                 var grid = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0) };
                 grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 310));
                 grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 250));
                 var combos = new List<ComboBox>();
-                var ok = new Button { Text = I18n.T("Restaurar"), AutoSize = true, DialogResult = DialogResult.OK };
+                var ok = new Button { Text = I18n.T("Restore"), AutoSize = true, DialogResult = DialogResult.OK };
                 Action check = () => ok.Enabled = combos.All(c => !(c.SelectedItem is ChooseItem));
                 foreach (var s in plan)
                 {
-                    string who = s.Name == null ? I18n.T("Todas las lecturas del archivo") : (s.Name.Trim() != "" ? s.Name.Trim() : I18n.T("(sin nombre)"));
-                    string text = who + "\n" + I18n.T("{0} lecturas", s.Count);
-                    if (s.NameDiffers) text += "\n" + I18n.T("Mismo ID de persona, pero en este PC se llama \"{0}\".", targets[s.Dest]);
+                    string who = s.Name == null ? I18n.T("All readings in the file") : (s.Name.Trim() != "" ? s.Name.Trim() : I18n.T("(no name)"));
+                    string text = who + "\n" + I18n.T("{0} readings", s.Count);
+                    if (s.NameDiffers) text += "\n" + I18n.T("Same person ID, but on this PC the name is \"{0}\".", targets[s.Dest]);
                     grid.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(296, 0), Text = text, Margin = new Padding(0, 4, 12, 10),
                         ForeColor = s.NameDiffers ? Color.FromArgb(0xB0, 0x5A, 0x00) : SystemColors.ControlText });
                     var cb = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(0, 4, 0, 10), Tag = s };
                     if (s.Dest == HistoryBackup.Choose) cb.Items.Add(new ChooseItem());
-                    cb.Items.Add(I18n.T("No restaurar"));
+                    cb.Items.Add(I18n.T("Don't restore"));
                     foreach (var t in targets) cb.Items.Add(t);
                     cb.SelectedIndex = s.Dest == HistoryBackup.Choose ? 0 : s.Dest + 1 + (cb.Items[0] is ChooseItem ? 1 : 0);
                     cb.SelectedIndexChanged += delegate { check(); };
@@ -1612,7 +1612,7 @@ namespace GlucoPC
                 f.Load += delegate { fit(); }; // again once fonts are scaled for the screen
                 outer.Controls.Add(scroll);
                 var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 0) };
-                var cancel = new Button { Text = I18n.T("Cancelar"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                var cancel = new Button { Text = I18n.T("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
                 buttons.Controls.Add(cancel);
                 buttons.Controls.Add(ok);
                 outer.Controls.Add(buttons);
@@ -1632,11 +1632,11 @@ namespace GlucoPC
         }
 
         /// <summary>The "choose" placeholder in the restore preview; Restore stays disabled while one is selected.</summary>
-        sealed class ChooseItem { public override string ToString() { return I18n.T("— Elige —"); } }
+        sealed class ChooseItem { public override string ToString() { return I18n.T("— Choose —"); } }
 
         void Export()
         {
-            using (var dlg = new SaveFileDialog { Filter = I18n.T("Configuración GlucoWin") + " (*.json)|*.json", FileName = "GlucoWin-config.json" })
+            using (var dlg = new SaveFileDialog { Filter = I18n.T("GlucoWin settings") + " (*.json)|*.json", FileName = "GlucoWin-config.json" })
                 if (dlg.ShowDialog(m) == DialogResult.OK)
                 {
                     try
@@ -1644,10 +1644,10 @@ namespace GlucoPC
                         S.Save();
                         // never sign-in details, sessions or patient IDs in a file meant to be kept or shared (E06)
                         SafeExport.Write(dlg.FileName, new System.Text.UTF8Encoding(false).GetBytes(SettingsTransfer.ForExport(S)));
-                        MessageBox.Show(m, I18n.T("Configuración guardada. Por seguridad, la copia no incluye usuarios, contraseñas, pacientes ni datos de acceso dentro de las direcciones de servidor: tendrás que escribirlos otra vez después de importarla."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show(m, I18n.T("Settings saved. For security, the copy doesn't include user names, passwords, patients or sign-in details inside server addresses: you'll need to enter them again after importing it."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     catch (ExportRefusedException ex) { MessageBox.Show(m, ex.UserMessage, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-                    catch (Exception ex) { MessageBox.Show(m, I18n.T("No se pudo guardar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    catch (Exception ex) { MessageBox.Show(m, I18n.T("Could not save: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
                 }
         }
 
@@ -1662,7 +1662,7 @@ namespace GlucoPC
                 var buf = new byte[MaxImportBytes + 1];
                 int n = 0, k;
                 while (n < buf.Length && (k = fs.Read(buf, n, buf.Length - n)) > 0) n += k;
-                if (n > MaxImportBytes) { var em = Msg.T("archivo demasiado grande"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
+                if (n > MaxImportBytes) { var em = Msg.T("file too large"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
                 return new System.Text.UTF8Encoding(false, true).GetString(buf, 0, n).TrimStart('\uFEFF');
             }
         }
@@ -1670,9 +1670,9 @@ namespace GlucoPC
         void Import()
         {
             // unapplied connection changes are never applied or carried over by an import (GW-16)
-            if (HasDrafts && MessageBox.Show(m, I18n.T("Hay cambios de conexión sin aplicar. Si importas una configuración, se descartan.\n\n¿Continuar?"),
+            if (HasDrafts && MessageBox.Show(m, I18n.T("There are unapplied connection changes. If you import settings, they're discarded.\n\nContinue?"),
                     "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            using (var dlg = new OpenFileDialog { Filter = I18n.T("Configuración GlucoWin") + " (*.json)|*.json" })
+            using (var dlg = new OpenFileDialog { Filter = I18n.T("GlucoWin settings") + " (*.json)|*.json" })
             {
                 if (dlg.ShowDialog(m) != DialogResult.OK) return;
                 SettingsTransfer.Plan plan;
@@ -1681,24 +1681,24 @@ namespace GlucoPC
                     // an imported file is untrusted: read once, size-limited; every value that becomes a server or file name is checked
                     plan = SettingsTransfer.Prepare(ReadImport(dlg.FileName), S, f => DataStore.HistoryExists(f));
                 }
-                catch (Exception ex) { MessageBox.Show(m, I18n.T("Archivo no válido: ") + ex.Message, "GlucoWin"); return; }
+                catch (Exception ex) { MessageBox.Show(m, I18n.T("Invalid file: ") + ex.Message, "GlucoWin"); return; }
 
                 // the plan, always shown: which histories continue, which start empty, what is left out (GW-16)
                 var lines = new List<string>();
                 if (plan.NewMainHistory)
-                    lines.Add(I18n.T("La persona principal empieza un historial nuevo, porque no se puede comprobar que la conexión importada sea la misma cuenta. El historial actual se conserva en este PC, sin usar."));
+                    lines.Add(I18n.T("The main person starts a new history, because GlucoWin can't check that the imported connection is the same account. The current history is kept on this PC, unused."));
                 if (plan.NewIds > 0)
-                    lines.Add(I18n.T("{0} personas empiezan un historial nuevo, porque no se puede comprobar que sean la misma cuenta que ahora. Sus historiales actuales se conservan en este PC.", plan.NewIds));
+                    lines.Add(I18n.T("{0} people start a new history, because GlucoWin can't check that they're the same account as now. Their current histories are kept on this PC.", plan.NewIds));
                 if (plan.KeptBindings > 0)
-                    lines.Add(I18n.T("{0} conexiones siguen con su historial actual: son la misma cuenta y el mismo servidor que ahora.", plan.KeptBindings));
+                    lines.Add(I18n.T("{0} connections keep their current history: they're the same account and server as now.", plan.KeptBindings));
                 if (plan.Unresolved > 0)
-                    lines.Add(I18n.T("{0} conexiones no tienen usuario: no se conectan hasta que lo escribas en Fuente de datos o Personas.", plan.Unresolved));
+                    lines.Add(I18n.T("{0} connections have no user name: they don't connect until you enter it in Data source or People.", plan.Unresolved));
                 string msg = lines.Count > 0 ? string.Join("\n\n", lines) + "\n\n" : "";
                 if (plan.Sensitive.Count > 0)
-                    msg += I18n.T("Esta configuración hace GlucoWin menos privado:") + "\n• " + string.Join("\n• ", plan.Sensitive) + "\n\n";
+                    msg += I18n.T("These settings make GlucoWin less private:") + "\n• " + string.Join("\n• ", plan.Sensitive) + "\n\n";
                 if (plan.Dropped.Count > 0)
-                    msg += I18n.T("Por seguridad, esto no se importa (puedes volver a elegirlo después):") + "\n• " + string.Join("\n• ", plan.Dropped.Distinct()) + "\n\n";
-                if (MessageBox.Show(m, msg + I18n.T("¿Importar la configuración?"), "GlucoWin", MessageBoxButtons.YesNo,
+                    msg += I18n.T("For security, this isn't imported (you can choose it again afterwards):") + "\n• " + string.Join("\n• ", plan.Dropped.Distinct()) + "\n\n";
+                if (MessageBox.Show(m, msg + I18n.T("Import the settings?"), "GlucoWin", MessageBoxButtons.YesNo,
                         plan.Sensitive.Count > 0 || plan.NewMainHistory || plan.NewIds > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
 
@@ -1720,10 +1720,10 @@ namespace GlucoPC
                     S.Frozen = false;
                     m.ReplaceMainEngine();
                     m.RebuildPeople();
-                    MessageBox.Show(m, I18n.T("No se pudo guardar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(m, I18n.T("Could not save: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                MessageBox.Show(m, I18n.T("Configuración importada. GlucoWin se reiniciará."), "GlucoWin");
+                MessageBox.Show(m, I18n.T("Settings imported. GlucoWin will restart."), "GlucoWin");
                 Program.Restart = true;
                 Program.RestartArgs = "/pagina:6"; // reopen the window on General, even if it normally starts as overlay only
                 m.ExitApp();

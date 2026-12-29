@@ -74,7 +74,7 @@ namespace GlucoPC
                     i.CopyTo(o);
                     o.Flush(true);
                 }
-                if (Sha256(tmp) != Sha256(src)) { var em = Msg.T("La copia del programa no coincide con el original."); throw Msg.Tag(new IOException(em.Shown), em); }
+                if (Sha256(tmp) != Sha256(src)) { var em = Msg.T("This copy of the program doesn't match the original."); throw Msg.Tag(new IOException(em.Shown), em); }
                 if (File.Exists(dest))
                 {
                     if (File.Exists(old)) File.Delete(old);
@@ -165,8 +165,8 @@ namespace GlucoPC
 
             var s = AppSettings.Load();
             I18n.Init(s.UiLanguage);
-            string from = inst.Major == 0 ? I18n.T("2.5 o anterior") : inst.ToString(3);
-            if (!auto && MessageBox.Show(I18n.T("Hay una versión nueva de GlucoWin.\n\nInstalada: {0}\nNueva: {1}\n\n¿Actualizar ahora? GlucoWin se cerrará y volverá a abrirse. Tu configuración y tu historial se conservan.", from, Program.Version),
+            string from = inst.Major == 0 ? I18n.T("2.5 or earlier") : inst.ToString(3);
+            if (!auto && MessageBox.Show(I18n.T("A new version of GlucoWin is available.\n\nInstalled: {0}\nNew: {1}\n\nUpdate now? GlucoWin will close and reopen. Your settings and history are kept.", from, Program.Version),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 Log.I("Update to " + Program.Version + " declined");
@@ -174,7 +174,7 @@ namespace GlucoPC
             }
             if (!CloseRunning())
             {
-                MessageBox.Show(I18n.T("GlucoWin sigue abierto y no se pudo cerrar.\n\nCiérralo (clic derecho en su icono junto al reloj > Salir) y vuelve a abrir este archivo para actualizar."),
+                MessageBox.Show(I18n.T("GlucoWin is still open and could not be closed.\n\nClose it (right-click its icon next to the clock > Exit), then open this file again to update."),
                     "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return true;
             }
@@ -186,7 +186,7 @@ namespace GlucoPC
             catch (Exception ex)
             {
                 Log.E("Update: " + Msg.LogDetail(ex));
-                MessageBox.Show(I18n.T("No se pudo instalar: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(I18n.T("Could not install: ") + ex.Message, "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return true;
         }
@@ -292,10 +292,10 @@ namespace GlucoPC
         {
             var s = AppSettings.Load();
             I18n.Init(s.UiLanguage);
-            if (MessageBox.Show(I18n.T("¿Desinstalar GlucoWin?\n\nTu configuración y tu historial se conservan en {0}.", Paths.Dir),
+            if (MessageBox.Show(I18n.T("Uninstall GlucoWin?\n\nYour settings and history are kept in {0}.", Paths.Dir),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             // optional, off unless chosen (F09): the user's settings, sign-in details and glucose history on this PC
-            bool purge = MessageBox.Show(I18n.T("¿Borrar también tu configuración, tus contraseñas guardadas y tu historial de glucosa de este PC?\n\nNo: se conservan, por si vuelves a instalar GlucoWin.\nSí: se borran y no se pueden recuperar."),
+            bool purge = MessageBox.Show(I18n.T("Also delete your settings, saved passwords and glucose history from this PC?\n\nNo: they're kept, in case you install GlucoWin again.\nYes: they're deleted and can't be recovered."),
                 "GlucoWin", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
             bool closed = CloseRunning();
             int failed = Uninstall();
@@ -303,9 +303,9 @@ namespace GlucoPC
             else ForgetInstall();
             // the result says what really happened (F09)
             if (failed == 0)
-                MessageBox.Show(purge ? I18n.T("GlucoWin se ha desinstalado y sus datos se han borrado de este PC.") : I18n.T("GlucoWin se ha desinstalado."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(purge ? I18n.T("GlucoWin has been uninstalled and its data has been deleted from this PC.") : I18n.T("GlucoWin has been uninstalled."), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Information);
             else
-                MessageBox.Show(I18n.T("GlucoWin se ha desinstalado, pero {0} elementos no se pudieron quitar (puede que GlucoWin siguiera abierto). Vuelve a intentarlo después de reiniciar el PC.", failed)
+                MessageBox.Show(I18n.T("GlucoWin has been uninstalled, but {0} items couldn't be removed (GlucoWin may still have been open). Try again after restarting the PC.", failed)
                     + (purge ? "\n\n" + Paths.Dir : ""), "GlucoWin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 

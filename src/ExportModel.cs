@@ -244,12 +244,12 @@ namespace GlucoPC
             DateTime start, end;
             if (o.PeriodDays > 0)
             {
-                if (Array.IndexOf(ExportOptions.Presets, o.PeriodDays) < 0) { error = I18n.T("Elige un periodo de 7, 14, 30 o 90 días, o fechas personalizadas."); return null; }
+                if (Array.IndexOf(ExportOptions.Presets, o.PeriodDays) < 0) { error = I18n.T("Choose a period of 7, 14, 30 or 90 days, or custom dates."); return null; }
                 end = today.Date; start = end.AddDays(-(o.PeriodDays - 1));
             }
             else
             {
-                if (o.CustomStart == DateTime.MinValue || o.CustomEnd == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
+                if (o.CustomStart == DateTime.MinValue || o.CustomEnd == DateTime.MinValue) { error = I18n.T("Choose the start and end dates."); return null; }
                 return Custom(o.CustomStart, o.CustomEnd, today, now, MaxDays, out error);
             }
             return Dates(start, end, now);
@@ -261,12 +261,12 @@ namespace GlucoPC
         public static ExportPeriod Custom(DateTime startDay, DateTime endDay, DateTime today, long now, int maxDays, out string error)
         {
             error = null;
-            if (startDay == DateTime.MinValue || endDay == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
+            if (startDay == DateTime.MinValue || endDay == DateTime.MinValue) { error = I18n.T("Choose the start and end dates."); return null; }
             DateTime start = startDay.Date, end = endDay.Date;
-            if (end < start) { error = I18n.T("La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior."); return null; }
-            if (end > today.Date) { error = I18n.T("La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior."); return null; }
-            if (maxDays > 0 && (end - start).TotalDays + 1 > maxDays) { error = I18n.T("El periodo puede tener como máximo {0} días. Acorta el intervalo.", maxDays); return null; }
-            if (start.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
+            if (end < start) { error = I18n.T("The end date is before the start date. Choose an end date on or after the start date."); return null; }
+            if (end > today.Date) { error = I18n.T("The end date is after today. Choose today or an earlier date."); return null; }
+            if (maxDays > 0 && (end - start).TotalDays + 1 > maxDays) { error = I18n.T("The period can be at most {0} days. Choose a shorter range.", maxDays); return null; }
+            if (start.Year < 2000) { error = I18n.T("Choose a start date in the year 2000 or later."); return null; }
             return Dates(start, end, now);
         }
 
@@ -293,9 +293,9 @@ namespace GlucoPC
             if (view != 0) return o.PeriodDays > 0 ? Visit(o, today, now, out error) : Custom(o.CustomStart, o.CustomEnd, today, now, 0, out error);
             error = null;
             DateTime day = o.CustomEnd.Date;
-            if (o.CustomEnd == DateTime.MinValue) { error = I18n.T("Elige la fecha de inicio y la de fin."); return null; }
-            if (day > today.Date) { error = I18n.T("La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior."); return null; }
-            if (day.Year < 2000) { error = I18n.T("Elige una fecha de inicio a partir del año 2000."); return null; }
+            if (o.CustomEnd == DateTime.MinValue) { error = I18n.T("Choose the start and end dates."); return null; }
+            if (day > today.Date) { error = I18n.T("The end date is after today. Choose today or an earlier date."); return null; }
+            if (day.Year < 2000) { error = I18n.T("Choose a start date in the year 2000 or later."); return null; }
             return Dates(day, day, now);
         }
 
@@ -398,16 +398,16 @@ namespace GlucoPC
                 Metric = metric, Prev = isMean ? mean(a) : Pct(a, ci), Cur = isMean ? mean(b) : Pct(b, ci),
                 Change = isMean ? MeanChange(a, b, mmol, ci) : PointChange(a, b, ci), Available = !double.IsNaN(a) && !double.IsNaN(b)
             });
-            add(I18n.T("Glucosa media"), Mean(prev), Mean(cur), true);
-            add(I18n.T("Tiempo en rango"), InRange(prev), InRange(cur), false);
-            add(I18n.T("Por debajo del rango"), Below(prev), Below(cur), false);
-            add(I18n.T("Por encima del rango"), Above(prev), Above(cur), false);
-            add(I18n.T("Cobertura de datos"), Coverage(prev), Coverage(cur), false);
+            add(I18n.T("Average glucose"), Mean(prev), Mean(cur), true);
+            add(I18n.T("Time in range"), InRange(prev), InRange(cur), false);
+            add(I18n.T("Below range"), Below(prev), Below(cur), false);
+            add(I18n.T("Above range"), Above(prev), Above(cur), false);
+            add(I18n.T("Data coverage"), Coverage(prev), Coverage(cur), false);
             return rows;
         }
 
         /// <summary>The GMI as shown, or "Insufficient data" when the shared GMI rule does not allow it.</summary>
-        public static string Gmi(Stats s, CultureInfo ci) { return s.Count > 0 && s.GmiOk ? s.Gmi.ToString("0.0", ci) + " %" : I18n.T("Datos insuficientes"); }
+        public static string Gmi(Stats s, CultureInfo ci) { return s.Count > 0 && s.GmiOk ? s.Gmi.ToString("0.0", ci) + " %" : I18n.T("Insufficient Data"); }
     }
 
     /// <summary>The glossary: plain-language explanations of the terms the report actually uses, in the report's language.
@@ -426,36 +426,36 @@ namespace GlucoPC
             Func<int, bool> shows = v => (kind == ExportKind.Report && reportView == v) || (kind == ExportKind.Visit && o.HasView(v));
             var l = new List<Term>
             {
-                new Term(I18n.T("MCG"), I18n.T("Monitorización continua de glucosa. Un sensor registra lecturas de glucosa a lo largo del día.")),
-                mmol ? new Term("mmol/L", I18n.T("Milimoles por litro, la unidad de glucosa usada en este informe."))
-                     : new Term("mg/dL", I18n.T("Miligramos por decilitro, la unidad de glucosa usada en este informe.")),
-                new Term(I18n.T("Rango objetivo"), I18n.T("Los límites inferior y superior de glucosa que se muestran en el informe."))
+                new Term(I18n.T("CGM"), I18n.T("Continuous glucose monitoring. A sensor records glucose readings throughout the day.")),
+                mmol ? new Term("mmol/L", I18n.T("Millimoles per litre, the glucose unit used in this report."))
+                     : new Term("mg/dL", I18n.T("Milligrams per decilitre, the glucose unit used in this report.")),
+                new Term(I18n.T("Target range"), I18n.T("The lower and upper glucose limits shown in the report."))
             };
             if (stats || shows(3) || shows(7) || shows(8) || shows(9) || shows(10))
             {
-                l.Add(new Term(I18n.T("Tiempo en rango (TIR)"), I18n.T("El porcentaje del tiempo con datos en que la glucosa estuvo dentro del rango objetivo.")));
-                l.Add(new Term(I18n.T("Por encima y por debajo del rango"), I18n.T("El tiempo con la glucosa por encima del límite superior o por debajo del inferior, incluidos los valores muy altos o muy bajos.")));
-                l.Add(new Term(I18n.T("Muy bajo y muy alto"), I18n.T("Por debajo de 54 mg/dL (3,0 mmol/L) y por encima de 250 mg/dL (13,9 mmol/L).")));
+                l.Add(new Term(I18n.T("Time in range (TIR)"), I18n.T("The percentage of the time with data when glucose was within the target range.")));
+                l.Add(new Term(I18n.T("Above and below range"), I18n.T("The time with glucose above the upper limit or below the lower limit, including very high and very low values.")));
+                l.Add(new Term(I18n.T("Very low and very high"), I18n.T("Below 54 mg/dL (3.0 mmol/L) and above 250 mg/dL (13.9 mmol/L).")));
             }
             if (stats || shows(4) || shows(8) || shows(9))
-                l.Add(new Term(I18n.T("Glucosa media"), I18n.T("La media de las lecturas de glucosa del periodo elegido.")));
+                l.Add(new Term(I18n.T("Average glucose"), I18n.T("The average of the glucose readings in the chosen period.")));
             if (stats || shows(2))
-                l.Add(new Term(I18n.T("Indicador de gestión de la glucosa (GMI)"), I18n.T("Una estimación a partir de la glucosa media del sensor. Puede ser distinta de un resultado de HbA1c de laboratorio.")));
+                l.Add(new Term(I18n.T("Glucose management indicator (GMI)"), I18n.T("An estimate from the sensor's average glucose. It can differ from a laboratory HbA1c result.")));
             if (stats)
             {
-                l.Add(new Term(I18n.T("Variabilidad (CV)"), I18n.T("Coeficiente de variación: la desviación estándar dividida por la media, en porcentaje.")));
-                l.Add(new Term(I18n.T("Desviación estándar (DE)"), I18n.T("Cuánto se alejan las lecturas de la media, en la unidad de glucosa.")));
+                l.Add(new Term(I18n.T("Variability (CV)"), I18n.T("Coefficient of variation: the standard deviation divided by the average, as a percentage.")));
+                l.Add(new Term(I18n.T("Standard deviation (SD)"), I18n.T("How far readings spread from the average, in the glucose unit.")));
             }
             if (stats || shows(2) || shows(7) || shows(8))
-                l.Add(new Term(I18n.T("Cobertura de datos"), I18n.T("La parte del periodo con lecturas de glucosa. Se estima a partir del espaciado entre las lecturas guardadas.")));
+                l.Add(new Term(I18n.T("Data coverage"), I18n.T("The part of the period with glucose readings. It is estimated from the spacing between the stored readings.")));
             if (compare)
-                l.Add(new Term(I18n.T("Puntos porcentuales (pp)"), I18n.T("La diferencia entre dos porcentajes. Pasar del 68 % al 76 % es un aumento de 8 puntos porcentuales.")));
+                l.Add(new Term(I18n.T("Percentage points (pp)"), I18n.T("The difference between two percentages. Going from 68% to 76% is an increase of 8 percentage points.")));
             if (agp)
-                l.Add(new Term(I18n.T("Perfil de glucosa (AGP)"), I18n.T("Todas las lecturas del periodo sobre un solo día de 24 horas: la línea es la mediana y las bandas contienen el 50 % y el 90 % centrales de las lecturas.")));
+                l.Add(new Term(I18n.T("Glucose profile (AGP)"), I18n.T("All readings of the period laid over a single 24-hour day: the line is the median and the bands hold the middle 50% and 90% of the readings.")));
             if (shows(6))
-                l.Add(new Term(I18n.T("Episodio bajo o alto"), I18n.T("Al menos 15 minutos seguidos por debajo o por encima del rango objetivo.")));
+                l.Add(new Term(I18n.T("Low or high episode"), I18n.T("At least 15 minutes in a row below or above the target range.")));
             if (o.Raw)
-                l.Add(new Term(I18n.T("Lecturas"), I18n.T("Cada valor de glucosa guardado, con su hora local, sin promedios.")));
+                l.Add(new Term(I18n.T("Readings"), I18n.T("Every stored glucose value, with its local time, without averaging.")));
             return Alphabetical(l);
         }
 
@@ -487,8 +487,8 @@ namespace GlucoPC
 
         public static readonly ExportWarning None = new ExportWarning(ExportWarningKind.None, "");
 
-        internal const string IncompleteKey = "Aviso: puede que falten lecturas en este historial. Una parte estaba dañada o no se pudo leer, así que los resultados de este informe pueden estar incompletos.";
-        internal const string UnverifiedKey = "Aviso: no se pudo comprobar si faltan lecturas en este historial. Los resultados de este informe podrían estar incompletos.";
+        internal const string IncompleteKey = "Warning: readings may be missing from this history. Part of it was damaged or could not be read, so the results in this report may be incomplete.";
+        internal const string UnverifiedKey = "Warning: GlucoWin could not check whether readings are missing from this history. The results in this report might be incomplete.";
 
         public static ExportWarning Of(ExportWarningKind k)
         {
@@ -604,9 +604,9 @@ namespace GlucoPC
         /// range), no readings in the period, or too little to draw from.</summary>
         static string Unavailable(ExportData data, ExportPeriod p, int view)
         {
-            if ((view == 6 || view == 7 || view == 8) && !Stats.TargetsValid(data.TargetMin, data.TargetMax)) return I18n.T("Rango objetivo no válido");
-            if (PeriodRows(data, p).Count == 0) return I18n.T("No hay lecturas en este periodo para este gráfico.");
-            return I18n.T("No hay datos suficientes para este gráfico en este periodo.");
+            if ((view == 6 || view == 7 || view == 8) && !Stats.TargetsValid(data.TargetMin, data.TargetMax)) return I18n.T("Invalid target range");
+            if (PeriodRows(data, p).Count == 0) return I18n.T("There are no readings in this period for this chart.");
+            return I18n.T("There is not enough data for this chart in this period.");
         }
 
         /// <summary>The History or Statistics card's revision: the span back from now that the card shows.</summary>
@@ -666,7 +666,7 @@ namespace GlucoPC
                 doc.ReportTag = card.ViewTag;
                 doc.Data = ExportData.FromReport(t, rs, name, warn);
                 doc.Period = p;
-                if (doc.ReportBody == null) err = I18n.T("No hay lecturas para exportar.");
+                if (doc.ReportBody == null) err = I18n.T("There are no readings to export.");
             }
             finally { if (rs != null) rs.Clear(); card.Start = keepStart; card.End = keepEnd; card.FollowsToday = keepFollows; }
             return Finish(doc, err);

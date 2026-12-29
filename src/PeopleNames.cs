@@ -31,13 +31,13 @@ namespace GlucoPC
                 for (int k = 2; !used.Add(Fold(l)); k++) l = label + " (" + k + ")";
                 res[id] = l;
             };
-            add("", s.MainName, I18n.T("Persona principal"));
+            add("", s.MainName, I18n.T("Main person"));
             int n = 0;
             foreach (var p in s.People ?? new List<PersonConfig>())
             {
                 n++;
                 if (p == null || res.ContainsKey(p.Id ?? "")) continue;
-                add(p.Id ?? "", p.Name, I18n.T("Persona {0}", n));
+                add(p.Id ?? "", p.Name, I18n.T("Person {0}", n));
             }
             return res;
         }
@@ -53,7 +53,7 @@ namespace GlucoPC
         public static string Pick(Dictionary<string, string> labels, string id)
         {
             string l;
-            return labels != null && labels.TryGetValue(id ?? "", out l) ? l : I18n.T("Persona");
+            return labels != null && labels.TryGetValue(id ?? "", out l) ? l : I18n.T("Person");
         }
     }
 }

@@ -198,13 +198,13 @@ namespace GlucoPC
 
         static string ClockText()
         {
-            return I18n.T("La hora de este PC no coincide con la de la fuente de datos: la última lectura parece del futuro y no se muestra. Comprueba la fecha y la hora de Windows.");
+            return I18n.T("This PC's clock doesn't match the data source's: the latest reading seems to be from the future and isn't shown. Check the Windows date and time.");
         }
 
         /// <summary>RC3: the patient this account follows could not be saved on this PC, so no reading is taken in yet.</summary>
         internal static string UnsavedText()
         {
-            return I18n.T("No se pudo guardar en el disco el paciente que sigue esta cuenta, así que todavía no se toman lecturas. Se volverá a intentar en la próxima consulta; comprueba que haya espacio en el disco.");
+            return I18n.T("The patient this account follows could not be saved on this PC's disk, so no readings are taken in yet. GlucoWin will try again at the next check; make sure there is free disk space.");
         }
 
         /// <summary>After loading or a clock change: a stored current value ahead of the clock is a clock problem (GW-14).</summary>
@@ -256,14 +256,14 @@ namespace GlucoPC
             // stored, shown or alarmed until then
             if (snap.CopyWaits)
             {
-                LastError = I18n.T("Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.");
+                LastError = I18n.T("Choose this person's patient in People (Search): their account was copied from the main person.");
                 FireUpdated();
                 return;
             }
             var so = GetSource(snap.Source);
             if (so == null)
             {
-                LastError = I18n.T("Elige una fuente de datos en Configuración.");
+                LastError = I18n.T("Choose a data source in Settings.");
                 FireUpdated();
                 return;
             }
@@ -315,9 +315,9 @@ namespace GlucoPC
             {
                 // the message for the window and its English twin for the log are made together from this poll's own
                 // source and values (LOG-01, LOG-03): nothing is translated back, and the source's text is never changed
-                Msg err = so.Error.IsEmpty ? Msg.T("Sin datos nuevos.") : so.Error;
+                Msg err = so.Error.IsEmpty ? Msg.T("No new data.") : so.Error;
                 long back = BackoffMs(authFails, rateLimited);
-                if (back > 0) err = err + Msg.Plain(" ") + Msg.T("Próximo intento en {0} min.", back / 60000);
+                if (back > 0) err = err + Msg.Plain(" ") + Msg.T("Next attempt in {0} min.", back / 60000);
                 LastError = err.Shown;
                 Log.I(Pre + "Source " + so.LogName + ": " + err.English);
                 FireUpdated();
@@ -328,7 +328,7 @@ namespace GlucoPC
             if (v == Verdict.InvalidTime)
             {
                 // a reading without a (real) time is never shown as measured now (D02): it could be an old value
-                LastError = I18n.T("La fuente devolvió un valor sin hora de medición: no se muestra.");
+                LastError = I18n.T("The source returned a value without a measurement time: it isn't shown.");
                 Diag("notime", "Source " + so.LogName + ": value without a valid time, discarded");
                 FireUpdated();
                 return;
@@ -361,8 +361,8 @@ namespace GlucoPC
                     // measured before the user deleted this history: never stored or shown again (GW-09, GW-17)
                     // a boundary far ahead of this PC's clock was set while the clock was wrong: said, never silent (GW-17)
                     LastError = Store.DeletedBefore - now > ReadingRules.StoreAheadMs
-                        ? I18n.T("El historial se borró cuando la hora de este PC estaba adelantada: hasta esa hora no se guardan lecturas nuevas. Comprueba la fecha y la hora de Windows.")
-                        : I18n.T("Sin datos nuevos.");
+                        ? I18n.T("The history was deleted while this PC's clock was ahead: no new readings are saved until that time. Check the Windows date and time.")
+                        : I18n.T("No new data.");
                     Diag("deleted", "Source " + so.LogName + ": reading from before the history deletion, discarded");
                     break;
             }
@@ -475,7 +475,7 @@ namespace GlucoPC
         /// changes; read from the poll thread too.</summary>
         public volatile string Label;
 
-        public string Name { get { var l = Label; return !string.IsNullOrEmpty(l) ? l : string.IsNullOrEmpty(P.Name) ? I18n.T("Persona") : P.Name; } }
+        public string Name { get { var l = Label; return !string.IsNullOrEmpty(l) ? l : string.IsNullOrEmpty(P.Name) ? I18n.T("Person") : P.Name; } }
 
         /// <summary>MP-02: a save kept this runner (same person, exactly the same connection): it now follows the committed copy p
         /// (name, alarms and overlay line may have changed), and the session it keeps is saved there.</summary>

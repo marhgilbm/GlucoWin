@@ -1,982 +1,982 @@
-1|a. m.
-2|p. m.
+1|a.m.
+2|p.m.
 3|<1 min
 4| min
-5|Elige una fuente de datos en Configuración.
-6|Sin datos nuevos.
-8|Panel
-9|Fuente de datos
-10|Pantalla
+5|Choose a data source in Settings.
+6|No new data.
+8|Dashboard
+9|Data source
+10|Display
 11|Overlay
-12|Apariencia
-13|Alarmas
+12|Appearance
+13|Alarms
 14|General
-15|Modo ajuste
-16|3 días
-17|7 días
+15|Adjust mode
+16|3 days
+17|7 days
 18| / 5 min
 19| / min
-20|hace {0}
-21|Hora del valor
-22|Fuente
+20|{0} ago
+21|Reading time
+22|Source
 23|Sensor
-24|{0} días {1} h
+24|{0} days {1} h
 25|IOB / COB
-26|Estado
-27|Conectado · última consulta {0}
-28|Conectando...
-29|Pospuestas hasta las {0}
-30|Historial
-31|Sin datos en este periodo
-32|Estadísticas
-33|Sin datos suficientes
-34|Muy bajo
-35|Bajo
-36|En rango
-37|Alto
-38|Muy alto
-39|Media
-40|HbA1c estimada
-41|Variabilidad (CV)
-42|Desv. estándar
-43|Lecturas
-44|últimas 24 h
-45|últimos 7 días
-46|Sin conexión
-47|Esperando datos
-48|Sin datos nuevos desde las {0} ({1})
-49|Detener
-50|Posponer 30 min
-51|Modo ajuste (ajuste rápido)...
-52|Configuración completa...
-53|Mostrar overlay (Ctrl+Alt+G)
-54|Opacidad general
-55|Opacidad del fondo
-56|Tamaño
-57|Mostrar reloj (Ctrl+Alt+R)
-58|Mostrar mini gráfico
-59|Diseño vertical
-60|Bloquear posición (Ctrl+Alt+L)
-61|Ignorar clics (Ctrl+Alt+T)
-62|Unidad mmol/L
-63|Posponer alarmas
-64|Reanudar alarmas
-65|Actualizar ahora
-66|Iniciar al encender el PC
-67|Salir
-69|Cambios sin aplicar: pulsa \"Guardar y conectar\".
-70|Conectado · {0} hace {1} ({2})
-71|Sin datos todavía
-72|Conexión
-73|Ninguna
+26|Status
+27|Connected · last check {0}
+28|Connecting...
+29|Snoozed until {0}
+30|History
+31|No data in this period
+32|Statistics
+33|Not enough data
+34|Very low
+35|Low
+36|In range
+37|High
+38|Very high
+39|Average
+40|Estimated HbA1c
+41|Variability (CV)
+42|Std. deviation
+43|Readings
+44|last 24 h
+45|last 7 days
+46|Offline
+47|Waiting for data
+48|No new data since {0} ({1})
+49|Stop
+50|Snooze 30 min
+51|Adjust mode (quick settings)...
+52|All settings...
+53|Show overlay (Ctrl+Alt+G)
+54|Overall opacity
+55|Background opacity
+56|Size
+57|Show clock (Ctrl+Alt+R)
+58|Show mini chart
+59|Vertical layout
+60|Lock position (Ctrl+Alt+L)
+61|Click-through (Ctrl+Alt+T)
+62|Unit mmol/L
+63|Snooze alarms
+64|Resume alarms
+65|Refresh now
+66|Start when the PC starts
+67|Exit
+69|Unsaved changes: press \"Save and connect\".
+70|Connected · {0} {1} ago ({2})
+71|No data yet
+72|Connection
+73|None
 74|LibreLinkUp (FreeStyle Libre)
 75|Dexcom Share
 76|Medtrum EasyFollow
 77|Nightscout / Juggluco / xDrip+
-78|Demostración (valores de prueba)
-79|El servicio en la nube o servidor del que se leen los datos.
-80|Intervalo de consulta
-81|Cada cuánto se piden datos nuevos.
-82|Retraso tras un valor nuevo
-83|Espera antes de pedir el siguiente valor (como en GlucoDataHandler).
-84|Cuenta LibreLinkUp
+78|Demo (test values)
+79|The cloud service or server the data is read from.
+80|Polling interval
+81|How often new data is requested.
+82|Delay after a new value
+83|Wait before requesting the next value (as in GlucoDataHandler).
+84|LibreLinkUp account
 85|Email
-86|Contraseña
-87|Pulsa el ojo para ver lo que escribes.
-88|Servidor
+86|Password
+87|Click the eye to see what you type.
+88|Server
 89|Global (libreview.io)
-90|Rusia (libreview.ru)
-91|Aceptar términos automáticamente
-92|Acepta los nuevos términos de uso de LibreLinkUp sin abrir la app.
-93|Paciente
-94|Si sigues a varias personas, elige a quién mostrar.
-95|Usa una cuenta de LibreLinkUp (seguidor). Si el sensor es tuyo, invita a una cuenta LibreLinkUp desde la app Libre (Compartir / Apps conectadas).
-96|Cuenta Dexcom Share
-97|Usuario
-98|Si es un teléfono, incluye el prefijo del país.
-99|Fuera de EE. UU.
-100|EE. UU.
-101|Japón
-102|Cuenta Dexcom del paciente con Share activado y al menos un seguidor. No funciona con una cuenta de seguidor.
-103|Cuenta Medtrum EasyFollow
-104|Europa (medtrum.eu)
+90|Russia (libreview.ru)
+91|Accept terms automatically
+92|Accepts new LibreLinkUp terms of use without opening the app.
+93|Patient
+94|If you follow several people, choose who to show.
+95|Use a LibreLinkUp (follower) account. If the sensor is yours, invite a LibreLinkUp account from the Libre app (Share / Connected apps).
+96|Dexcom Share account
+97|Username
+98|If it is a phone number, include the country code.
+99|Outside the US
+100|US
+101|Japan
+102|The patient's Dexcom account with Share enabled and at least one follower. It does not work with a follower account.
+103|Medtrum EasyFollow account
+104|Europe (medtrum.eu)
 105|Global (medtrum.com)
-106|Servidor Nightscout
-107|Ej.: https://misitio.herokuapp.com o http://192.168.1.50:17580 (Juggluco / xDrip+).
+106|Nightscout server
+107|E.g.: https://mysite.herokuapp.com or http://192.168.1.50:17580 (Juggluco / xDrip+).
 108|API secret
-109|Token de acceso
-110|Opcional.
-111|Leer IOB y COB
-112|Aceptar certificados no válidos
-113|Necesario para algunos servidores locales.
-114|Genera valores de prueba para ajustar el overlay y probar las alarmas sin conectar ninguna cuenta.
-115|Guardar y conectar
-116|Las fuentes locales de Android (Juggluco, xDrip+, AAPS o leer notificaciones) no existen en el PC: usa la nube del fabricante, Nightscout, 
-117|o el servidor web de Juggluco / xDrip+ en la misma red Wi-Fi.
-118|Automático (el primero)
-119|Paciente guardado
-120|Buscar
-121|Unidades, rango objetivo y colores (ventana, overlay e icono de la bandeja).
-122|Valores
-123|Unidad
-124|Formato de hora
-125|Para toda la aplicación, el overlay y el reloj.
-126|24 horas (14:30)
-127|12 horas (2:30 p. m.)
-128|Mostrar también la otra unidad
-129|En el panel principal.
-130|Delta de 5 minutos
-131|Si está desactivado, se muestra el delta por minuto.
-132|Tiempo relativo
-133|\"3 min\" en vez de la hora del valor.
-134|Valor antiguo tras
-135|Después de este tiempo el valor se muestra gris y tachado.
-136|Rango objetivo
-137|Mínimo
-138|Máximo
-139|El color de alarma se usa cuando la glucosa es igual o menor que el umbral de la alarma \"Baja\", o igual o mayor que el de \"Alta\".
-140|Colores
-141|Fuera de rango
-142|Alarma
-143|Valor antiguo
-154|El indicador flotante que se ve encima de todo, como un contador de FPS.
-155|Visibilidad y aspecto
-156|Mostrar overlay
-157|Atajo: Ctrl+Alt+G.
-158|Panel rápido con vista previa; el overlay se puede arrastrar.
-159|Abrir modo ajuste
-160|Diseño
-161|Horizontal (una línea, tipo FPS)
-162|Vertical (varias líneas)
-163|Transparencia de todo el overlay.
-164|0 % = solo los números, sin caja.
-165|Esquinas redondeadas
+109|Access token
+110|Optional.
+111|Read IOB and COB
+112|Accept invalid certificates
+113|Needed for some local servers.
+114|Generates test values to adjust the overlay and try the alarms without connecting an account.
+115|Save and connect
+116|Android-only sources (Juggluco, xDrip+, AAPS or reading notifications) don't exist on the PC: use the manufacturer's cloud, Nightscout, 
+117|or the Juggluco / xDrip+ web server on the same Wi-Fi network.
+118|Automatic (the first one)
+119|Saved patient
+120|Search
+121|Units, target range and colours (window, overlay and tray icon).
+122|Values
+123|Unit
+124|Time format
+125|For the whole app, the overlay and the clock.
+126|24-hour (14:30)
+127|12-hour (2:30 p.m.)
+128|Also show the other unit
+129|On the dashboard.
+130|5-minute delta
+131|If off, the delta per minute is shown.
+132|Relative time
+133|\"3 min\" instead of the time of the reading.
+134|Old value after
+135|After this time the value is shown grey and struck through.
+136|Target range
+137|Minimum
+138|Maximum
+139|The alarm colour is used when glucose is at or below the \"Low\" alarm threshold, or at or above the \"High\" one.
+140|Colours
+141|Out of range
+142|Alarm
+143|Old value
+154|The floating indicator shown on top of everything, like an FPS counter.
+155|Visibility and look
+156|Show overlay
+157|Shortcut: Ctrl+Alt+G.
+158|Quick panel with live preview; the overlay can be dragged.
+159|Open adjust mode
+160|Layout
+161|Horizontal (one line, FPS style)
+162|Vertical (several lines)
+163|Transparency of the whole overlay.
+164|0 % = numbers only, no box.
+165|Rounded corners
 166| px
-167|Color de fondo
-168|Color del texto
-169|Colorear el valor según el rango
-170|Verde, amarillo o rojo según tus límites.
-171|Contorno oscuro
-172|Mejora la lectura encima de juegos y vídeos.
-173|Tipos de letra
-174|Números (valor de glucosa)
-175|Negrita en los números
-176|Letras y datos (delta, tiempo, IOB...)
-177|Negrita en las letras
-178|Reloj
-179|Negrita en el reloj
-180|Qué mostrar
-181|Flecha de tendencia
+167|Background colour
+168|Text colour
+169|Colour the value by range
+170|Green, yellow or red depending on your limits.
+171|Dark outline
+172|Easier to read over games and videos.
+173|Fonts
+174|Numbers (glucose value)
+175|Bold numbers
+176|Letters and data (delta, time, IOB...)
+177|Bold letters
+178|Clock
+179|Bold clock
+180|What to show
+181|Trend arrow
 182|Delta
-183|Tiempo desde el último valor
-184|Otra unidad
-185|Si la fuente lo proporciona.
-186|Mini gráfico
-187|Horas en el mini gráfico
-188|Mostrar reloj
-189|Atajo: Ctrl+Alt+R.
-190|Formato 24 horas
-191|Mostrar segundos
-192|Reloj delante del valor
-193|Comportamiento
-194|Parpadear con una alarma
-195|Bloquear posición
-196|Atajo: Ctrl+Alt+L.
-197|Ignorar clics
-198|El ratón atraviesa el overlay. Atajo: Ctrl+Alt+T.
-199|Posición
-200|Volver a la esquina superior izquierda
-201|Arrastra el overlay con el ratón. Encima del overlay: rueda = opacidad, Shift+rueda = fondo, Ctrl+rueda = tamaño, clic derecho = menú. 
-202|Se ve encima de los juegos en modo \"ventana sin bordes\"; en pantalla completa exclusiva Windows no permite dibujar encima.
-203|Cubrir
-204|Ajustar
-205|Estirar
-206|Centrar
-207|Mosaico
-208|Imágenes (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Todos|*.*
-209|Temas, colores, letras, fondos y animaciones de la aplicación.
-210|Tema
-211|Elige un tema y luego cambia lo que quieras.
-212|Color de acento
-213|Botones, interruptores y selección.
-214|Fondo
-215|Barra lateral
-216|Tarjetas
-217|Bordes
-218|Campos y botones
-219|Texto
-220|Texto secundario
-221|Opacidad de las tarjetas
-222|Bájala para ver tu imagen de fondo a través de las tarjetas (efecto cristal).
-223|Letra de la aplicación
-224|Tipo de letra
-225|Para toda la aplicación (los números del overlay se eligen en Overlay).
-226|Tamaño del texto
-227|Suelta el control para aplicar.
-228|Fondo de la aplicación
-229|Sin imagen
-230|Quitar
-231|Ajuste de la imagen
-232|Oscurecer la imagen
-233|Para que el texto se lea bien encima.
-234|Fondo del overlay
-235|Imagen dentro del overlay
-236|Su transparencia sigue a \"Opacidad del fondo\" del overlay.
-237|Animaciones
-238|Transiciones entre secciones, interruptores, botones y gráficos.
-239|Velocidad
-240|Lenta
+183|Time since last value
+184|Other unit
+185|If the source provides it.
+186|Mini chart
+187|Hours in the mini chart
+188|Show clock
+189|Shortcut: Ctrl+Alt+R.
+190|24-hour format
+191|Show seconds
+192|Clock before the value
+193|Behaviour
+194|Flash on alarm
+195|Lock position
+196|Shortcut: Ctrl+Alt+L.
+197|Click-through
+198|The mouse passes through the overlay. Shortcut: Ctrl+Alt+T.
+199|Position
+200|Back to the top-left corner
+201|Drag the overlay with the mouse. Over the overlay: wheel = opacity, Shift+wheel = background, Ctrl+wheel = size, right click = menu. 
+202|It shows on top of games in \"borderless window\" mode; in exclusive full screen Windows does not allow drawing on top.
+203|Cover
+204|Fit
+205|Stretch
+206|Center
+207|Tile
+208|Images (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All|*.*
+209|Themes, colours, fonts, backgrounds and animations of the app.
+210|Theme
+211|Choose a theme, then change whatever you like.
+212|Accent colour
+213|Buttons, switches and selection.
+214|Background
+215|Sidebar
+216|Cards
+217|Borders
+218|Fields and buttons
+219|Text
+220|Secondary text
+221|Card opacity
+222|Lower it to see your background image through the cards (glass effect).
+223|App font
+224|Font
+225|For the whole app (overlay numbers are chosen in Overlay).
+226|Text size
+227|Release the control to apply.
+228|App background
+229|No image
+230|Remove
+231|Image fit
+232|Darken the image
+233|So text stays readable on top.
+234|Overlay background
+235|Image inside the overlay
+236|Its transparency follows the overlay's \"Background opacity\".
+237|Animations
+238|Transitions between sections, switches, buttons and charts.
+239|Speed
+240|Slow
 241|Normal
-242|Rápida
-243|Animar el valor de glucosa
-244|El número sube o baja hasta el valor nuevo.
-245|Probar
-246|Ver animación
-247|Restablecer
-248|Avisos con sonido, ventana emergente y parpadeo del overlay.
-249|Alarmas activadas
-250|Periodo inactivo
-251|Sin alarmas durante este horario.
-252|Desde
-253|Hasta
-254|La alarma \"Muy baja\" suena siempre
-255|Ignora el periodo inactivo y posponer.
-256|Activada
-257|Cuando la glucosa sea igual o menor que
-258|Cuando la glucosa sea igual o mayor que
-259|Sin datos nuevos durante
-260|Baja al menos (en 5 min)
-261|Solo si la glucosa es menor o igual que
-262|Sube al menos (en 5 min)
-263|Solo si la glucosa es mayor o igual que
-264|Repetir cada
-265|Mientras siga la condición.
-266|Sonido
-267|Duración del sonido
-268|Ventana emergente
-269|Probar alarma
-270|Tono predeterminado
-271|Audio (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|Todos|*.*
-272|Predeterminado
-273|Inicio, bandeja del sistema, atajos y datos.
-274|Idioma
-275|Automático: idioma de Windows ({0})
-276|Idioma de la aplicación
-277|GlucoWin se reiniciará para aplicar el cambio.
-278|Inicio
-279|Abrir solo el overlay al iniciar
-280|Al abrirlo tú, sin la ventana principal (al encender el PC siempre arranca minimizado).
-281|Barra de notificaciones
-282|El icono muestra el valor de glucosa
-283|Clic en el icono: modo ajuste. Clic derecho: menú rápido.
-284|Atajos de teclado globales
-285|Activar atajos
-286|Ctrl+Alt+G mostrar u ocultar el overlay  ·  Ctrl+Alt+T ignorar clics  ·  Ctrl+Alt+L bloquear posición  ·  Ctrl+Alt+R reloj
-287|Datos
-288|Copia de la configuración
-289|Las contraseñas se guardan cifradas con tu usuario de Windows y no sirven en otro PC.
-290|Historial de glucosa
-291|Se guardan los últimos 8 días en este PC.
-292|Borrar historial
-293|Acerca de
-294|archivo vacío
-295|Arrastra el overlay (borde amarillo) a donde quieras.
-296|Esquinas
-297|Segundos
-298|Flecha
-299|Tiempo
+242|Fast
+243|Animate the glucose value
+244|The number counts up or down to the new value.
+245|Test
+246|See animation
+247|Reset
+248|Alerts with sound, pop-up window and overlay flashing.
+249|Alarms enabled
+250|Quiet period
+251|No alarms during these hours.
+252|From
+253|To
+254|The \"Very low\" alarm always sounds
+255|Ignores the quiet period and snooze.
+256|Enabled
+257|When glucose is equal to or lower than
+258|When glucose is equal to or higher than
+259|No new data for
+260|Drops at least (in 5 min)
+261|Only if glucose is lower than or equal to
+262|Rises at least (in 5 min)
+263|Only if glucose is higher than or equal to
+264|Repeat every
+265|While the condition lasts.
+266|Sound
+267|Sound duration
+268|Pop-up window
+269|Test alarm
+270|Default tone
+271|Audio (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|All|*.*
+272|Default
+273|Startup, system tray, shortcuts and data.
+274|Language
+275|Automatic: Windows language ({0})
+276|App language
+277|GlucoWin will restart to apply the change.
+278|Startup
+279|Open only the overlay at startup
+280|When you open it yourself, without the main window (at PC startup it always starts minimized).
+281|Notification area
+282|The icon shows the glucose value
+283|Click the icon: adjust mode. Right click: quick menu.
+284|Global keyboard shortcuts
+285|Enable shortcuts
+286|Ctrl+Alt+G show or hide the overlay  ·  Ctrl+Alt+T click-through  ·  Ctrl+Alt+L lock position  ·  Ctrl+Alt+R clock
+287|Data
+288|Settings backup
+289|Passwords are stored encrypted with your Windows user and won't work on another PC.
+290|Glucose history
+291|The last 8 days are kept on this PC.
+292|Delete history
+293|About
+294|empty file
+295|Drag the overlay (yellow border) wherever you want.
+296|Corners
+297|Seconds
+298|Arrow
+299|Time
 300|Vertical
-301|Contorno
-302|Bloquear posición al salir
-303|Ignorar clics al salir (el ratón lo atraviesa)
-304|Listo
-305|Posición inicial
-306|Más opciones...
-307|Sin datos
-308|Muy baja
-309|Baja
-310|Alta
-311|Muy alta
-312|Subida rápida
-313|Bajada rápida
-314|Sin conexión: 
-315|Demasiadas solicitudes (HTTP 429). Espera unos minutos o aumenta el intervalo.
-316|Acceso denegado (HTTP 401).
-317|Error HTTP 
-318|LibreLinkUp: sesión caducada, reconectando...
-319| (respuesta no válida)
-320|Email o contraseña de LibreLinkUp incorrectos.
+301|Outline
+302|Lock position when done
+303|Click-through when done (the mouse passes through)
+304|Done
+305|Initial position
+306|More options...
+307|No data
+308@alarm|Very low
+309@alarm|Low
+310@alarm|High
+311@alarm|Very high
+312|Rising fast
+313|Falling fast
+314|Offline: 
+315|Too many requests (HTTP 429). Wait a few minutes or increase the interval.
+316|Access denied (HTTP 401).
+317|HTTP error 
+318|LibreLinkUp: session expired, reconnecting...
+319| (invalid response)
+320|Wrong LibreLinkUp email or password.
 321|LibreLinkUp error 
-322|LibreLinkUp: respuesta sin datos.
-323|LibreLinkUp: debes aceptar los nuevos términos de uso (en la app LibreLinkUp o activando 'Aceptar términos automáticamente').
-324|LibreLinkUp: se requiere una acción en la app LibreLinkUp (
-325|LibreLinkUp: se requiere una acción adicional en la app LibreLinkUp.
-326|LibreLinkUp no devolvió ningún token.
-327|LibreLinkUp: demasiadas redirecciones de región.
-328|Tu cuenta LibreLinkUp no sigue a nadie todavía: acepta la invitación en la app LibreLinkUp.
-329|Introduce tu email y contraseña de LibreLinkUp en Configuración.
-330|LibreLinkUp no tiene un valor actual (¿sensor activo y app Libre conectada?).
-331|No se pudo conectar con LibreLinkUp.
-332|Usuario o contraseña de Dexcom incorrectos.
-333|Usuario o contraseña de Dexcom incorrectos (usa la cuenta del paciente con Share activado, no la de seguidor).
-334|Introduce tu usuario y contraseña de Dexcom en Configuración.
-335|Dexcom no devolvió valores recientes.
-336|Dexcom: valores no válidos.
-337|No se pudo conectar con Dexcom.
-338|Medtrum: no hay pacientes en esta cuenta.
-339|Introduce tu usuario y contraseña de Medtrum EasyFollow en Configuración.
-340|No se pudo conectar con Medtrum.
-341|Medtrum: no hay pacientes.
-342|Medtrum: sin datos del sensor.
-343|Medtrum: sensor nuevo calentando.
-344|Medtrum: el sensor necesita calibración.
-345|Medtrum: no hay valor válido.
-346|Medtrum: paciente no encontrado.
-347|Introduce la URL de Nightscout en Configuración.
-348|Nightscout: no hay valores de glucosa.
-349|Nightscout: respuesta no válida.
-350|Nightscout: acceso denegado (revisa API secret o token).
-351|Demostración
-352|Mostrar u ocultar la contraseña
-353|Oscuro
-354|Medianoche
-355|Grafito
-356|Océano
-357|Bosque
-358|Morado
-359|Rosa
-360|Claro
-361|Arena
-362|Alto contraste
-363|Personalizado
-364|GlucoWin sigue funcionando
-365|Está junto al reloj de Windows. Clic derecho en el icono para salir.
-366|Alarmas pospuestas {0} min.
-367|GlucoWin: sin datos
-368|Alarma: {0}
-369|De dónde obtiene GlucoWin tus valores de glucosa.
-370|No se pudo abrir la imagen: 
-371|Imagen de fondo
-372|JPG, PNG, BMP o GIF. Se copia a la carpeta de GlucoWin.
-373|Apariencia original
-374|Tema oscuro, letra Segoe UI, sin imagen de fondo.
-375|GlucoWin arranca con Windows y muestra el overlay.
-376|Carpeta de datos y registros
-377|Abrir carpeta
-378|¿Borrar todo el historial de glucosa guardado en este PC?
-379|GlucoWin {0} — versión para Windows inspirada en GlucoDataHandler (pachi81).
-380|No es un dispositivo médico: no tomes decisiones de tratamiento solo con estos datos.
-381|Configuración GlucoWin
-382|Configuración importada. GlucoWin se reiniciará.
-383|Archivo no válido: 
-384|GlucoWin no pudo iniciarse:
-385|Latido
-386|Latido doble (corazón)
-387|Temblor
-388|Rebote
-389|Balanceo
-390|Destello
-391|Resplandor
-392|Color pulsante
-393|Animaciones por nivel de glucosa
-394|El overlay se anima cuando la glucosa pasa de los niveles que elijas. Puedes combinar dos animaciones.
-395|Animar cuando la glucosa baja
-396|Nivel bajo: igual o menor que
-397|Animación 1
-398|Animación 2 (combinada)
-399|Color de la animación
-400|Para Resplandor y Color pulsante.
-401|Probar animación de glucosa baja
-402|Animar cuando la glucosa sube
-403|Nivel alto: igual o mayor que
-404|Probar animación de glucosa alta
-405|Intensidad
-406|Modo notificación (sin sonido)
-407|Las alarmas solo se ven: el overlay parpadea y el número se anima. Sin sonido ni ventanas.
-408|Qué se anima
-409|Solo el número de glucosa
-410|Todo el overlay
-411|Ajuste general: cambia TODAS las alarmas a solo animación (el overlay parpadea y el número se mueve). Sin sonido ni ventanas.
-412|El modo notificación general está activado: todas las alarmas solo se ven, sin sonido. El tipo de aviso de cada alarma no se aplica hasta que lo desactives.
-413|Sonido y animación
-414|Solo sonido
-415|Solo animación (sin sonido)
-416|Tipo de aviso
-417|Ahora: solo animación (por el modo notificación general).
-418|Neón Mecha
-419|Sirena (rojo y azul)
-420|Franjas de peligro
-421|Escáner
-422|Latido rojo
-423|Terremoto
-424|Arcoíris
-425|Borde de neón
-426|Interferencia
-427|Parpadeo
-428|Animación de alarma
-429|Cómo se anima el overlay mientras suena o se muestra una alarma.
-430|Probar animación de alarma
-431|Estilo del marco
-432|Redondeado
-433|Mecha (esquinas cortadas y neón)
-434|ALERTA: GLUCOSA BAJA
-435|ALERTA: GLUCOSA ALTA
-436|Personas
-437|Persona
-438|Nombre
-439|Desactivada
-440|Sigue la glucosa de varias personas a la vez (familia, hijos, pareja...).
-441|Varias personas
-442|Seguir a varias personas
-443|Desactivado: GlucoWin solo muestra a la persona de "Fuente de datos".
-444|Actívalo para añadir tantas personas como quieras. Cada una tiene su propia cuenta o servidor, su historial y sus alarmas.
-445|Nombre de la persona principal
-446|La de "Fuente de datos". Opcional.
-447|Mostrar a todas en el overlay
-448|Una línea por persona debajo del valor principal.
-449|Persona {0}
-450|Alarmas para esta persona
-451|Usa los mismos niveles y avisos de la página Alarmas.
-452|Usar la cuenta de la persona principal
-453|Quitar persona
-454|¿Quitar a {0}? Se borra su configuración y su historial en este PC.
-455|"Usar la cuenta de la persona principal" sirve si sigues a varias personas con la misma cuenta: después pulsa "Buscar" y elige el paciente.
-456|Añadir persona
-457|Puedes añadir tantas personas como quieras. Las contraseñas se guardan cifradas con tu usuario de Windows.
-458|Enviar al móvil (PhoneBox)
-459|Enviar la glucosa y las alarmas a PhoneBox
-460|Muestra la glucosa en un teléfono Android conectado al PC. Necesita PhoneBox abierto en este PC; si no lo está, no pasa nada.
-461|Glucosa
-462|Solo para servidores locales de confianza: desactiva la comprobación de seguridad de la conexión.
-463|Aviso: con una dirección http:// o con 'Aceptar certificados no válidos' activado, otros en tu red pueden ver tu API secret y tu token. Usa https:// siempre que puedas.
-464|¿Instalar GlucoWin en este PC?\n\nSe copiará a tu carpeta de programas, con accesos directos en el menú Inicio y en el escritorio, y se iniciará con Windows. No necesita permisos de administrador.\n\nTambién puedes hacerlo más tarde desde la configuración de GlucoWin.
-465|Instalar en este PC
-466|Copia GlucoWin a tu carpeta de programas, crea accesos directos y lo añade a las aplicaciones instaladas de Windows.
-467|Instalar
-468|GlucoWin está instalado en este PC. Para desinstalarlo: Configuración de Windows > Aplicaciones > Aplicaciones instaladas > GlucoWin.
-469|No se pudo instalar: 
-470|¿Desinstalar GlucoWin?\n\nTu configuración y tu historial se conservan en {0}.
-471|GlucoWin se ha desinstalado.
-472|Abrir GlucoWin
-473|Importar...
-474|Exportar...
-475|Elegir...
-476|estable
-477|alta
-478|2.5 o anterior
-479|Hay una versión nueva de GlucoWin.\n\nInstalada: {0}\nNueva: {1}\n\n¿Actualizar ahora? GlucoWin se cerrará y volverá a abrirse. Tu configuración y tu historial se conservan.
-480|GlucoWin sigue abierto y no se pudo cerrar.\n\nCiérralo (clic derecho en su icono junto al reloj > Salir) y vuelve a abrir este archivo para actualizar.
-481|Exportar a CSV
-482|Exporta las lecturas del periodo seleccionado.
-483|Persona principal
-484|No hay lecturas para exportar.
-485|Se exportaron {0} lecturas a:\n{1}
-486|No se pudo exportar: 
-487|Fecha y hora
-488|Guardar el historial
-489|Las lecturas más antiguas se borran de este PC. Mínimo 8 días.
-490|Días
-491|Meses
-492|Años
-493|Ilimitado
-494|Se borrarán {0} lecturas anteriores al {1}.\n\n¿Continuar?
-495|Más
-496|14 días
-497|30 días
-498|90 días
-499|6 meses
-500|1 año
-501|Todo
-502|Media por hora del día
-503|{0} lecturas
-504|Versión derivada (fork) de {0}, mantenida por {1}.
-505|Ocultar menú
-506|Mostrar menú
-507|Actualizaciones
-508|Buscar actualizaciones una vez al día
-509|Al abrir GlucoWin por primera vez cada día, comprueba en GitHub si hay una versión nueva y te pregunta antes de instalarla.
-510|Buscar actualizaciones ahora
-511|Versión actual: {0}
-512|Comprobar
-513|No se pudo buscar actualizaciones: 
-514|Ya tienes la última versión ({0}).
-515|GlucoWin {0} está disponible (tienes la {1}).\n\n¿Descargarla e instalarla ahora? GlucoWin se cerrará y volverá a abrirse con la versión nueva. Tu configuración y tu historial se conservan.
-516|No se pudo descargar la actualización: 
-517|Lecturas por día
-518|Elegir fecha
-519|Día anterior
-520|Día siguiente
-521|La media de todas las lecturas del periodo elegido.
-522|Indicador de gestión de la glucosa: estima tu HbA1c de laboratorio a partir de la media del sensor, en % y en mmol/mol. Puede diferir de un análisis de laboratorio.
-523|Coeficiente de variación: cuánto oscila la glucosa alrededor de la media (desviación estándar ÷ media). Un 36 % o menos se considera estable.
-524|Desviación estándar: cuánto se alejan normalmente las lecturas de la media, en tus unidades. Cuanto más baja, más estable.
-525|Número de lecturas del sensor en el periodo elegido. Con una lectura cada 5 minutos, un día completo tiene 288.
-526|Lecturas por intervalo de fechas
-527|Fecha de inicio
-528|Fecha de fin
-529|Periodo anterior
-530|Periodo siguiente
-531|GMI por día
-532|Datos insuficientes
-533|GMI de los 14 días hasta cada día
-534|Media de 14 días
-535|Todas las lecturas de un día, de medianoche a medianoche, sin promedios. Elige el día con las flechas o con el calendario, donde los días con lecturas llevan un punto.
-536|Todas las lecturas entre la fecha de inicio y la de fin, ambas incluidas, sin promedios. Elige la misma fecha dos veces para ver un solo día.
-537|Cada punto es el GMI (indicador de gestión de la glucosa) de ese día, calculado con la media de las lecturas de los 14 días hasta ese día, incluido. Un día necesita lecturas que cubran al menos el 70 % del tiempo de esos 14 días; si no, se omite y, si no hay ninguno, aparece "Datos insuficientes". Hoy solo cuenta hasta ahora y se marca como parcial.
-538|En rango por día
-539|Para cada día del intervalo, una barra apilada: por debajo del rango abajo, dentro de tu rango objetivo ({0}) en el centro y por encima arriba. Pasa el ratón por una barra para ver los porcentajes y el número de lecturas.
-540|Porcentaje de lecturas en rango ({0})
-541|Ampliar
-542|Volver al panel
-543|Se muestra en una ventana ampliada
-544|Haz clic aquí para volver a mostrarlo en el panel
-545|La media de la glucosa en cada hora del día (de 00:00 a 01:00, de 01:00 a 02:00…) con todas las lecturas del intervalo de fechas. Muestra a qué horas sueles estar alto o bajo. Pasa el ratón por una barra para ver su media y el número de lecturas.
-546|Informes
-547|Perfil de glucosa (AGP)
-548|Bajas y altas por día
-549|En rango por hora del día
-550|En rango por día de la semana
-551|Tu día típico con todas las lecturas del intervalo puestas sobre 24 horas. La línea es la mediana; la banda oscura contiene la mitad central de las lecturas (25–75 %) y la clara el 90 % (5–95 %). Una banda ancha indica que a esa hora la glucosa varía mucho de un día a otro.
-552|Para cada día, cuántas veces bajaste de tu rango objetivo ({0}) y cuántas lo superaste durante al menos 15 minutos seguidos. Pasa el ratón por un día para ver los episodios y su duración total.
-553|Cada barra muestra el porcentaje del tiempo con datos por debajo, dentro y por encima de tu rango objetivo ({0}) en esa hora. El tiempo sin datos no se cuenta.
-554|Cada barra muestra el porcentaje del tiempo con datos por debajo, dentro y por encima de tu rango objetivo ({0}) en ese día de la semana. Pasa el ratón por una barra para ver la media y el número de lecturas.
-555|Mediana
-556|Episodios bajos: {0} ({1})
-557|Episodios altos: {0} ({1})
-558|Rango diario
-559|Distribución
-560|Para cada día del intervalo, una barra desde la lectura más baja hasta la más alta, con una raya en la media. Muestra cuánto osciló la glucosa cada día; las partes por debajo, dentro y por encima de tu rango objetivo ({0}) van en sus colores.
-561|Qué parte de las lecturas del intervalo cayó en cada franja de valores, en los colores de los valores; la zona de tu rango objetivo ({0}) va sombreada. Cuantas más lecturas se concentren en esa zona, mejor.
-562|Fecha
-563|Hora
-564|Día de la semana
-565|Episodios bajos
-566|Minutos bajo el rango
-567|Episodios altos
-568|Minutos sobre el rango
-569|Informe exportado a:\n{0}
-570|Apoyar GlucoWin
-572|Donar con PayPal
-573|Redirección a otro servidor bloqueada por seguridad.
-574|Demasiadas redirecciones.
-575|Respuesta del servidor demasiado grande.
-576|Tu historial de glucosa ahora se guarda cifrado en este PC, con tu cuenta de Windows.\n\nPara pasarlo a otro ordenador, usa General > Datos > Copia de seguridad del historial.
-577|Solo se aplica a servidores en este PC o en tu red local (direcciones como 192.168.1.50): desactiva allí la comprobación del certificado. Nunca se aplica a servidores en Internet.
-578|El registro (log.txt) ayuda a resolver problemas. Las versiones antiguas podían guardar nombres o mensajes de los servidores: puedes borrarlo cuando quieras.
-579|Borrar registros
-580|¿Borrar el registro de GlucoWin (log.txt y log.txt.old)? Tu configuración y tu historial no se tocan.
-581|Registro borrado.
-582|No se pudo borrar el registro: 
-583|Cifrar el historial en este PC
-584|Tus lecturas se guardan cifradas con tu cuenta de Windows y solo se pueden leer en este PC. Para pasarlas a otro ordenador, usa la copia de seguridad del historial.
-585|No se pudo cambiar el historial de {0} personas. Se reintentará al abrir GlucoWin; tus lecturas se conservan.
-586|Copia de seguridad del historial
-587|Guarda todas las lecturas de todas las personas en un archivo CSV. Restaurar añade las lecturas que falten; no borra ni cambia las que ya hay.
-588|Guardar copia...
-589|Restaurar...
-590|Copia guardada: {0} lecturas.
-591|El archivo no está cifrado: guárdalo en un lugar seguro.
-592|No se pudo guardar la copia: 
-593|el archivo es demasiado grande
-594|no es una copia ni una exportación de GlucoWin
-595|Lecturas restauradas: {0}. Ya estaban: {1}.
-596|Filas no válidas omitidas: {0}.
-597|Lecturas de personas que no están en este PC: {0} (añade a la persona con el mismo nombre y vuelve a restaurar).
-598|Lecturas más antiguas que el tiempo que guardas el historial: {0}.
-599|No se pudo restaurar: 
-600|archivo demasiado grande
-601|valores no válidos: 
-602|La URL de Nightscout no es válida.
-603|La URL de Nightscout no puede incluir usuario, contraseña, '?' ni '#': escribe el token en su propio campo.
-604|Usa https:// para Nightscout en Internet. http:// solo se permite en este PC o en tu red local (p. ej. Juggluco / xDrip+).
-605|La configuración tiene un servidor no válido: elige el servidor otra vez en Fuente de datos.
-606|GlucoWin {0} está disponible, pero esta versión no está firmada, así que no se instalará automáticamente.\n\n¿Abrir la página de descarga para actualizar a mano?
-607|GlucoWin no puede abrir la clave de tu historial cifrado con esta cuenta de Windows, así que ahora no puede leer las lecturas guardadas.\n\nNo se ha borrado nada: los archivos siguen en la carpeta de datos. Mientras tanto, las lecturas nuevas se guardan sin cifrar.\n\nSi has cambiado de PC o de cuenta de Windows, restaura una copia de seguridad del historial.
-608|LibreLinkUp pide aceptar sus nuevos términos de uso. Léelos y acéptalos en la app LibreLinkUp, o activa 'Aceptar términos y privacidad por mí'.
-609|LibreLinkUp pide aceptar su política de privacidad. Léela y acéptala en la app LibreLinkUp, o activa 'Aceptar términos y privacidad por mí'.
-610|Aceptar términos y privacidad por mí
-611|Si LibreLinkUp pide aceptar nuevos términos de uso o su política de privacidad, GlucoWin los acepta en tu nombre. Desactivado: acéptalos tú en la app LibreLinkUp.
-612|Ocultar al compartir pantalla
-613|GlucoWin no aparece en Teams, Zoom, Discord, grabaciones ni capturas de pantalla, para que nadie vea tu glucosa sin querer. Desactívalo si quieres mostrarla, por ejemplo en un directo.
-614|LibreLinkUp, Dexcom y Medtrum no ofrecen una conexión oficial para PC: GlucoWin usa la de sus apps, que pueden cambiarla o bloquearla sin aviso. No uses GlucoWin como tu única alarma.
-615|Dexcom solo permite entrar con la cuenta principal, así que GlucoWin necesita su contraseña (se guarda cifrada en este PC). Si prefieres no darla, usa Nightscout.
-616|la clave no se puede abrir con esta cuenta de Windows
-617|no se pudo crear o usar la clave
-618|un archivo del historial no se puede leer
-619|no se pudo escribir en el disco
-620|Cifrado.
-621|Sin cifrar (desactivado por ti).
-622|⚠ El cifrado no funciona: {0}. Las lecturas nuevas desde {1} solo están en memoria y se perderán si cierras GlucoWin o se apaga el PC. Tus archivos cifrados se conservan.
-623|⚠ El cifrado no funciona: {0}. Tus archivos cifrados se conservan; las lecturas nuevas esperarán en memoria hasta que funcione.
-624|⚠ El cifrado no funciona: {0}. Las lecturas nuevas se guardan sin cifrar, como permitiste, y se cifrarán cuando vuelva a funcionar.
-625|⚠ Problema con el historial: {0}. Las lecturas nuevas desde {1} esperan en memoria; se reintenta cada minuto.
-626|⚠ Problema con el historial: {0}. El archivo no se toca; se reintenta cada minuto.
-627|GlucoWin: historial
-628|GlucoWin no puede guardar tu historial cifrado ahora mismo: {0}.\n\nTus archivos cifrados no se han tocado y las alarmas siguen funcionando.\n\n¿Guardar las lecturas nuevas sin cifrar hasta que se solucione?\n\nSí: se guardan en un archivo sin cifrar y se cifran en cuanto vuelva a funcionar.\nNo: se quedan solo en memoria mientras GlucoWin esté abierto; si lo cierras o se apaga el PC, se pierden.\n\nPuedes ver el estado en General > Datos.
-629|Algunas lecturas nuevas no se han podido guardar y solo están en memoria. Si cierras GlucoWin ahora, se perderán.\n\n¿Cerrar de todos modos?
-630|Estado del historial
-631|el archivo no tiene lecturas válidas ({0} filas no válidas)
-632|Lecturas que no se pudieron guardar en el disco: {0}. Mira General > Datos > Estado del historial y vuelve a restaurar cuando se solucione.
-633|Lecturas de personas que elegiste no restaurar: {0}.
-634|(sin nombre)
-635|Restaurar historial
-636|Elige a quién pertenecen las lecturas de este archivo. No se cambia nada hasta que pulses Restaurar.
-637|Restaurar
-638|Todas las lecturas del archivo
-639|Mismo ID de persona, pero en este PC se llama \"{0}\".
-640|No restaurar
-641|Cancelar
-642|— Elige —
-643|Esta copia de GlucoWin está dañada: no se pudieron verificar sus Términos y condiciones incorporados.\n\nDescarga GlucoWin de nuevo desde la página oficial.
-644|Beta pública
-645|GlucoWin está en beta pública. Las lecturas pueden llegar tarde o faltar, y las alertas pueden fallar. Sigue usando la app oficial de tu MCG o tu receptor. No dependas de GlucoWin para decisiones de tratamiento ni para alertas de emergencia.
-646|GlucoWin no está mostrando lecturas ni alarmas. Sigue usando tu dispositivo de glucosa oficial y su app, con sus alarmas.
-647|Más información
-648|Entendido
-649|Las alarmas de GlucoWin son complementarias: pueden llegar tarde o no sonar (conexión, sonido, suspensión o configuración de Windows). Mantén activadas las alarmas de tu app o receptor oficial, también por la noche.
-650|Límites conocidos: los servicios de glucosa pueden cambiar o bloquear su conexión sin aviso; las lecturas dependen de tu conexión, de tu PC y de esos servicios; las alarmas dependen del sonido y de la configuración de Windows. Los informes son estimaciones, no resultados de laboratorio.
-651|La ayuda se da en la medida de lo posible, en el tiempo libre del mantenedor, sin plazos de respuesta ni servicio de emergencias.
-652|Al informar de un problema, no incluyas contraseñas, datos personales, lecturas de glucosa ni capturas con información de salud.
-653|Problemas conocidos
-654|Enviar comentarios
-655|Términos y privacidad
-656|Aceptaste la versión {0} de los Términos ({1}) el {2}.
-657|No hay una aceptación registrada de estos Términos en este PC.
-658|El registro de tu aceptación se guarda solo en este PC, en la carpeta de datos de GlucoWin. No se envía a nadie, no forma parte de las copias ni de la configuración exportada, y no identifica quién aceptó.
-659|Ver los Términos
-660|Ver la Política de privacidad
-661|Guardar el comprobante de aceptación...
-662|Informar de un problema de seguridad
-663|Borrar el registro de aceptación...
-664|Registro de aceptación
-665|Al borrarlo, GlucoWin te pedirá aceptar los Términos la próxima vez que se inicie. Tu historial y tu configuración no cambian.
-666|No se pudo guardar: 
-667|¿Borrar el registro de tu aceptación de los Términos en este PC?\n\nGlucoWin seguirá funcionando ahora, y te pedirá aceptar los Términos la próxima vez que se inicie. Tu historial y tu configuración no cambian.
-668|No se pudo borrar: 
-669|GlucoWin: Términos y condiciones
-670|Bienvenido a GlucoWin
-671|Los Términos y condiciones han cambiado. Lee la versión nueva y acéptala para seguir usando GlucoWin. Tu aceptación anterior se conserva como estaba.
-672|No se pudo leer el registro de tu aceptación anterior en este PC, así que hay que aceptar los Términos de nuevo. El registro se guarda aparte; tu configuración y tu historial no cambian.
-673|VERSIÓN DE PRUEBA: estos Términos son un borrador sin validez y no se han publicado. No es una versión para distribuir.
-674|Aviso importante de seguridad médica
-675|GlucoWin es solo una pantalla complementaria de glucosa. Las lecturas y las alertas pueden ser inexactas, llegar tarde, faltar o no estar disponibles. No dependas de GlucoWin para decisiones médicas, para vigilancia de emergencias ni como tu único monitor o alarma de glucosa. Usa siempre tu dispositivo de glucosa oficial y su app, y sigue las indicaciones de tu profesional de la salud.
-676|borrador, sin fecha de entrada en vigor
-677|Términos y condiciones de GlucoWin
-678|Versión {0}
-679|En vigor desde: {0}
-680|Idioma: {0}
-681|Los Términos solo están disponibles en el idioma indicado; no hay una traducción revisada.
-682|Leer la Política de privacidad
-683|Versión publicada de estos Términos
-684|Política de privacidad en el sitio web
-685|Texto completo de los Términos y condiciones
-686|He leído y acepto los Términos y condiciones de GlucoWin.
-687|Entiendo que GlucoWin es solo complementario y que nunca debe ser mi único monitor ni mi única alarma de glucosa.
-688|Aceptar y continuar
-689|Rechazar y salir
-690|Guardar una copia de mi historial...
-691|No se pudo guardar tu aceptación en este PC, así que GlucoWin no puede iniciarse. Comprueba que hay espacio libre y que la carpeta de datos de GlucoWin se puede escribir, y vuelve a intentarlo, o pulsa Rechazar y salir.
-692|Algunos archivos del historial no se pudieron leer en este PC (por ejemplo, porque se cifraron con otra cuenta de Windows). No se han modificado.
-693|Política de privacidad de GlucoWin
-694|No se pudo verificar este documento.
-695|Cerrar
-696|Abrir la versión publicada
-697|GlucoWin ahora protege el registro de tu aceptación con tu cuenta de Windows. Revisa y acepta los Términos de nuevo en este PC. Tu historial de glucosa y tu configuración no cambian.
-698|Windows no pudo proteger el registro de tu aceptación con tu cuenta, así que no se ha guardado y GlucoWin no puede iniciarse. Cierra la sesión de Windows y vuelve a entrar, y vuelve a intentarlo, o pulsa Rechazar y salir.
-699|Esta copia de GlucoWin está dañada: no se pudieron verificar sus Términos y condiciones o su Política de privacidad incorporados.\n\nDescarga GlucoWin de nuevo desde la página oficial.
-700|¿Guardar una copia de tu historial antes de cerrar?
-701|No se pudo leer ninguna lectura del historial en este PC, así que no se ha guardado ninguna copia. Los archivos del historial no se han modificado.
-702|Parte del historial no se pudo leer en este PC: {0}. La copia estará INCOMPLETA. Los archivos del historial no se modificarán.\n\n¿Guardar una copia parcial de todos modos?
-703|Copia PARCIAL guardada: {0} lecturas. Faltan las partes del historial que no se pudieron leer.
-704|archivos ilegibles: {0}
-705|bloques dañados: {0}
-706|filas no válidas: {0}
-707|Guardar una copia SIN CIFRAR del historial
-708|Esta carpeta no se puede usar para exportar: es la carpeta de datos o del programa de GlucoWin. Elige otra carpeta.
-709|Este lugar no se puede usar de forma segura (un enlace, un nombre especial o una carpeta no válida). Elige otra carpeta.
-710|El servidor tarda demasiado en responder.
-711|La fuente devolvió un valor sin hora de medición: no se muestra.
-712|Próximo intento en {0} min.
-713|La copia del programa no coincide con el original.
-714|¿Borrar también tu configuración, tus contraseñas guardadas y tu historial de glucosa de este PC?\n\nNo: se conservan, por si vuelves a instalar GlucoWin.\nSí: se borran y no se pueden recuperar.
-715|GlucoWin se ha desinstalado y sus datos se han borrado de este PC.
-716|GlucoWin se ha desinstalado, pero {0} elementos no se pudieron quitar (puede que GlucoWin siguiera abierto). Vuelve a intentarlo después de reiniciar el PC.
-717|partes que ya no se pudieron leer antes (copias de recuperación): {0}
-718|⚠ Faltan lecturas en el historial: parte de un archivo estaba dañado o no se podía leer. Se guardó una copia de recuperación. Revísalo en \"Copias de recuperación\".
-719|¿Borrar todo el historial de glucosa guardado en este PC ({0} personas)?\n\nLas lecturas ya medidas no se volverán a descargar; las nuevas se guardarán a partir de ahora. Las copias que hayas exportado y las copias de seguridad de Windows o de la nube no se borran.
-720|También hay {0} copias de recuperación de historial dañado o ilegible.\n\nSí: borrar el historial y las copias de recuperación.\nNo: borrar el historial y conservar las copias.\nCancelar: no borrar nada.
-721|{0} archivos del historial no se pudieron borrar y siguen en la carpeta de datos de GlucoWin. Cierra los programas que puedan estar usándolos y vuelve a intentarlo.
-722|Historial borrado.
-723|La carpeta de GlucoWin no es segura (es un enlace).
-724|Solo se pueden usar archivos de este PC (no de una carpeta de red).
-725|El archivo es demasiado grande.
-726|El archivo cambió mientras se leía.
-727|No es una imagen JPG, PNG, BMP o GIF.
-728|La imagen es demasiado grande (máximo {0} × {0} píxeles).
-729|La imagen tiene demasiados fotogramas.
-730|No es un sonido WAV, MP3 o WMA.
-731|Has cambiado la cuenta o el servicio de la persona principal. Hay {0} lecturas guardadas de la cuenta anterior.\n\nSí: borrarlas de este PC, para no mezclarlas con las de la cuenta nueva (si es otra persona).\nNo: conservarlas (si es la misma persona, por ejemplo con otro email).
-732|Cancelar: no aplicar los cambios todavía.
-733|Desactivado: GlucoWin solo muestra a la persona de \"Fuente de datos\".
-734|La de \"Fuente de datos\". Opcional.
-735|\"Usar la cuenta de la persona principal\" sirve si sigues a varias personas con la misma cuenta: después pulsa \"Buscar\" y elige el paciente.
-736|Otra persona
-737|Persona que ya no está en la configuración
-738|partes del archivo cifrado estaban dañadas
-739|el archivo no se podía leer (otra clave o cuenta de Windows)
-740|filas no válidas en el archivo sin cifrar
-741|apartado al empezar con una clave nueva
-742|el archivo pertenecía a otra persona
-743|No hay copias de recuperación: no se ha encontrado ningún historial dañado.
-744|{0} copias de recuperación
-745|{0} sin revisar
-746|Lecturas que GlucoWin no pudo leer. Las copias de recuperación están en la carpeta de datos de GlucoWin, tal como estaban; las lecturas que se pudieron leer siguen en tu historial.
-747|Sí: marcar como revisado (las copias se conservan).\nNo: borrar las copias de recuperación (tu historial no se toca).\nCancelar: no cambiar nada.
-748|¿Borrar las copias de recuperación? Las lecturas que contienen y que no se pudieron leer se perderán.
-749|¿Empezar con una clave de cifrado nueva?\n\nTus archivos de historial cifrados actuales no se borran: se apartan como copias de recuperación, por si recuperas la cuenta de Windows o el PC donde se crearon. El historial de este PC empezará de nuevo (las lecturas recientes se volverán a descargar). GlucoWin se reiniciará.
-750|No se pudo crear la clave nueva:
-751|No se pudo usar el sonido:
-752|Windows intenta que GlucoWin no aparezca en Teams, Zoom, Discord, grabaciones ni capturas de pantalla, para que nadie vea tu glucosa sin querer. Algunos programas de captura pueden mostrarlo igualmente. Desactívalo si quieres mostrarla, por ejemplo en un directo.
-753|Windows no lo admite en este PC.
-754|Copias de recuperación
-755|Cuando parte de un historial está dañada o no se puede leer, GlucoWin guarda una copia del archivo tal como estaba y no la borra hasta que tú lo decides.
-756|Revisar...
-757|Clave de cifrado
-758|La clave de tu historial no se puede usar en esta cuenta de Windows (por ejemplo, tras restablecer la contraseña de Windows o copiar la carpeta de otro PC).
-759|Empezar con una clave nueva...
-760|No hay lecturas guardadas en este PC: no se ha creado ninguna copia.
-761|Configuración guardada. Por seguridad, la copia no incluye usuarios, contraseñas ni pacientes: tendrás que escribirlos otra vez después de importarla.
-762|Esta configuración hace GlucoWin menos privado:
-763|Por seguridad, esto no se importa (puedes volver a elegirlo después):
-764|{0} personas empiezan un historial nuevo, porque en este PC ya hay un historial con su identificador.
-765|¿Importar la configuración?
-766|Guardar una copia SIN CIFRAR del informe
-767|Aceptar términos y privacidad de LibreLinkUp por mí
-768|Aceptar certificados no válidos de Nightscout
-769|Usuarios y contraseñas guardados en otro PC o cuenta de Windows
-770|Sonido de alarma
-771|El historial de glucosa se guardará sin cifrar.
-772|GlucoWin se verá al compartir la pantalla o en grabaciones.
-773|Las lecturas se enviarán a PhoneBox.
-774|GlucoWin arrancará con Windows.
-775|Esta cuenta sigue a varios pacientes: elige uno en Fuente de datos (Buscar).
-776|El paciente elegido ya no aparece en esta cuenta: elígelo otra vez en Fuente de datos (Buscar).
-777|Dexcom: respuesta no válida.
-778|GlucoWin ya está abierto en otra sesión de Windows de esta cuenta (por ejemplo, por escritorio remoto). Ciérralo allí primero.
-779|Indicador de gestión de la glucosa: estima tu HbA1c de laboratorio a partir de la media del sensor, en % y en mmol/mol. Puede diferir de un análisis de laboratorio. Solo se muestra cuando el periodo abarca al menos 14 días naturales y las lecturas cubren al menos el 70 % de su tiempo; si no, aparece "Datos insuficientes".
-780|Esta ventana aparece porque el overlay está oculto y esta alarma solo se muestra con una animación.
-781|Solo es una pantalla informativa complementaria. No sirve para diagnosticar, decidir tratamientos, monitorizar la glucosa como sistema principal ni dar alertas de emergencia.
-782|Aplicar
-783|Configuración guardada. Por seguridad, la copia no incluye usuarios, contraseñas, pacientes ni datos de acceso dentro de las direcciones de servidor: tendrás que escribirlos otra vez después de importarla.
-784|El borrado no ha terminado: GlucoWin lo reintentará (también al volver a abrirlo) y, mientras tanto, ese historial no se muestra ni se guarda.
-785|El historial se borró cuando la hora de este PC estaba adelantada: hasta esa hora no se guardan lecturas nuevas. Comprueba la fecha y la hora de Windows.
-786|Elige esto solo si las dos conexiones son de la misma persona. Si no lo son, las lecturas de dos personas se mezclarían en el mismo historial, en los gráficos, las estadísticas y los informes.\n\n¿Es seguro la misma persona?
-787|Empezar un historial nuevo para esta conexión. El historial actual se conserva en este PC, pero no se muestra (recomendado).
-788|Empezar un historial nuevo y borrar el actual de este PC.
-789|Es la misma persona: seguir usando el historial actual.
-790|Has cambiado el servicio, la cuenta, el servidor o el paciente de {0}. GlucoWin no puede comprobar si la nueva conexión es de la misma persona.
-791|Hay cambios de conexión sin aplicar. Si cierras GlucoWin ahora, se descartan y se sigue usando la conexión actual.\n\n¿Cerrar de todos modos?
-792|Hay cambios de conexión sin aplicar. Si importas una configuración, se descartan.\n\n¿Continuar?
-793|Historial actual: {0} lecturas.
-794|Historial anterior, sin usar
-795|La hora de este PC no coincide con la de la fuente de datos: la última lectura parece del futuro y no se muestra. Comprueba la fecha y la hora de Windows.
-796|La persona principal empieza un historial nuevo, porque no se puede comprobar que la conexión importada sea la misma cuenta. El historial actual se conserva en este PC, sin usar.
-797|Los archivos se han borrado, pero no se pudo marcar el borrado como terminado: se comprobará al volver a abrir GlucoWin.
-798|No se ha podido leer entera la carpeta de datos: puede que algunos archivos no se borren.
-799|No se pudieron contar las copias de recuperación que se conservan.
-800|No se pudo cambiar el registro del borrado. Comprueba que haya espacio en el disco y vuelve a intentarlo.
-801|No se pudo comprobar que se hayan borrado todos los archivos, porque la carpeta de datos no se pudo leer entera.
-802|No se pudo guardar en el disco el registro del borrado, así que parte del historial no se ha borrado. Comprueba que haya espacio en el disco y vuelve a intentarlo.
-803|No se pudo guardar la nueva conexión en el disco, así que no ha cambiado nada. Comprueba que haya espacio en el disco y vuelve a intentarlo.
-804|No se puede leer el registro de un borrado del historial de {0}. GlucoWin no sabe si ese historial se estaba borrando, así que no lo muestra ni lo modifica.\n\nSí: conservar el historial y volver a mostrarlo.\nNo: borrar ese historial.\nCancelar: decidir más tarde.
-805|Puede haber copias de recuperación de historial dañado o ilegible (no se han podido contar).\n\nSí: borrar el historial y las copias de recuperación.\nNo: borrar el historial y conservar las copias.\nCancelar: no borrar nada.
-806|Se conservan {0} copias de recuperación.
-807|También se borran {0} historiales anteriores que ya no usa ninguna conexión.
-808|Tienes cambios sin aplicar en Fuente de datos.\n\nSí: aplicarlos ahora.\nNo: descartarlos (se sigue usando la conexión actual).\nCancelar: seguir editando.
-809|Tienes cambios sin aplicar en Personas.\n\nSí: aplicarlos ahora.\nNo: descartarlos (se siguen usando las conexiones actuales).\nCancelar: seguir editando.
-810|el registro de un borrado del historial no se puede leer; revisa las copias de recuperación
-811|la persona principal
-812|un borrado del historial no ha terminado; se reintentará
-813|{0} conexiones no tienen usuario: no se conectan hasta que lo escribas en Fuente de datos o Personas.
-814|{0} conexiones siguen con su historial actual: son la misma cuenta y el mismo servidor que ahora.
-815|{0} personas empiezan un historial nuevo, porque no se puede comprobar que sean la misma cuenta que ahora. Sus historiales actuales se conservan en este PC.
-816|¿Borrar de este PC el historial actual ({0} lecturas)? No se puede deshacer. Sus copias de recuperación se conservan.
-817|¿Borrar el historial de {0} de este PC? No se puede deshacer.
-818|Nota
-819|(en curso)
-820|(continúa después del periodo)
-821|Rango objetivo no válido
-822|El mínimo debe ser menor que el máximo. Este cambio no se guarda hasta corregirlo.
-823|El rango objetivo guardado no es válido: el mínimo no es menor que el máximo. Corrígelo aquí; mientras tanto no se muestran porcentajes por rango.
-824|Porcentaje del tiempo con datos
-825|Sin datos: {0} del periodo
-826|(hoy, parcial)
-827|Cobertura: {0}
-828|Cobertura (%)
-829|Hasta (sin incluir)
-830|Datos de {0} de {1} días
-831|Limitado: datos de menos de 2 días
-832|Ventana de cálculo: {0}
-833|Cobertura estimada: {0}
-834|Base de la cobertura
-835|La cobertura estimada se basa en el espaciado entre las lecturas guardadas. Los huecos regulares pueden hacer que parezca mayor de lo que fue.
-836|La duración de cada episodio se estima a partir del espaciado entre las lecturas guardadas.
-837|Cada media hora usa también la media hora anterior y la siguiente. Los días son las fechas de sus lecturas. Se marca como limitada si sus lecturas vienen de menos de 2 días, o de una sola noche cerca de medianoche.
-838|Unidad de los valores de Medtrum
-839|Sin comprobar (se leen en mmol/L)
-840|Comprobar con mi app...
-841|Comprobando con Medtrum...
-842|Medtrum: el valor {0} no encaja con la unidad elegida para Medtrum y no se muestra. Comprueba la unidad en la configuración de la conexión.
-843|Medtrum envía ahora el valor {0}, que GlucoWin leería como {1} ({2}).\n\n¿Coincide con lo que muestra ahora tu app de Medtrum?
-844|Medtrum envía ahora el valor {0}, que no es un valor de glucosa válido ni en mmol/L ni en mg/dL. Vuelve a comprobarlo cuando haya una lectura nueva.
-845|No se pudo leer el valor actual de Medtrum: {0}
-846|Unidad comprobada: GlucoWin leerá los valores de Medtrum en {0}.
-847|Si no coincide, espera a que tu app de Medtrum muestre una lectura nueva y vuelve a comprobarlo. Mientras tanto GlucoWin mantiene la unidad actual.
-848|Medtrum ha enviado un valor que no encaja con la unidad configurada, así que no se muestra.\n\n¿Comprobar ahora la unidad con tu app de Medtrum?
-849|Medtrum ha enviado para {0} un valor que no encaja con la unidad configurada, así que no se muestra. Comprueba la unidad en Personas.
-850|Compara el valor con tu app de Medtrum para confirmar la unidad. Una unidad equivocada no muestra valores falsos: no muestra ninguno.
-851|Elige primero el paciente.
-852|{0} de {1} días
-853|En periodos de 2 días o más también se muestra cuántos días del periodo tienen lecturas, por ejemplo 80 de 90 días: un día cuenta si tiene al menos una lectura.
-854|{0} de {1} h
-855|En periodos de menos de 2 días también se muestra cuántas horas del periodo tienen lecturas, por ejemplo 3 de 24 h: una hora cuenta si tiene al menos una lectura.
-856|Exportar a PDF
-857|Creado con GlucoWin el {0}. Solo informativo, no validado clínicamente: tu app del MCG, receptor o glucómetro sigue siendo la referencia.
-858|Página {0} de {1}
-859|{0}: datos
-860|Cielo
-861|Niebla
-862|Lavanda
-863|Papel
-864|Limitado: una sola observación nocturna
-865|El informe cambió mientras se exportaba (otra persona, otras fechas u otros datos). No se guardó nada: vuelve a exportarlo.
-866|Sin confirmar (no se muestran lecturas)
-867|Medtrum: confirma la unidad de esta conexión para ver sus lecturas.
-868|Las lecturas de esta conexión de Medtrum no se muestran hasta que confirmes la unidad.\n\n¿Comprobarla ahora con tu app de Medtrum?
-869|Las lecturas de Medtrum de {0} no se muestran hasta que confirmes la unidad en Personas.
-870|GlucoWin ahora pide confirmar la unidad de Medtrum. Tu conexión sigue leyendo los valores en mmol/L mientras no la confirmes.\n\n¿Comprobarla ahora con tu app de Medtrum?
-871|GlucoWin ahora pide confirmar la unidad de Medtrum. Las conexiones de {0} siguen leyendo los valores en mmol/L mientras no la confirmes en Personas.
-872|Persona:
-873|Se copió tu cuenta de {0} a {1}. Pulsa \"Buscar\", elige el paciente y luego \"Guardar y conectar\".
-874|También: {0}
-875|Esta ventana aparece porque el overlay no muestra a esta persona y esta alarma solo se muestra con una animación.
-876|{0} y {1} siguen al mismo paciente (o a ninguno elegido) con la misma cuenta de {2}. Pulsa \"Buscar\" y elige el paciente de {0}: cada persona necesita el suyo.
-877|{0} y {1} usan la misma conexión de {2}, así que mostrarían las mismas lecturas. Cambia o quita la conexión de {0}.
-878|Clave del widget de PhoneBox
-879|Se asigna al guardar
-880|Hasta que lo corrijas, los dos muestran las mismas lecturas. Cámbialo en Personas o en Fuente de datos.
-881|Elige el paciente de esta persona en Personas (Buscar): su cuenta se copió de la persona principal.
-882|No se pudo guardar en el disco el paciente que sigue esta cuenta, así que todavía no se toman lecturas. Se volverá a intentar en la próxima consulta; comprueba que haya espacio en el disco.
-883|Esta conexión ya tiene historial, pero GlucoWin no puede saber de qué paciente es. Elige el paciente (Buscar) en Fuente de datos o en Personas y decide qué hacer con el historial. Hasta entonces no se toman lecturas.
+322|LibreLinkUp: response without data.
+323|LibreLinkUp: you must accept the new terms of use (in the LibreLinkUp app or by enabling 'Accept terms automatically').
+324|LibreLinkUp: an action is required in the LibreLinkUp app (
+325|LibreLinkUp: an additional action is required in the LibreLinkUp app.
+326|LibreLinkUp did not return a token.
+327|LibreLinkUp: too many region redirects.
+328|Your LibreLinkUp account doesn't follow anyone yet: accept the invitation in the LibreLinkUp app.
+329|Enter your LibreLinkUp email and password in Settings.
+330|LibreLinkUp has no current value (is the sensor active and the Libre app connected?).
+331|Could not connect to LibreLinkUp.
+332|Wrong Dexcom username or password.
+333|Wrong Dexcom username or password (use the patient's account with Share enabled, not the follower's).
+334|Enter your Dexcom username and password in Settings.
+335|Dexcom returned no recent values.
+336|Dexcom: invalid values.
+337|Could not connect to Dexcom.
+338|Medtrum: there are no patients in this account.
+339|Enter your Medtrum EasyFollow username and password in Settings.
+340|Could not connect to Medtrum.
+341|Medtrum: no patients.
+342|Medtrum: no sensor data.
+343|Medtrum: new sensor warming up.
+344|Medtrum: the sensor needs calibration.
+345|Medtrum: no valid value.
+346|Medtrum: patient not found.
+347|Enter the Nightscout URL in Settings.
+348|Nightscout: no glucose values.
+349|Nightscout: invalid response.
+350|Nightscout: access denied (check the API secret or token).
+351|Demo
+352|Show or hide the password
+353|Dark
+354|Midnight
+355|Graphite
+356|Ocean
+357|Forest
+358|Purple
+359|Pink
+360|Light
+361|Sand
+362|High contrast
+363|Custom
+364|GlucoWin is still running
+365|It's next to the Windows clock. Right click the icon to exit.
+366|Alarms snoozed {0} min.
+367|GlucoWin: no data
+368|Alarm: {0}
+369|Where GlucoWin gets your glucose values from.
+370|Could not open the image: 
+371|Background image
+372|JPG, PNG, BMP or GIF. It is copied to the GlucoWin folder.
+373|Original appearance
+374|Dark theme, Segoe UI font, no background image.
+375|GlucoWin starts with Windows and shows the overlay.
+376|Data and log folder
+377|Open folder
+378|Delete all glucose history stored on this PC?
+379|GlucoWin {0} — Windows version inspired by GlucoDataHandler (pachi81).
+380|Not a medical device: do not make treatment decisions based only on this data.
+381|GlucoWin settings
+382|Settings imported. GlucoWin will restart.
+383|Invalid file: 
+384|GlucoWin could not start:
+385|Pulse
+386|Double beat (heart)
+387|Shake
+388|Bounce
+389|Swing
+390|Flash
+391|Glow
+392|Pulsing colour
+393|Animations by glucose level
+394|The overlay animates when glucose crosses the levels you choose. You can combine two animations.
+395|Animate when glucose is low
+396|Low level: equal to or lower than
+397|Animation 1
+398|Animation 2 (combined)
+399|Animation colour
+400|For Glow and Pulsing colour.
+401|Test low glucose animation
+402|Animate when glucose is high
+403|High level: equal to or higher than
+404|Test high glucose animation
+405|Intensity
+406|Notification mode (no sound)
+407|Alarms are only visual: the overlay flashes and the number animates. No sound or popups.
+408|What animates
+409|Only the glucose number
+410|The whole overlay
+411|General setting: switches ALL alarms to animation only (the overlay flashes and the number moves). No sound or popups.
+412|General notification mode is on: all alarms are only visual, without sound. Each alarm's alert type is ignored until you turn it off.
+413|Sound and animation
+414|Sound only
+415|Animation only (no sound)
+416|Alert type
+417|Now: animation only (general notification mode).
+418|Neon Mecha
+419|Siren (red and blue)
+420|Hazard stripes
+421|Scanner
+422|Red heartbeat
+423|Earthquake
+424|Rainbow
+425|Neon border
+426|Interference
+427|Flashing
+428|Alarm animation
+429|How the overlay animates while an alarm sounds or is shown.
+430|Test alarm animation
+431|Frame style
+432|Rounded
+433|Mecha (cut corners and neon)
+434|ALERT: LOW GLUCOSE
+435|ALERT: HIGH GLUCOSE
+436|People
+437|Person
+438|Name
+439|Off
+440|Follow the glucose of several people at once (family, children, partner...).
+441|Several people
+442|Follow several people
+443|Off: GlucoWin only shows the person in "Data source".
+444|Turn it on to add as many people as you want. Each one has their own account or server, history and alarms.
+445|Name of the main person
+446|The one in "Data source". Optional.
+447|Show everyone in the overlay
+448|One line per person under the main value.
+449|Person {0}
+450|Alarms for this person
+451|Uses the same levels and alerts as the Alarms page.
+452|Use the main person's account
+453|Remove person
+454|Remove {0}? Their settings and history on this PC will be deleted.
+455|"Use the main person's account" helps if you follow several people with the same account: then press "Search" and choose the patient.
+456|Add person
+457|You can add as many people as you want. Passwords are stored encrypted with your Windows user.
+458|Send to phone (PhoneBox)
+459|Send glucose and alarms to PhoneBox
+460|Shows your glucose on an Android phone connected to the PC. Needs PhoneBox running on this PC; if it isn't, nothing happens.
+461|Glucose
+462|Only for trusted local servers: turns off the connection's security check.
+463|Warning: with an http:// address or with 'Accept invalid certificates' on, others on your network can see your API secret and token. Use https:// whenever you can.
+464|Install GlucoWin on this PC?\n\nIt will be copied to your programs folder, with shortcuts in the Start menu and on the desktop, and will start with Windows. No administrator rights needed.\n\nYou can also do this later from GlucoWin's settings.
+465|Install on this PC
+466|Copies GlucoWin to your programs folder, creates shortcuts and adds it to Windows' installed apps.
+467|Install
+468|GlucoWin is installed on this PC. To uninstall it: Windows Settings > Apps > Installed apps > GlucoWin.
+469|Could not install: 
+470|Uninstall GlucoWin?\n\nYour settings and history are kept in {0}.
+471|GlucoWin has been uninstalled.
+472|Open GlucoWin
+473|Import...
+474|Export...
+475|Choose...
+476|stable
+477|high
+478|2.5 or earlier
+479|A new version of GlucoWin is available.\n\nInstalled: {0}\nNew: {1}\n\nUpdate now? GlucoWin will close and reopen. Your settings and history are kept.
+480|GlucoWin is still open and could not be closed.\n\nClose it (right-click its icon next to the clock > Exit), then open this file again to update.
+481|Export to CSV
+482|Exports the readings of the selected range.
+483|Main person
+484|There are no readings to export.
+485|Exported {0} readings to:\n{1}
+486|Could not export: 
+487|Date and time
+488|Keep history for
+489|Older readings are deleted from this PC. Minimum 8 days.
+490|Days
+491|Months
+492|Years
+493|Unlimited
+494|{0} readings from before {1} will be deleted.\n\nContinue?
+495|More
+496|14 days
+497|30 days
+498|90 days
+499|6 months
+500|1 year
+501|All
+502|Average by hour of day
+503|{0} readings
+504|Forked version of {0}, maintained by {1}.
+505|Hide menu
+506|Show menu
+507|Updates
+508|Check for updates once a day
+509|The first time GlucoWin opens each day, it checks GitHub for a new version and asks you before installing it.
+510|Check for updates now
+511|Current version: {0}
+512|Check
+513|Could not check for updates: 
+514|You have the latest version ({0}).
+515|GlucoWin {0} is available (you have {1}).\n\nDownload and install it now? GlucoWin will close and reopen with the new version. Your settings and history are kept.
+516|Could not download the update: 
+517|Readings by day
+518|Choose a date
+519|Previous day
+520|Next day
+521|The average of all readings in the selected period.
+522|Glucose Management Indicator: estimates your lab HbA1c from the sensor average, in % and mmol/mol. It can differ from a lab result.
+523|Coefficient of variation: how much glucose swings around the average (standard deviation ÷ average). 36 % or less is considered stable.
+524|Standard deviation: how far readings usually are from the average, in your units. Lower means steadier.
+525|Number of sensor readings in the selected period. With a reading every 5 minutes, a full day has 288.
+526|Readings by date range
+527|Start date
+528|End date
+529|Previous period
+530|Next period
+531|GMI by day
+532|Insufficient Data
+533|GMI from the 14 days up to each day
+534|14-day average
+535|Every reading of one day, from midnight to midnight, with no averaging. Pick the day with the arrows or the calendar, where days with readings have a dot.
+536|Every reading between the start and end dates, both included, with no averaging. Pick the same date twice to see a single day.
+537|Each point is that day's GMI (Glucose Management Indicator), worked out from the average of the readings in the 14 days up to and including that day. A day needs readings covering at least 70 % of the time in those 14 days; otherwise it is left out, and if no day qualifies the card shows "Insufficient Data". Today counts only up to now and is marked as partial.
+538|In range by day
+539|For each day of the range, a stacked bar: below range at the bottom, within your target range ({0}) in the middle and above range on top. Hover a bar to see the percentages and the number of readings.
+540|Percentage of readings in range ({0})
+541|Enlarge
+542|Back to the Dashboard
+543|Shown in an enlarged window
+544|Click here to show it on the Dashboard again
+545|The average glucose for each hour of the day (00:00 to 01:00, 01:00 to 02:00…) over all readings in the date range. It shows at which times of day you tend to run high or low. Hover a bar to see its average and the number of readings.
+546|Reports
+547|Glucose profile (AGP)
+548|Lows and highs by day
+549|In range by hour of day
+550|In range by day of the week
+551|Your typical day, with all readings in the range laid over 24 hours. The line is the median; the dark band holds the middle half of the readings (25–75 %) and the light band 90 % of them (5–95 %). A wide band means glucose at that time varies a lot from day to day.
+552|For each day, how many times you went below your target range ({0}) and how many times above it, for at least 15 minutes in a row. Hover a day to see the episodes and their total time.
+553|Each bar shows the percentage of time with data spent below, within or above your target range ({0}) for that hour. Time without data is excluded.
+554|Each bar shows the percentage of time with data spent below, within or above your target range ({0}) for that weekday. Hover to see the average and reading count.
+555|Median
+556|Low episodes: {0} ({1})
+557|High episodes: {0} ({1})
+558|Daily range
+559|Distribution
+560|For each day of the range, a bar from the lowest reading to the highest, with a line at the average. It shows how much glucose swung each day; the parts below, within and above your target range ({0}) are in their colours.
+561|The share of the range's readings that fell in each band of values, coloured like the values; your target range ({0}) is shaded. The more readings gather in that zone, the better.
+562|Date
+563@clock|Time
+564|Day of the week
+565|Low episodes
+566|Minutes below range
+567|High episodes
+568|Minutes above range
+569|Report exported to:\n{0}
+570|Support GlucoWin
+572|Donate with PayPal
+573|Redirect to another server blocked for security.
+574|Too many redirects.
+575|Server response too large.
+576|Your glucose history is now saved encrypted on this PC, with your Windows account.\n\nTo move it to another computer, use General > Data > History backup.
+577|Only applies to servers on this PC or your local network (addresses like 192.168.1.50): there it turns off the certificate check. It never applies to servers on the internet.
+578|The log (log.txt) helps solve problems. Older versions could save names or messages from the servers: you can delete it whenever you like.
+579|Delete logs
+580|Delete GlucoWin's log (log.txt and log.txt.old)? Your settings and history are not touched.
+581|Log deleted.
+582|Could not delete the log: 
+583|Encrypt history on this PC
+584|Your readings are saved encrypted with your Windows account and can only be read on this PC. To move them to another computer, use the history backup.
+585|Could not change the history of {0} people. It will be tried again when GlucoWin opens; your readings are kept.
+586|History backup
+587|Saves every reading of every person in one CSV file. Restore adds the readings that are missing; it never deletes or changes the ones already there.
+588|Save backup...
+589|Restore...
+590|Backup saved: {0} readings.
+591|The file is not encrypted: keep it somewhere safe.
+592|Could not save the backup: 
+593|the file is too large
+594|it is not a GlucoWin backup or export
+595|Readings restored: {0}. Already there: {1}.
+596|Invalid rows skipped: {0}.
+597|Readings of people not on this PC: {0} (add the person with the same name and restore again).
+598|Readings older than how long you keep history: {0}.
+599|Could not restore: 
+600|file too large
+601|invalid values: 
+602|The Nightscout URL is not valid.
+603|The Nightscout URL cannot include a user name, password, '?' or '#': type the token in its own field.
+604|Use https:// for Nightscout on the internet. http:// is only allowed on this PC or your local network (e.g. Juggluco / xDrip+).
+605|The settings contain an invalid server: choose the server again in Data source.
+606|GlucoWin {0} is available, but this version is not signed, so it will not be installed automatically.\n\nOpen the download page to update by hand?
+607|GlucoWin can't open the key of your encrypted history with this Windows account, so it can't read your saved readings right now.\n\nNothing has been deleted: the files are still in the data folder. Meanwhile, new readings are saved unencrypted.\n\nIf you moved to another PC or Windows account, restore a history backup.
+608|LibreLinkUp asks you to accept its new terms of use. Read and accept them in the LibreLinkUp app, or turn on 'Accept terms and privacy for me'.
+609|LibreLinkUp asks you to accept its privacy policy. Read and accept it in the LibreLinkUp app, or turn on 'Accept terms and privacy for me'.
+610|Accept terms and privacy for me
+611|If LibreLinkUp asks you to accept new terms of use or its privacy policy, GlucoWin accepts them on your behalf. Off: accept them yourself in the LibreLinkUp app.
+612|Hide when sharing the screen
+613|GlucoWin doesn't appear in Teams, Zoom, Discord, recordings or screenshots, so nobody sees your glucose by accident. Turn it off if you want to show it, for example on a live stream.
+614|LibreLinkUp, Dexcom and Medtrum offer no official connection for PCs: GlucoWin uses the one their apps use, which they can change or block without notice. Don't use GlucoWin as your only alarm.
+615|Dexcom only allows signing in with the main account, so GlucoWin needs its password (stored encrypted on this PC). If you'd rather not give it, use Nightscout.
+616|the key can't be opened with this Windows account
+617|the key couldn't be created or used
+618|a history file can't be read
+619|couldn't write to the disk
+620|Encrypted.
+621|Not encrypted (turned off by you).
+622|⚠ Encryption isn't working: {0}. New readings since {1} are only in memory and will be lost if you close GlucoWin or the PC shuts down. Your encrypted files are kept.
+623|⚠ Encryption isn't working: {0}. Your encrypted files are kept; new readings will wait in memory until it works.
+624|⚠ Encryption isn't working: {0}. New readings are being saved unencrypted, as you allowed, and will be encrypted when it works again.
+625|⚠ History problem: {0}. New readings since {1} are waiting in memory; retrying every minute.
+626|⚠ History problem: {0}. The file is left untouched; retrying every minute.
+627|GlucoWin: history
+628|GlucoWin can't save your history encrypted right now: {0}.\n\nYour encrypted files haven't been touched, and alarms keep working.\n\nSave new readings unencrypted until this is fixed?\n\nYes: they're saved in an unencrypted file and encrypted as soon as it works again.\nNo: they stay in memory only while GlucoWin is open; if you close it or the PC shuts down, they're lost.\n\nYou can see the status in General > Data.
+629|Some new readings couldn't be saved and are only in memory. If you close GlucoWin now, they'll be lost.\n\nClose anyway?
+630|History status
+631|the file has no valid readings ({0} invalid rows)
+632|Readings that couldn't be saved to disk: {0}. Check General > Data > History status and restore again once it's fixed.
+633|Readings of people you chose not to restore: {0}.
+634|(no name)
+635|Restore history
+636|Choose whose readings these are. Nothing changes until you click Restore.
+637|Restore
+638|All readings in the file
+639|Same person ID, but on this PC the name is \"{0}\".
+640|Don't restore
+641|Cancel
+642|— Choose —
+643|This copy of GlucoWin is damaged: its built-in Terms and Conditions could not be verified.\n\nDownload GlucoWin again from the official page.
+644|Public Beta
+645|GlucoWin is in Public Beta. Readings can be delayed or missing, and alerts may fail. Keep using your official CGM app or receiver. Do not rely on GlucoWin for treatment decisions or emergency alerts.
+646|GlucoWin is not showing readings or alarms. Keep using your official glucose monitoring device and its app, with its alarms.
+647|Learn more
+648|Got it
+649|GlucoWin's alarms are supplementary: they can be late or not sound at all (connection, sound, sleep or Windows settings). Keep your official app's or receiver's alarms on, at night too.
+650|Known limitations: glucose services can change or block their connection without notice; readings depend on your connection, your PC and those services; alarms depend on Windows sound and settings. Reports are estimates, not laboratory results.
+651|Support is best effort, in the maintainer's spare time, with no response times and no emergency service.
+652|When reporting a problem, leave out passwords, personal details, glucose readings and screenshots with health information.
+653|Known issues
+654|Send feedback
+655|Terms and privacy
+656|You accepted version {0} of the Terms ({1}) on {2}.
+657|No acceptance of these Terms is recorded on this PC.
+658|The record of your acceptance is kept only on this PC, in GlucoWin's data folder. It is not sent to anyone, is not part of backups or exported settings, and does not identify who accepted.
+659|View the Terms
+660|View the Privacy Policy
+661|Save acceptance receipt...
+662|Report a security issue
+663|Delete the acceptance record...
+664|Acceptance record
+665|If you delete it, GlucoWin asks you to accept the Terms the next time it starts. Your history and settings don't change.
+666|Could not save: 
+667|Delete the record of your acceptance of the Terms on this PC?\n\nGlucoWin keeps working now, and asks you to accept the Terms the next time it starts. Your history and settings don't change.
+668|Could not delete: 
+669|GlucoWin: Terms and Conditions
+670|Welcome to GlucoWin
+671|The Terms and Conditions have changed. Read the new version and accept it to keep using GlucoWin. Your earlier acceptance is kept as it was.
+672|The record of your earlier acceptance on this PC could not be read, so the Terms need to be accepted again. The record is kept aside; your settings and history don't change.
+673|PREVIEW BUILD: these Terms are a draft with no effect and have not been published. Not for distribution.
+674|Important medical safety notice
+675|GlucoWin is intended as a supplementary glucose display only. Readings and alerts may be inaccurate, delayed, missing or unavailable. Do not rely on GlucoWin for medical decisions, emergency monitoring or as your sole glucose monitor or alarm. Always use your official glucose monitoring device/application and follow your healthcare professional's guidance.
+676|draft, no effective date
+677|GlucoWin Terms and Conditions
+678|Version {0}
+679|Effective date: {0}
+680|Language: {0}
+681|The Terms are only available in the language shown; there is no reviewed translation.
+682|Read the Privacy Policy
+683|Published version of these Terms
+684|Privacy Policy on the website
+685|Full text of the Terms and Conditions
+686|I have read and agree to the GlucoWin Terms and Conditions.
+687|I understand that GlucoWin is supplementary only and must never be my sole glucose monitor or alarm.
+688|Agree && Continue
+689|Decline && Exit
+690|Save a copy of my history...
+691|Your acceptance could not be saved on this PC, so GlucoWin can't start. Check that there is free space and that GlucoWin's data folder can be written to, then try again, or choose Decline & Exit.
+692|Some history files could not be read on this PC (for example, because they were encrypted with another Windows account). They were not changed.
+693|GlucoWin Privacy Policy
+694|This document could not be verified.
+695|Close
+696|Open the published version
+697|GlucoWin now protects your acceptance record with your Windows account. Please review and accept the Terms again on this PC. Your glucose history and settings are not affected.
+698|Windows could not protect your acceptance record with your account, so it was not saved and GlucoWin cannot start. Sign out of Windows and back in, then try again, or click Decline and exit.
+699|This copy of GlucoWin is damaged: its built-in Terms and Conditions or Privacy Policy could not be verified.\n\nDownload GlucoWin again from the official page.
+700|Save a copy of your history before closing?
+701|No readings could be read from the history on this PC, so no copy was saved. The history files have not been changed.
+702|Part of the history could not be read on this PC: {0}. The copy will be INCOMPLETE. The history files will not be changed.\n\nSave a partial copy anyway?
+703|PARTIAL copy saved: {0} readings. The parts of the history that could not be read are missing.
+704|unreadable files: {0}
+705|damaged blocks: {0}
+706|invalid rows: {0}
+707|Save an UNENCRYPTED copy of the history
+708|This folder can't be used for exports: it's GlucoWin's data or program folder. Choose another folder.
+709|This location can't be used safely (a link, a special name or an invalid folder). Choose another folder.
+710|The server is taking too long to respond.
+711|The source returned a value without a measurement time: it isn't shown.
+712|Next attempt in {0} min.
+713|This copy of the program doesn't match the original.
+714|Also delete your settings, saved passwords and glucose history from this PC?\n\nNo: they're kept, in case you install GlucoWin again.\nYes: they're deleted and can't be recovered.
+715|GlucoWin has been uninstalled and its data has been deleted from this PC.
+716|GlucoWin has been uninstalled, but {0} items couldn't be removed (GlucoWin may still have been open). Try again after restarting the PC.
+717|parts that already couldn't be read earlier (recovery copies): {0}
+718|⚠ Readings are missing from the history: part of a file was damaged or couldn't be read. A recovery copy was saved. Review it in \"Recovery copies\".
+719|Delete all glucose history stored on this PC ({0} people)?\n\nReadings already taken won't be downloaded again; new ones will be saved from now on. Copies you have exported and Windows or cloud backups are not deleted.
+720|There are also {0} recovery copies of damaged or unreadable history.\n\nYes: delete the history and the recovery copies.\nNo: delete the history and keep the copies.\nCancel: delete nothing.
+721|{0} history files couldn't be deleted and are still in GlucoWin's data folder. Close any programs that may be using them and try again.
+722|History deleted.
+723|The GlucoWin folder is not safe (it is a link).
+724|Only files on this PC can be used (not from a network folder).
+725|The file is too large.
+726|The file changed while it was being read.
+727|It isn't a JPG, PNG, BMP or GIF image.
+728|The image is too large (maximum {0} × {0} pixels).
+729|The image has too many frames.
+730|It isn't a WAV, MP3 or WMA sound.
+731|You changed the main person's account or service. There are {0} saved readings from the previous account.\n\nYes: delete them from this PC, so they don't get mixed with the new account's readings (if it's another person).\nNo: keep them (if it's the same person, for example with another email).
+732|Cancel: don't apply the changes yet.
+733|Off: GlucoWin only shows the person in \"Data source\".
+734|The one in \"Data source\". Optional.
+735|\"Use the main person's account\" helps if you follow several people with the same account: then press \"Search\" and choose the patient.
+736|Another person
+737|Person no longer in the settings
+738|parts of the encrypted file were damaged
+739|the file couldn't be read (different key or Windows account)
+740|invalid rows in the unencrypted file
+741|set aside when starting with a new key
+742|the file belonged to another person
+743|No recovery copies: no damaged history has been found.
+744|{0} recovery copies
+745|{0} not reviewed
+746|Readings GlucoWin couldn't read. The recovery copies are in GlucoWin's data folder, exactly as they were; the readings that could be read are still in your history.
+747|Yes: mark as reviewed (the copies are kept).\nNo: delete the recovery copies (your history is not touched).\nCancel: change nothing.
+748|Delete the recovery copies? The readings they contain that couldn't be read will be lost.
+749|Start with a new encryption key?\n\nYour current encrypted history files are not deleted: they're set aside as recovery copies, in case you get back the Windows account or the PC where they were created. The history on this PC will start over (recent readings will be downloaded again). GlucoWin will restart.
+750|Could not create the new key:
+751|Could not use the sound:
+752|Windows tries to keep GlucoWin out of Teams, Zoom, Discord, recordings and screenshots, so nobody sees your glucose by accident. Some capture programs may show it anyway. Turn it off if you want to show it, for example on a live stream.
+753|Windows doesn't support this on this PC.
+754|Recovery copies
+755|When part of a history is damaged or can't be read, GlucoWin keeps a copy of the file as it was and doesn't delete it until you decide.
+756|Review...
+757|Encryption key
+758|Your history key can't be used with this Windows account (for example, after resetting the Windows password or copying the folder from another PC).
+759|Start with a new key...
+760|There are no readings saved on this PC: no copy was created.
+761|Settings saved. For security, the copy doesn't include usernames, passwords or patients: you'll need to enter them again after importing it.
+762|These settings make GlucoWin less private:
+763|For security, this isn't imported (you can choose it again afterwards):
+764|{0} people start a new history, because this PC already has a history with their identifier.
+765|Import the settings?
+766|Save an UNENCRYPTED copy of the report
+767|Accept LibreLinkUp terms and privacy for me
+768|Accept invalid Nightscout certificates
+769|Usernames and passwords saved on another PC or Windows account
+770|Alarm sound
+771|Glucose history will be saved unencrypted.
+772|GlucoWin will be visible when sharing the screen or in recordings.
+773|Readings will be sent to PhoneBox.
+774|GlucoWin will start with Windows.
+775|This account follows several patients: choose one in Data source (Search).
+776|The chosen patient no longer appears in this account: choose them again in Data source (Search).
+777|Dexcom: invalid response.
+778|GlucoWin is already open in another Windows session of this account (for example, through remote desktop). Close it there first.
+779|Glucose Management Indicator: estimates your lab HbA1c from the sensor average, in % and mmol/mol. It can differ from a lab result. It is only shown when the period spans at least 14 calendar days and readings cover at least 70 % of its time; otherwise it says "Insufficient Data".
+780|This window appears because the overlay is hidden and this alarm is only shown as an animation.
+781|Supplementary informational display only. Not for diagnosis, treatment decisions, primary monitoring or emergency alerts.
+782|Apply
+783|Settings saved. For security, the copy doesn't include user names, passwords, patients or sign-in details inside server addresses: you'll need to enter them again after importing it.
+784|The deletion hasn't finished: GlucoWin will try again (also when it's opened again), and until then that history is neither shown nor saved.
+785|The history was deleted while this PC's clock was ahead: no new readings are saved until that time. Check the Windows date and time.
+786|Choose this only if both connections belong to the same person. If they don't, two people's readings would be mixed in the same history, in the charts, the statistics and the reports.\n\nAre you sure it's the same person?
+787|Start a new history for this connection. The current history is kept on this PC but isn't shown (recommended).
+788|Start a new history and delete the current one from this PC.
+789|It's the same person: keep using the current history.
+790|You changed the service, account, server or patient of {0}. GlucoWin can't check whether the new connection belongs to the same person.
+791|There are unapplied connection changes. If you close GlucoWin now, they're discarded and the current connection stays in use.\n\nClose anyway?
+792|There are unapplied connection changes. If you import settings, they're discarded.\n\nContinue?
+793|Current history: {0} readings.
+794|Earlier history, unused
+795|This PC's clock doesn't match the data source's: the latest reading seems to be from the future and isn't shown. Check the Windows date and time.
+796|The main person starts a new history, because GlucoWin can't check that the imported connection is the same account. The current history is kept on this PC, unused.
+797|The files were deleted, but the deletion couldn't be marked as finished: it will be checked when GlucoWin is opened again.
+798|The data folder couldn't be read completely: some files may not be deleted.
+799|The recovery copies that are kept couldn't be counted.
+800|The deletion record couldn't be changed. Check there's space on the disk and try again.
+801|GlucoWin couldn't check that all files were deleted, because the data folder couldn't be read completely.
+802|The deletion record couldn't be saved to disk, so part of the history wasn't deleted. Check there's space on the disk and try again.
+803|The new connection couldn't be saved to disk, so nothing has changed. Check there's space on the disk and try again.
+804|The record of a deletion of {0}'s history can't be read. GlucoWin doesn't know whether that history was being deleted, so it doesn't show or change it.\n\nYes: keep the history and show it again.\nNo: delete that history.\nCancel: decide later.
+805|There may be recovery copies of damaged or unreadable history (they couldn't be counted).\n\nYes: delete the history and the recovery copies.\nNo: delete the history and keep the copies.\nCancel: delete nothing.
+806|{0} recovery copies are kept.
+807|{0} earlier histories that no connection uses any more are also deleted.
+808|You have unapplied changes in Data source.\n\nYes: apply them now.\nNo: discard them (the current connection stays in use).\nCancel: keep editing.
+809|You have unapplied changes in People.\n\nYes: apply them now.\nNo: discard them (the current connections stay in use).\nCancel: keep editing.
+810|the record of a history deletion can't be read; check the recovery copies
+811|the main person
+812|a history deletion hasn't finished; it will be retried
+813|{0} connections have no user name: they don't connect until you enter it in Data source or People.
+814|{0} connections keep their current history: they're the same account and server as now.
+815|{0} people start a new history, because GlucoWin can't check that they're the same account as now. Their current histories are kept on this PC.
+816|Delete the current history ({0} readings) from this PC? This can't be undone. Its recovery copies are kept.
+817|Delete {0}'s history from this PC? This can't be undone.
+818|Note
+819|(ongoing)
+820|(continues after the period)
+821|Invalid target range
+822|The minimum must be lower than the maximum. This change isn't saved until you correct it.
+823|The saved target range isn't valid: the minimum isn't lower than the maximum. Correct it here; until then, no range percentages are shown.
+824|Share of the time with data
+825|No data: {0} of the period
+826|(today, partial)
+827|Coverage: {0}
+828|Coverage (%)
+829|To (not included)
+830|Data from {0} of {1} days
+831|Limited: data from fewer than 2 days
+832|Calculated from: {0}
+833|Estimated coverage: {0}
+834|Coverage basis
+835|Estimated coverage uses the spacing between stored readings. Regular gaps can make coverage appear higher than it was.
+836|The length of each episode is estimated from the spacing between stored readings.
+837|Each half hour also uses the half hours before and after it. Its days are the dates of its readings. It is marked as limited when its readings come from fewer than 2 days, or from a single night around midnight.
+838|Unit of Medtrum values
+839|Not checked (read as mmol/L)
+840|Check with my app...
+841|Checking with Medtrum...
+842|Medtrum: the value {0} doesn't fit the unit set for Medtrum, so it isn't shown. Check the unit in the connection settings.
+843|Medtrum is sending the value {0}, which GlucoWin would read as {1} ({2}).\n\nDoes that match what your Medtrum app shows right now?
+844|Medtrum is sending the value {0}, which isn't a valid glucose value in mmol/L or mg/dL. Check again when there's a new reading.
+845|Couldn't read Medtrum's current value: {0}
+846|Unit checked: GlucoWin will read Medtrum's values in {0}.
+847|If it doesn't match, wait until your Medtrum app shows a new reading and check again. Until then GlucoWin keeps the current unit.
+848|Medtrum sent a value that doesn't fit the unit set for it, so it isn't shown.\n\nCheck the unit with your Medtrum app now?
+849|Medtrum sent a value for {0} that doesn't fit the unit set for it, so it isn't shown. Check the unit in People.
+850|Compare the value with your Medtrum app to confirm the unit. A wrong unit never shows false values: it shows none.
+851|Choose the patient first.
+852|{0} of {1} days
+853|For periods of 2 days or more, it also shows how many days of the period have readings, for example 80 of 90 days: a day counts if it has at least one reading.
+854|{0} of {1} h
+855|For periods shorter than 2 days, it also shows how many hours of the period have readings, for example 3 of 24 h: an hour counts if it has at least one reading.
+856|Export to PDF
+857|Created with GlucoWin on {0}. For information only, not clinically validated: your CGM app, receiver or meter remains the reference.
+858|Page {0} of {1}
+859|{0}: data
+860|Sky
+861|Mist
+862|Lavender
+863|Paper
+864|Limited: a single overnight observation
+865|The report changed while it was being exported (another person, other dates or other data). Nothing was saved: please export it again.
+866|Not confirmed (no readings shown)
+867|Medtrum: confirm this connection's unit to see its readings.
+868|This Medtrum connection's readings aren't shown until you confirm the unit.\n\nCheck it now with your Medtrum app?
+869|{0}'s Medtrum readings aren't shown until you confirm the unit in People.
+870|GlucoWin now asks you to confirm Medtrum's unit. Your connection keeps reading values as mmol/L until you confirm it.\n\nCheck it now with your Medtrum app?
+871|GlucoWin now asks you to confirm Medtrum's unit. The connections of {0} keep reading values as mmol/L until you confirm it in People.
+872|Person:
+873|Your {0} account was copied to {1}. Click \"Search\", choose the patient, then \"Save and connect\".
+874|Also: {0}
+875|This window appears because the overlay doesn't show this person and this alarm is only shown as an animation.
+876|{0} and {1} follow the same patient (or none chosen) with the same {2} account. Click \"Search\" and choose {0}'s patient: each person needs their own.
+877|{0} and {1} use the same {2} connection, so they would show the same readings. Change or remove {0}'s connection.
+878|PhoneBox widget key
+879|Given when saved
+880|Until you fix it, both show the same readings. Change it in People or Data source.
+881|Choose this person's patient in People (Search): their account was copied from the main person.
+882|The patient this account follows could not be saved on this PC's disk, so no readings are taken in yet. GlucoWin will try again at the next check; make sure there is free disk space.
+883|This connection already has a history, but GlucoWin can't tell which patient it belongs to. Choose the patient (Search) in Data source or People, and decide what to do with the history. Until then, no readings are taken in.
 884|(cont.)
-885|(continuación)
-886|Actual
-887|Al menos 15 minutos seguidos por debajo o por encima del rango objetivo.
-888|Banda sombreada: tu rango objetivo. Un hueco en la línea: no hay lecturas. En periodos largos cada punto es una media y la línea clara muestra la lectura más baja y la más alta.
-889|Cada valor de glucosa guardado, con su hora local, sin promedios.
-890|Cambio
-891|Cancelado. No se guardó nada.
-892|Carta (Letter)
-893|Cobertura
-894|Cobertura de datos
-895|Coeficiente de variación: la desviación estándar dividida por la media, en porcentaje.
-896|Comparación con el periodo anterior
-897|Comparar con el periodo anterior
-898|Cuánto se alejan las lecturas de la media, en la unidad de glucosa.
-899|Datos en {0} de {1} días
-900|Datos en {0} de {1} h
-901|Desviación estándar
-902|Desviación estándar (DE)
-903|El GMI es una estimación, distinta de la HbA1c de laboratorio.
-904|El periodo puede tener como máximo {0} días. Acorta el intervalo.
-905|El periodo termina ahora: hoy aún no ha terminado.
-906|El porcentaje del tiempo con datos en que la glucosa estuvo dentro del rango objetivo.
-907|El rango elegido en la tarjeta del panel.
-908|El tiempo con la glucosa por encima del límite superior o por debajo del inferior, incluidos los valores muy altos o muy bajos.
-909|Elige al menos una sección del informe para continuar.
-910|Elige la fecha de inicio y la de fin.
-911|Elige un periodo de 7, 14, 30 o 90 días, o fechas personalizadas.
-912|Elige una fecha de inicio a partir del año 2000.
-913|Episodio bajo o alto
-914|Fechas personalizadas
-915|Glosario
-916|Glosario de términos
-917|Glucosa media
-918|Gráfico del historial
-919|Guardar PDF…
-920|Hora local
-921|Imprimir…
-922|Indicador de gestión de la glucosa (GMI)
-923|Informe para la consulta médica
-924|La diferencia entre dos porcentajes. Pasar del 68 % al 76 % es un aumento de 8 puntos porcentuales.
-925|La fecha de fin es anterior a la de inicio. Elige una fecha de fin igual o posterior.
-926|La fecha de fin es posterior a hoy. Elige hoy o una fecha anterior.
-927|La línea es la mediana; las bandas contienen el 50 % y el 90 % centrales de las lecturas de cada media hora. Las medias horas sin datos suficientes quedan vacías.
-928|La media de las lecturas de glucosa del periodo elegido.
-929|La parte del periodo con lecturas de glucosa. Se estima a partir del espaciado entre las lecturas guardadas.
-930|Lecturas registradas
-931|Lecturas {0}–{1} de {2}
-932|Los límites inferior y superior de glucosa que se muestran en el informe.
-933|MCG
-934|Medida
-935|Miligramos por decilitro, la unidad de glucosa usada en este informe.
-936|Milimoles por litro, la unidad de glucosa usada en este informe.
-937|Monitorización continua de glucosa. Un sensor registra lecturas de glucosa a lo largo del día.
-938|Muy bajo y muy alto
-939|No hay lecturas en el periodo anterior ({0}): no se puede comparar.
-940|No hay lecturas en este periodo.
-941|No hay ninguna impresora instalada. Usa Guardar PDF para guardar el informe.
-942|No se pudo imprimir:
-943|No se pudo preparar la vista previa.
-944|Nombre en el informe (opcional)
-945|Objetivo {0}
-946|Ocultar el nombre de la persona
-947|Patrones diarios (AGP)
-948|Periodo del informe
-949|Por debajo de 54 mg/dL (3,0 mmol/L) y por encima de 250 mg/dL (13,9 mmol/L).
-950|Por debajo del rango
-951|Por encima del rango
-952|Por encima y por debajo del rango
-953|Preparando la página {0} de {1}…
-954|Privacidad
-955|Puntos porcentuales (pp)
-956|Página anterior
-957|Página siguiente
-958|Páginas opcionales
-959|Resumen de estadísticas
-960|Secciones del informe
-961|Solo para este informe. Déjalo vacío para no incluirlo.
-962|Tiempo en los rangos de glucosa
-963|Tiempo en rango
-964|Tiempo en rango (TIR)
-965|Todas las lecturas del periodo sobre un solo día de 24 horas: la línea es la mediana y las bandas contienen el 50 % y el 90 % centrales de las lecturas.
-966|Un informe de un periodo para llevar a la consulta: estadísticas, comparación, historial y AGP.
-967|Una estimación a partir de la glucosa media del sensor. Puede ser distinta de un resultado de HbA1c de laboratorio.
-968|Vista previa de impresión
+885|(continued)
+886|Current
+887|At least 15 minutes in a row below or above the target range.
+888|Shaded band: your target range. A gap in the line: no readings. Over long periods each point is an average, and the light line shows the lowest and highest reading.
+889|Every stored glucose value, with its local time, without averaging.
+890|Change
+891|Cancelled. Nothing was saved.
+892|Letter
+893|Coverage
+894|Data coverage
+895|Coefficient of variation: the standard deviation divided by the average, as a percentage.
+896|Previous period comparison
+897|Compare previous period
+898|How far readings spread from the average, in the glucose unit.
+899|Data on {0} of {1} days
+900|Data in {0} of {1} h
+901|Standard deviation
+902|Standard deviation (SD)
+903|GMI is an estimate, distinct from laboratory HbA1c.
+904|The period can be at most {0} days. Choose a shorter range.
+905|The period ends now: today is not over yet.
+906|The percentage of the time with data when glucose was within the target range.
+907|The range chosen on the Dashboard card.
+908|The time with glucose above the upper limit or below the lower limit, including very high and very low values.
+909|Choose at least one report section to continue.
+910|Choose the start and end dates.
+911|Choose a period of 7, 14, 30 or 90 days, or custom dates.
+912|Choose a start date in the year 2000 or later.
+913|Low or high episode
+914|Custom dates
+915|Glossary
+916|Glossary of terms
+917|Average glucose
+918|History graph
+919|Save PDF…
+920|Local time
+921|Print…
+922|Glucose management indicator (GMI)
+923|Doctor Visit Report
+924|The difference between two percentages. Going from 68% to 76% is an increase of 8 percentage points.
+925|The end date is before the start date. Choose an end date on or after the start date.
+926|The end date is after today. Choose today or an earlier date.
+927|The line is the median; the bands hold the middle 50% and 90% of each half hour's readings. Half hours without enough data are left empty.
+928|The average of the glucose readings in the chosen period.
+929|The part of the period with glucose readings. It is estimated from the spacing between the stored readings.
+930|Raw readings
+931|Readings {0}–{1} of {2}
+932|The lower and upper glucose limits shown in the report.
+933|CGM
+934|Metric
+935|Milligrams per decilitre, the glucose unit used in this report.
+936|Millimoles per litre, the glucose unit used in this report.
+937|Continuous glucose monitoring. A sensor records glucose readings throughout the day.
+938|Very low and very high
+939|No readings in the previous period ({0}): no comparison is possible.
+940|No readings in this period.
+941|No printer is installed. Use Save PDF to save the report.
+942|Could not print:
+943|The preview could not be prepared.
+944|Name on report (optional)
+945|Target {0}
+946|Hide person’s name
+947|Daily patterns (AGP)
+948|Report period
+949|Below 54 mg/dL (3.0 mmol/L) and above 250 mg/dL (13.9 mmol/L).
+950|Below range
+951|Above range
+952|Above and below range
+953|Preparing page {0} of {1}…
+954|Privacy
+955|Percentage points (pp)
+956|Previous page
+957|Next page
+958|Optional pages
+959|Statistics summary
+960|Report sections
+961|Only for this report. Leave blank to omit.
+962|Time in glucose ranges
+963|Time in range
+964|Time in range (TIR)
+965|All readings of the period laid over a single 24-hour day: the line is the median and the bands hold the middle 50% and 90% of the readings.
+966|A report of a period to take to an appointment: statistics, comparison, history and AGP.
+967|An estimate from the sensor's average glucose. It can differ from a laboratory HbA1c result.
+968|Print preview
 969|pp
-970|pp = puntos porcentuales.
-971|{0} días
-972|{0} páginas de vista previa · Imprimir o PDF
-973|La persona, el historial o la selección del panel cambiaron. Cierra esta ventana y vuelve a abrirla para exportar los datos actuales.
-974|Aviso: puede que falten lecturas en este historial. Una parte estaba dañada o no se pudo leer, así que los resultados de este informe pueden estar incompletos.
-975|Aviso: no se pudo comprobar si faltan lecturas en este historial. Los resultados de este informe podrían estar incompletos.
-976|El nombre es demasiado largo para caber en las páginas del informe. Acórtalo para poder imprimir o guardar el PDF.
-977|El nombre de la persona es demasiado largo para caber en las páginas del informe. Marca «Ocultar el nombre de la persona» para poder imprimir o guardar el PDF.
-978|No se pudo usar la impresora y no se imprimió nada. Puedes usar Guardar PDF para guardar el informe e imprimirlo después.
-979|La impresión falló mientras se enviaba a la impresora. Puede que algunas páginas ya se hayan impreso: revisa la impresora antes de volver a intentarlo. También puedes usar Guardar PDF.
-980|Empieza con lo elegido en la tarjeta del panel. Cambiarlo aquí no cambia la tarjeta.
-981|Imprimir
-982|Impresora
-983|Páginas
-984|Todas las páginas ({0})
-985|Página actual ({0})
-986|Copias
-987|Horizontal
-988|Los informes se imprimen siempre en horizontal.
-989|Elige páginas entre 1 y {0}, con la primera antes de la última.
-990|Elige una impresora.
-991|No se pudo comprobar qué papel admite esta impresora. Elige otra impresora, o cancela y guarda un PDF.
-992|Esta impresora no tiene papel {0}. Elige otra impresora, o cancela para cambiar el papel en la vista previa o guardar un PDF.
-993|Incluir los datos
-994|No hay lecturas en este periodo para este gráfico.
-995|No hay datos suficientes para este gráfico en este periodo.
+970|pp = percentage points.
+971|{0} days
+972|{0} preview pages · Print or PDF
+973|The person, the history or the Dashboard selection changed. Close this window and open it again to export the current data.
+974|Warning: readings may be missing from this history. Part of it was damaged or could not be read, so the results in this report may be incomplete.
+975|Warning: GlucoWin could not check whether readings are missing from this history. The results in this report might be incomplete.
+976|The name is too long to fit on the report pages. Shorten it to print or save the PDF.
+977|The person's name is too long to fit on the report pages. Tick "Hide person’s name" to print or save the PDF.
+978|The printer could not be used and nothing was printed. You can use Save PDF to save the report and print it later.
+979|Printing failed while the report was being sent to the printer. Some pages may already have printed: check the printer before trying again. You can also use Save PDF.
+980|Starts with what the Dashboard card shows. Changing it here doesn't change the card.
+981|Print
+982|Printer
+983|Pages
+984|All pages ({0})
+985|Current page ({0})
+986|Copies
+987|Landscape
+988|Reports always print in landscape.
+989|Choose pages between 1 and {0}, with the first before the last.
+990|Choose a printer.
+991|Couldn't check which paper this printer takes. Choose another printer, or cancel and save a PDF.
+992|This printer has no {0} paper. Choose another printer, or cancel to change the paper in the preview or save a PDF.
+993|Include data
+994|There are no readings in this period for this chart.
+995|There is not enough data for this chart in this period.

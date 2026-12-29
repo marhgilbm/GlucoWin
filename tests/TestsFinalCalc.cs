@@ -133,7 +133,7 @@ namespace GlucoPC.Tests
 
             // the hover, CSV and PDF use the note, and the note is translated
             string rp = System.IO.File.ReadAllText(@"src\Reports.cs");
-            Ok(!rp.Contains("I18n.T(\"Limitado: datos de menos de 2 días\")") && rp.Contains("agpRes.LimitNote(b)"), "CALC17: the hover and the export take the limitation from the result");
+            Ok(!rp.Contains("I18n.T(\"Limited: data from fewer than 2 days\")") && rp.Contains("agpRes.LimitNote(b)"), "CALC17: the hover and the export take the limitation from the result");
             foreach (var key in new[] { Calc.AgpResult.FewDatesNote, Calc.AgpResult.OneNightNote })
                 foreach (var f in System.IO.Directory.GetFiles("lang", "*.txt").Where(f => !f.EndsWith("keys.txt")))
                 {
@@ -388,7 +388,7 @@ namespace GlucoPC.Tests
             Ok(mc.Contains("else { d.MedUnit = MedtrumSource.Pending; AskedFor[d] = key; }") && pg.Contains("if (!med.Settle(new[] { srcDraft },") && pg.Contains("if (!med.Settle(peopleDraft,"),
                 "MEDCONF: a declined or failed check saves the connection as not confirmed (main and other people; MP-04 follow-up: MedConfirm)");
             Ok(mc.Contains("MedtrumSource.NeedsConfirm("), "MEDCONF: the Data source and People pages use the same rule");
-            Ok(pg.Contains("var unset = cur == \"\" ? new UiItem(\"\", I18n.T(\"Sin comprobar (se leen en mmol/L)\")) : new UiItem(MedtrumSource.Pending,"), "MEDCONF: 'read as mmol/L' is offered only to an existing unchecked connection");
+            Ok(pg.Contains("var unset = cur == \"\" ? new UiItem(\"\", I18n.T(\"Not checked (read as mmol/L)\")) : new UiItem(MedtrumSource.Pending,"), "MEDCONF: 'read as mmol/L' is offered only to an existing unchecked connection");
             string en = System.IO.File.ReadAllText(@"src\Engine.cs");
             Ok(en.Contains("UnitUnconfirmed = so.UnitUnconfirmed;") && en.Contains("so.UnitUnconfirmed = false;"), "MEDCONF: the engine passes the flag on and resets it each poll");
             string mf = System.IO.File.ReadAllText(@"src\MainForm.cs");
@@ -397,13 +397,13 @@ namespace GlucoPC.Tests
             string was = I18n.Lang;
             try
             {
-            foreach (var k in new[] { "Sin confirmar (no se muestran lecturas)",
-                "Medtrum: confirma la unidad de esta conexión para ver sus lecturas.",
-                "Las lecturas de esta conexión de Medtrum no se muestran hasta que confirmes la unidad.\n\n¿Comprobarla ahora con tu app de Medtrum?",
-                "Las lecturas de Medtrum de {0} no se muestran hasta que confirmes la unidad en Personas.",
-                "GlucoWin ahora pide confirmar la unidad de Medtrum. Tu conexión sigue leyendo los valores en mmol/L mientras no la confirmes.\n\n¿Comprobarla ahora con tu app de Medtrum?",
-                "GlucoWin ahora pide confirmar la unidad de Medtrum. Las conexiones de {0} siguen leyendo los valores en mmol/L mientras no la confirmes en Personas." })
-                foreach (var lang in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+            foreach (var k in new[] { "Not confirmed (no readings shown)",
+                "Medtrum: confirm this connection's unit to see its readings.",
+                "This Medtrum connection's readings aren't shown until you confirm the unit.\n\nCheck it now with your Medtrum app?",
+                "{0}'s Medtrum readings aren't shown until you confirm the unit in People.",
+                "GlucoWin now asks you to confirm Medtrum's unit. Your connection keeps reading values as mmol/L until you confirm it.\n\nCheck it now with your Medtrum app?",
+                "GlucoWin now asks you to confirm Medtrum's unit. The connections of {0} keep reading values as mmol/L until you confirm it in People." })
+                foreach (var lang in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(lang);
                     Ok(I18n.T(k) != k, "MEDCONF: translated (" + lang + "): " + k.Substring(0, 30));

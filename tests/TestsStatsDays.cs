@@ -33,15 +33,15 @@ namespace GlucoPC.Tests
 
             Eq("80 / 90", ReportCalc.DaysText(80, 90, "{0} / {1}"), "DAYS: the text puts days with data first");
             string mf = System.IO.File.ReadAllText(@"src\MainForm.cs");
-            Ok(mf.Contains("I18n.T(\"{0} de {1} días\")") && mf.Contains("S.StatsHours <= 0 || S.StatsHours >= 48"),
+            Ok(mf.Contains("I18n.T(\"{0} of {1} days\")") && mf.Contains("S.StatsHours <= 0 || S.StatsHours >= 48"),
                 "DAYS: the Readings row shows days with data for periods of 2 days or more");
             string lang = I18n.Lang;
             try
             {
-                foreach (var code in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var code in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(code);
-                    Ok(I18n.T("{0} de {1} días") != "{0} de {1} días" && I18n.T(MainForm.DaysNote) != MainForm.DaysNote, "DAYS: texts translated to " + code);
+                    Ok(I18n.T("{0} of {1} days") != "{0} of {1} days" && I18n.T(MainForm.DaysNote) != MainForm.DaysNote, "DAYS: texts translated to " + code);
                 }
             }
             finally { I18n.Init(lang); }
@@ -62,14 +62,14 @@ namespace GlucoPC.Tests
             Ok(s3.HoursWithData == 0 && s3.HoursTotal == 3, "HOURS: no readings: 0 of 3 h");
 
             string mf = System.IO.File.ReadAllText(@"src\MainForm.cs");
-            Ok(mf.Contains("I18n.T(\"{0} de {1} h\")"), "HOURS: the Readings row shows hours with data for periods under 2 days");
+            Ok(mf.Contains("I18n.T(\"{0} of {1} h\")"), "HOURS: the Readings row shows hours with data for periods under 2 days");
             string lang = I18n.Lang;
             try
             {
-                foreach (var code in new[] { "en", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
+                foreach (var code in new[] { "es", "de", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" })
                 {
                     I18n.Init(code);
-                    Ok((I18n.T("{0} de {1} h") != "{0} de {1} h" || code == "pt") && I18n.T(MainForm.HoursNote) != MainForm.HoursNote, "HOURS: texts translated to " + code);
+                    Ok(I18n.T("{0} of {1} h") != "{0} of {1} h" && I18n.T(MainForm.HoursNote) != MainForm.HoursNote, "HOURS: texts translated to " + code);
                 }
             }
             finally { I18n.Init(lang); }

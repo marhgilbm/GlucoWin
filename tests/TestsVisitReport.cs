@@ -189,19 +189,19 @@ namespace GlucoPC.Tests
                 var st = V21010Store(new DateTime(2026, 11, 29), new DateTime(2026, 12, 26, 12, 0, 0), i => i < 14 * 288 ? 100 : (i % 2 == 0 ? 100 : 250));
                 var d = V21010Visit(st, V21010Settings(false), new ExportOptions(), now, new DateTime(2026, 12, 26), "");
                 var ci = CultureInfo.GetCultureInfo("en-CA");
-                var tir = d.Comparison.First(r => r.Metric == I18n.T("Tiempo en rango"));
+                var tir = d.Comparison.First(r => r.Metric == I18n.T("Time in range"));
                 Ok(tir.Available, "compare: TIR available in both");
                 Eq("100 %", tir.Prev, "compare: previous TIR");
                 long curTir = (long)Math.Round(d.Cur.InRange);
                 Eq("\u2212" + (100 - curTir) + " " + I18n.T("pp"), tir.Change, "compare: a fall in percentage points from the shown values, with a real minus");
-                var avg = d.Comparison.First(r => r.Metric == I18n.T("Glucosa media"));
+                var avg = d.Comparison.First(r => r.Metric == I18n.T("Average glucose"));
                 Eq("100 mg/dL", avg.Prev, "compare: previous mean");
                 Ok(avg.Change.StartsWith("+") && avg.Change.EndsWith("mg/dL"), "compare: mean change signed, in the unit");
                 Eq(ExportFigures.Mean(d.Cur) > 0, true, "compare: current mean computed");
                 // the shared calculation: the same numbers as ReportCalc.Statistics over the same window
                 var direct = ReportCalc.Statistics(st.Range(d.Period.From - Calc.ContextMs, d.Period.To), d.Period.From, d.Period.To, 70, 180, ReportCalc.CoverageCadenceMs);
                 Ok(Math.Abs(direct.InRange - d.Cur.InRange) < 1e-9 && Math.Abs(direct.Avg - d.Cur.Avg) < 1e-9 && direct.GmiOk == d.Cur.GmiOk, "compare: the Statistics card's own calculation");
-                Eq(ExportFigures.Gmi(d.Cur, ci), d.Cur.GmiOk ? d.Cur.Gmi.ToString("0.0", ci) + " %" : I18n.T("Datos insuficientes"), "compare: GMI follows the shared GMI rule");
+                Eq(ExportFigures.Gmi(d.Cur, ci), d.Cur.GmiOk ? d.Cur.Gmi.ToString("0.0", ci) + " %" : I18n.T("Insufficient Data"), "compare: GMI follows the shared GMI rule");
 
                 // mmol/L: the change from the rounded shown values
                 Eq("+0.1 mmol/L", ExportFigures.MeanChange(5.04 * Gl.Factor, 5.06 * Gl.Factor, true, ci), "compare: mmol change from shown 5.0 and 5.1");
@@ -254,16 +254,16 @@ namespace GlucoPC.Tests
 
                 // glossary: only the terms used
                 var gStats = ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = false }, -1, false).Select(t => t.Name).ToList();
-                Ok(gStats.Contains("GMI") == false && gStats.Contains(I18n.T("Indicador de gestión de la glucosa (GMI)")), "glossary: GMI with the summary");
-                Ok(gStats.Contains(I18n.T("Puntos porcentuales (pp)")), "glossary: pp with the comparison");
-                Ok(!gStats.Contains(I18n.T("Perfil de glucosa (AGP)")), "glossary: no AGP when it isn't shown");
+                Ok(gStats.Contains("GMI") == false && gStats.Contains(I18n.T("Glucose management indicator (GMI)")), "glossary: GMI with the summary");
+                Ok(gStats.Contains(I18n.T("Percentage points (pp)")), "glossary: pp with the comparison");
+                Ok(!gStats.Contains(I18n.T("Glucose profile (AGP)")), "glossary: no AGP when it isn't shown");
                 Ok(!gStats.Contains("mmol/L") && gStats.Contains("mg/dL"), "glossary: only the unit used");
                 var gHist = ExportGlossary.For(ExportKind.History, new ExportOptions(), -1, true).Select(t => t.Name).ToList();
-                Ok(!gHist.Contains(I18n.T("Puntos porcentuales (pp)")) && !gHist.Contains(I18n.T("Variabilidad (CV)")) && gHist.Contains("mmol/L"), "glossary: a History export lists no statistics terms");
+                Ok(!gHist.Contains(I18n.T("Percentage points (pp)")) && !gHist.Contains(I18n.T("Variability (CV)")) && gHist.Contains("mmol/L"), "glossary: a History export lists no statistics terms");
                 var gAgp = ExportGlossary.For(ExportKind.Report, new ExportOptions(), 5, false).Select(t => t.Name).ToList();
-                Ok(gAgp.Contains(I18n.T("Perfil de glucosa (AGP)")), "glossary: the AGP report explains AGP");
+                Ok(gAgp.Contains(I18n.T("Glucose profile (AGP)")), "glossary: the AGP report explains AGP");
                 var gRaw = ExportGlossary.For(ExportKind.History, new ExportOptions { Raw = true }, -1, false).Select(t => t.Name).ToList();
-                Ok(gRaw.Contains(I18n.T("Lecturas")), "glossary: readings explained with raw pages");
+                Ok(gRaw.Contains(I18n.T("Readings")), "glossary: readings explained with raw pages");
                 // never a name, a date, a target value or a reading on the glossary
                 foreach (var term in ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = true, Raw = true }, -1, false))
                     Ok(!Regex.IsMatch(term.Text, @"\b20\d\d\b") && !term.Text.Contains("180") && !term.Text.Contains("{"), "glossary: no dates, targets or placeholders: " + term.Name);
