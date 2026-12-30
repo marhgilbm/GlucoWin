@@ -7,10 +7,11 @@ using System.Windows.Forms;
 namespace GlucoPC
 {
     /// <summary>ALM-07: the main window's frame. The sidebar (logo, menu, value card with Adjust mode) on the left at the
-    /// window's full height, and to its right a column with the page area and, above it, a pending notice such as the
-    /// alarm limits notice. A notice there never takes height from the sidebar (as a strip across the whole window it pushed
-    /// the menu over the value card), and it stays when pages change: Navigate replaces only Content's controls. Used by the
-    /// main window and by its layout test; the window adds the painting, tooltips and events.</summary>
+    /// window's full height, and to its right a column with the page area and, above it, the pending notices (ALM-09: the
+    /// Public Beta notice, then the alarm limits notice). A notice there never takes height from the sidebar (as a strip
+    /// across the whole window it pushed the menu over the value card), and it stays when pages change: Navigate replaces
+    /// only Content's controls. Used by the main window and by its layout tests; the window adds the painting, tooltips and
+    /// events.</summary>
     sealed class MainLayout
     {
         internal static int SideWide { get { return Theme.S(236); } }
@@ -18,6 +19,10 @@ namespace GlucoPC
         /// <summary>The window's designed inside size and its minimum outer size (lowered to fit a small work area, never raised).</summary>
         internal static Size DesignedClient { get { return new Size(Theme.S(1120), Theme.S(760)); } }
         internal static Size MinWindow { get { return new Size(Theme.S(860), Theme.S(560)); } }
+        /// <summary>ALM-08: the Adjust mode pencil (Segoe MDL2 Assets "Edit"), written as an escape so it cannot be lost.</summary>
+        internal const string PencilGlyph = "\uE70F";
+        /// <summary>Notice order from the top (ALM-09).</summary>
+        internal const int BetaNoticeOrder = 0, AlarmNoticeOrder = 1;
 
         internal readonly Panel Side, Column, Content;
         internal readonly DBPanel Logo, Status;
@@ -45,11 +50,14 @@ namespace GlucoPC
             }
             Side.Controls.Add(Logo);
             Status = new DBPanel { Dock = DockStyle.Bottom, Height = Theme.S(150), BackColor = Theme.Side };
-            Adj = new FlatBtn(I18n.T("Adjust mode"), true, "", delegate { quick(); });
+            Adj = new FlatBtn(I18n.T("Adjust mode"), true, PencilGlyph, delegate { quick(); });
             Adj.Location = new Point(Theme.S(18), Theme.S(96));
             Adj.Width = Theme.S(200);
             Status.Controls.Add(Adj);
-            AdjMini = new FlatBtn("", true, "", delegate { quick(); });
+            AdjMini = new FlatBtn("", true, PencilGlyph, delegate { quick(); });
+            // only the pencil is drawn; the text is its name for screen readers (UI Automation reads the window text)
+            AdjMini.IconOnly = true;
+            AdjMini.Text = AdjMini.AccessibleName = I18n.T("Adjust mode");
             AdjMini.Size = new Size(Theme.S(44), Adj.Height);
             AdjMini.Location = new Point((SideNarrow - AdjMini.Width) / 2, Theme.S(96));
             Status.Controls.Add(AdjMini);
@@ -84,12 +92,20 @@ namespace GlucoPC
             return narrow;
         }
 
-        /// <summary>Shows a notice strip above the page area. It wraps to the column's width, also when the sidebar folds or
-        /// opens without the window changing size.</summary>
-        internal void ShowNotice(Panel notice)
+        readonly List<KeyValuePair<int, Panel>> notices = new List<KeyValuePair<int, Panel>>();
+
+        /// <summary>Shows a notice strip above the page area, at its place among the other notices (order: lower is higher
+        /// up). It wraps to the column's width, also when the sidebar folds or opens without the window changing size.</summary>
+        internal void ShowNotice(Panel notice, int order)
         {
             Column.SuspendLayout();
-            Column.Controls.Add(notice); // added after Content, so docked first: at the top, and Content fills the rest
+            Column.Controls.Add(notice);
+            notices.Add(new KeyValuePair<int, Panel>(order, notice));
+            // docking runs from the last child to the first: Content first in the list (it fills what is left), then the
+            // notices from the lowest to the topmost, which is docked first
+            Column.Controls.SetChildIndex(Content, 0);
+            int i = 1;
+            foreach (var n in notices.OrderByDescending(x => x.Key)) Column.Controls.SetChildIndex(n.Value, i++);
             Column.ResumeLayout(true);
             EventHandler wrap = delegate { WrapNotice(notice); };
             Column.Resize += wrap;
@@ -101,6 +117,7 @@ namespace GlucoPC
         internal void RemoveNotice(Panel notice)
         {
             if (notice == null) return;
+            notices.RemoveAll(x => x.Value == notice);
             if (notice.Parent != null) notice.Parent.Controls.Remove(notice);
             notice.Dispose();
         }

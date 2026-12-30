@@ -581,6 +581,8 @@ namespace GlucoPC
     {
         readonly bool primary;
         readonly string icon;
+        /// <summary>Draws only the icon, centred; Text stays the button's name for screen readers (ALM-08).</summary>
+        public bool IconOnly;
         public FlatBtn(string text, bool primary, EventHandler click) : this(text, primary, null, click) { }
         public FlatBtn(string text, bool primary, string icon, EventHandler click)
         {
@@ -609,10 +611,10 @@ namespace GlucoPC
             if (icon != null)
             {
                 using (var f = Theme.Icon(10f))
-                    TextRenderer.DrawText(g, icon, f, (string.IsNullOrEmpty(Text) ? new Rectangle(0, 0, Width, Height) : new Rectangle(Theme.S(12), 0, Theme.S(20), Height)), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+                    TextRenderer.DrawText(g, icon, f, (IconOnly || string.IsNullOrEmpty(Text) ? new Rectangle(0, 0, Width, Height) : new Rectangle(Theme.S(12), 0, Theme.S(20), Height)), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
                 x = Theme.S(36);
             }
-            TextRenderer.DrawText(g, Text, Font, new Rectangle(x, 0, Width - x - Theme.S(8), Height), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            if (!IconOnly) TextRenderer.DrawText(g, Text, Font, new Rectangle(x, 0, Width - x - Theme.S(8), Height), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
             FocusCue(g);
         }
     }

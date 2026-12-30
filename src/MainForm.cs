@@ -743,36 +743,43 @@ namespace GlucoPC
                 BeginInvoke((Action)delegate { try { page.ScrollControlIntoView(anchor); } catch { } });
         }
 
-        /// <summary>For people who accepted the Terms but have not seen this revision of the notice: a strip across the top
-        /// of the window (never over readings, alarms or warnings), until "Got it". Opening the tray or a balloon is not
-        /// counted as seeing it.</summary>
+        /// <summary>For people who accepted the Terms but have not seen this revision of the notice: a strip above the page
+        /// area, right of the sidebar (never over readings, alarms or warnings), until "Got it". Opening the tray or a balloon
+        /// is not counted as seeing it.</summary>
         void AddBetaBanner()
         {
             if (!BetaNoticePending) return;
-            betaBanner = new Panel { Dock = DockStyle.Top, BackColor = Theme.Card, Padding = new Padding(Theme.S(14), Theme.S(8), Theme.S(14), Theme.S(8)), AutoSize = true, AccessibleName = Beta.Label };
-            var row = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = Theme.Card };
-            var text = new Label { Text = Beta.Notice, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, MaximumSize = new Size(Theme.S(760), 0), Margin = new Padding(0, Theme.S(4), Theme.S(12), Theme.S(4)) };
-            var more = new LinkLabel { Text = I18n.T("Learn more"), AutoSize = true, LinkColor = Theme.Accent, ActiveLinkColor = Theme.Accent, VisitedLinkColor = Theme.Accent, Margin = new Padding(0, Theme.S(8), Theme.S(12), 0) };
-            more.LinkClicked += delegate { ShowAbout(true); };
-            var ok = TermsDialog.Btn(I18n.T("Got it"), true);
-            ok.Click += delegate
+            betaBanner = BetaBanner(delegate { ShowAbout(true); }, delegate
             {
                 S.PublicBetaNoticeSeen = Beta.NoticeRevision;
                 try { S.Save(); } catch (Exception ex) { Log.E("Public Beta notice: " + ex.GetType().Name); }
-                Controls.Remove(betaBanner);
-                betaBanner.Dispose();
+                layout.RemoveNotice(betaBanner);
                 betaBanner = null;
-            };
+            });
+            // ALM-09: above the page area (and above the alarm limits notice), right of the sidebar, as in ALM-07
+            layout.ShowNotice(betaBanner, MainLayout.BetaNoticeOrder);
+        }
+
+        /// <summary>The Public Beta strip. learnMore opens About (the notice stays); gotIt runs on Got it.</summary>
+        internal static Panel BetaBanner(Action learnMore, Action gotIt)
+        {
+            var bar = new Panel { Name = "betaNotice", Dock = DockStyle.Top, BackColor = Theme.Card, Padding = new Padding(Theme.S(14), Theme.S(8), Theme.S(14), Theme.S(8)), AutoSize = true, AccessibleName = Beta.Label };
+            var row = new FlowLayoutPanel { Name = "actions", Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = Theme.Card };
+            var text = new Label { Name = "text", Text = Beta.Notice, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, MaximumSize = new Size(Theme.S(760), 0), Margin = new Padding(0, Theme.S(4), Theme.S(12), Theme.S(4)) };
+            var more = new LinkLabel { Name = "learnMore", Text = I18n.T("Learn more"), AutoSize = true, LinkColor = Theme.Accent, ActiveLinkColor = Theme.Accent, VisitedLinkColor = Theme.Accent, Margin = new Padding(0, Theme.S(8), Theme.S(12), 0) };
+            more.LinkClicked += delegate { learnMore(); };
+            var ok = TermsDialog.Btn(I18n.T("Got it"), true);
+            ok.Name = "gotIt";
+            ok.Click += delegate { gotIt(); };
             row.Controls.Add(text); row.Controls.Add(more); row.Controls.Add(ok);
-            betaBanner.Controls.Add(row);
-            Controls.Add(betaBanner);
-            Resize += delegate { if (betaBanner != null) text.MaximumSize = new Size(Math.Max(Theme.S(200), ClientSize.Width - Theme.S(320)), 0); };
+            bar.Controls.Add(row);
+            return bar;
         }
 
         Panel alarmNotice;
 
-        /// <summary>ALM-05: the one-time notice that alarm limits moved to the new defaults: a strip across the top of the
-        /// window (never over readings, alarms or warnings, never a dialog that blocks), until "Got it" or "Review alarm
+        /// <summary>ALM-05: the one-time notice that alarm limits moved to the new defaults: a strip above the page area,
+        /// below the Public Beta notice (never over readings, alarms or warnings, never a dialog that blocks), until "Got it" or "Review alarm
         /// settings". The main window only exists once the Terms are accepted, so it is never shown before.</summary>
         void AddAlarmNotice()
         {
@@ -780,7 +787,7 @@ namespace GlucoPC
             if (alarmNotice == null) return;
             // ALM-07: above the page area, right of the sidebar (a strip across the whole window took the sidebar's height,
             // so the menu covered the value card); it wraps to that column and stays when pages change
-            layout.ShowNotice(alarmNotice);
+            layout.ShowNotice(alarmNotice, MainLayout.AlarmNoticeOrder);
         }
 
         /// <summary>Both actions acknowledge the notice: it is cleared on this PC and not shown again.</summary>

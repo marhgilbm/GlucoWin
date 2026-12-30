@@ -26,8 +26,8 @@ namespace GlucoPC.Tests
                 new[] { "\uEA8F", I18n.T("Alarms"), "5" }, new[] { "\uE713", I18n.T("General"), "6" } };
         }
 
-        /// <summary>A window built like MainForm's: MainLayout, a page in Content, optionally a strip across the top in the
-        /// Public Beta banner's place (added to the form after the sidebar, as AddBetaBanner does), then the notice.</summary>
+        /// <summary>A window built like MainForm's: MainLayout, a page in Content, optionally the real Public Beta strip in its
+        /// place (ALM-09: in the page column, above the alarm notice, as AddBetaBanner does), then the notice.</summary>
         static Alm07Win Alm07Make(Rectangle bounds, Size min, bool collapsed, AppSettings notice, bool beta)
         {
             var w = new Alm07Win();
@@ -41,13 +41,13 @@ namespace GlucoPC.Tests
             L.Content.Controls.Add(w.Page);
             if (beta)
             {
-                w.Beta = new Panel { Dock = DockStyle.Top, Height = Theme.S(56), BackColor = Theme.Card };
-                w.F.Controls.Add(w.Beta);
+                w.Beta = MainForm.BetaBanner(() => { }, () => { });
+                L.ShowNotice(w.Beta, MainLayout.BetaNoticeOrder);
             }
             if (notice != null)
             {
                 w.Notice = MainForm.AlarmNoticeBanner(notice, () => { }, () => { });
-                L.ShowNotice(w.Notice);
+                L.ShowNotice(w.Notice, MainLayout.AlarmNoticeOrder);
             }
             L.Place(); L.FitNav();
             w.F.Show();
@@ -61,16 +61,13 @@ namespace GlucoPC.Tests
         /// <summary>The sidebar: full height, the menu ends above the value card, which is whole with its Adjust control.</summary>
         static int Alm07NavBottom(Alm07Win w) { return w.L.Navs.Max(n => Alm07In(n, w.F).Bottom); }
 
-        /// <param name="menuFits">false only with the Public Beta strip across the window: on the short simulated 125 % window
-        /// that strip (not the alarm notice) leaves 1 px less than the menu's minimum rows; there the menu is compared with
-        /// the same window without the alarm notice instead</param>
-        static void Alm07Side(Alm07Win w, int sideH, string k, bool menuFits = true)
+        static void Alm07Side(Alm07Win w, int sideH, string k)
         {
             var L = w.L; var f = w.F;
             Eq(sideH, L.Side.Height, k + "the sidebar keeps its height");
             Rectangle side = Alm07In(L.Side, f), status = Alm07In(L.Status, f);
             int navBottom = Alm07NavBottom(w);
-            if (menuFits) Ok(navBottom <= status.Top, k + "the menu ends above the value card (" + navBottom + " <= " + status.Top + ")");
+            Ok(navBottom <= status.Top, k + "the menu ends above the value card (" + navBottom + " <= " + status.Top + ")");
             Ok(L.Navs.All(n => n.Visible && n.Height >= Theme.S(36)), k + "every menu entry is there, at least the minimum row height");
             Eq(side.Bottom, status.Bottom, k + "the value card reaches the bottom of the sidebar");
             Eq(Theme.S(150), status.Height, k + "the value card has its full height");
@@ -88,7 +85,7 @@ namespace GlucoPC.Tests
             var L = w.L; var f = w.F;
             Rectangle n = Alm07In(w.Notice, f), side = Alm07In(L.Side, f), col = Alm07In(L.Column, f), content = Alm07In(L.Content, f);
             Ok(w.Notice.Parent == L.Column && n.Left >= side.Right && n.Right <= f.ClientSize.Width, k + "the notice is right of the sidebar " + n + ", sidebar " + side);
-            Eq(col.Top, n.Top, k + "the notice is at the top of the page column");
+            Eq(w.Beta != null ? Alm07In(w.Beta, f).Bottom : col.Top, n.Top, k + "the notice is at the top of the page column (below the Public Beta strip)");
             Eq(n.Bottom, content.Top, k + "the page starts right below the notice");
             Eq(col.Bottom, content.Bottom, k + "the page keeps the rest of the column");
             foreach (var name in new[] { "title", "text", "review", "gotIt" })
@@ -144,13 +141,10 @@ namespace GlucoPC.Tests
                                 {
                                     Eq(plain.F.ClientSize, w.F.ClientSize, k + "same window");
                                     int sideH = plain.L.Side.Height;
-                                    bool fits = Alm07NavBottom(plain) <= Alm07In(plain.L.Status, plain.F).Top;
-                                    Ok(fits || beta, k + "no notice: the menu ends above the value card");
-                                    Alm07Side(plain, sideH, k + "no notice: ", fits);
-                                    Alm07Side(w, sideH, k, fits);
+                                    Alm07Side(plain, sideH, k + "no notice: ");
+                                    Alm07Side(w, sideH, k);
                                     Eq(Alm07NavBottom(plain), Alm07NavBottom(w), k + "the menu ends where it ends without the notice");
                                     Eq(Alm07In(plain.L.Status, plain.F), Alm07In(w.L.Status, w.F), k + "the value card is where it is without the notice");
-                                    if (!fits) Console.WriteLine("  note: " + k + "with the Public Beta strip the menu ends at " + Alm07NavBottom(plain) + ", the value card starts at " + Alm07In(plain.L.Status, plain.F).Top + " (same without the alarm notice)");
                                     Alm07Notice(w, k);
                                     if (si != 1 || collapsed) continue;
 
