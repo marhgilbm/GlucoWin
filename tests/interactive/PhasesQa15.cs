@@ -39,6 +39,8 @@ namespace GlucoPC.Tests
                     if (id == "anna") Ui.Set(p, "Name", "李小龍");
                     if (id == "ben") Ui.Set(p, "Name", "李小明");
                 }
+                // the overlay in the bottom-right corner, so it does not cover the folded sidebar's toggle (a covered click is refused)
+                Ui.Set(Ui.S, "OvX", 1240); Ui.Set(Ui.S, "OvY", 600);
             }
             if (what == "qa15notices")
             {
@@ -207,6 +209,7 @@ namespace GlucoPC.Tests
             Mapping("control pair");
             Ui.Ok(!Shown("anna").Contains("#") && !Shown("ben").Contains("#"), "QA01 control: names drawn differently get no ID (" + Shown("anna") + " / " + Shown("ben") + ")");
             Ui.Ok(PickerTexts().All(x => !x.Contains("#")), "QA01 control: the Person: list has no IDs (" + string.Join(" | ", PickerTexts()) + ")");
+            Ui.Front();
             Ui.ToggleSide();
             Ui.Checkpoint("QA01/control-folded", "control pair, sidebar folded", Ui.Expect0(0, "ben", true), Ui.Observe, 0, true, false);
             Ui.ToggleSide();

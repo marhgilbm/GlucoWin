@@ -84,7 +84,7 @@ namespace GlucoPC.Tests
             LogButton(save, what + " button before the click");
             int v0 = Version, w0 = Ui.writeAttempts;
             var ck = Ui.PointerClick(save, what);
-            Ui.Note(what + ": pointer at " + Ui.Center(save) + ", window under the pointer " + ck.UnderPointer + ", foreground " + ck.Foreground + ", mouse capture " + ck.Capture);
+            Ui.Note(what + ": pointer at " + new Point(ck.BoundsAtPress.X + ck.BoundsAtPress.Width / 2, ck.BoundsAtPress.Y + ck.BoundsAtPress.Height / 2) + " (the button as it was at the press; a save that worked has already replaced it), window under the pointer " + ck.UnderPointer + ", foreground " + ck.Foreground + ", mouse capture " + ck.Capture);
             Ui.Finish(ck, save, () => !(bool)Ui.Get(Ui.Get(Ui.form, "pg"), "peopleDirty"), 15000);
             double end = Ui.Ms() + 3000; while (Ui.Ms() < end && Ui.writeAttempts == w0 && ck.Clicked >= 0) Thread.Sleep(20);
             Thread.Sleep(300); Ui.UI(() => { });
