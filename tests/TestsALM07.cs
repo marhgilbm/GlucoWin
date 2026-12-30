@@ -31,9 +31,9 @@ namespace GlucoPC.Tests
         static Alm07Win Alm07Make(Rectangle bounds, Size min, bool collapsed, AppSettings notice, bool beta)
         {
             var w = new Alm07Win();
-            w.F = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, BackColor = Theme.Bg };
-            w.F.MinimumSize = min;
-            w.F.Bounds = new Rectangle(-4000, -4000, bounds.Width, bounds.Height);
+            // QA-04: the client a DPI-aware window of this size has at the simulated scale (TestsQA15Layout.cs)
+            w.F = new Alm07Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, BackColor = Theme.Bg };
+            Alm07Size(w.F, bounds.Size, min, OverlayForm.Dpi);
             w.L = new MainLayout(w.F, collapsed, Alm07Nav(), i => { }, () => { }, () => { });
             var L = w.L;
             L.Side.Resize += delegate { L.FitNav(); };
@@ -129,7 +129,7 @@ namespace GlucoPC.Tests
                         // and the minimum size
                         Size min;
                         Rectangle fit;
-                        using (var probe = new Form { ClientSize = MainLayout.DesignedClient }) fit = MainForm.FitStart(probe.Size, MainLayout.MinWindow, new Rectangle(0, 0, 1518, 754), out min);
+                        fit = MainForm.FitStart(Alm07Designed(dpi), MainLayout.MinWindow, new Rectangle(0, 0, 1518, 754), out min); // QA-04: frame at the scale, never capped
                         var sizes = new[] { fit, new Rectangle(0, 0, min.Width, min.Height) };
                         for (int si = 0; si < sizes.Length; si++)
                             foreach (bool collapsed in new[] { false, true })
