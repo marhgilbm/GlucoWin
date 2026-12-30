@@ -82,11 +82,11 @@ Related guides: [Data source setup](SOURCES.md) · [PhoneBox](PHONEBOX.md) · [C
 - **Easy to handle**: drag to move it, **double-click to open the Dashboard**, lock it or let clicks pass through.
 - **Shows what you choose**: trend arrow, delta, time, IOB/COB, the other unit, a mini chart and a **12/24 h clock**.
 - **Your look**: overall and background transparency, size, corners, colours, outline, **separate fonts** for the numbers, texts and clock, and your own **background image**.
-- **Level animations**: when glucose goes below or above the levels you choose, the overlay pulses, shakes, bounces, glows or flashes. **Combine two animations**, with colour, intensity and speed, and animate **only the number** or the whole overlay.
+- **Level animations**: when glucose goes below or above the levels you choose, the overlay pulses, shakes, bounces, glows or flashes. **Combine two animations**, with colour, intensity and speed, and animate **only the number** or the whole overlay. The number and the alarm animations use the same low and high colours, so a high is never shown in the red of a low.
 
 ## Alarms
 
-- **Very low, low, high, very high, no data, rising fast and falling fast.**
+- **Very low, low, high, very high, no data, rising fast and falling fast.** The glucose alarms start at 54, 70, 180 and 250 mg/dL (3.0, 3.9, 10.0 and 13.9 mmol/L): the same limits as the default target range and the statistics. Limits you have changed yourself are kept when you update.
 - **Your own sound** (wav/mp3), repeat, quiet hours and snooze.
 - **Alert type per alarm**: *Sound and animation*, *Sound only* or *Animation only (no sound)*. The animation lasts as long as the alarm.
 - **Notification mode (no sound)**: one switch turns **all** alarms into animation only, from the *Alarms* page or the tray icon.

@@ -107,11 +107,38 @@ namespace GlucoPC
             g.SmoothingMode = oldMode;
         }
 
+        /// <summary>The Statistics card's orange for "Very high", used for the live reading too.</summary>
+        public static readonly Color VeryHighColor = Color.FromArgb(230, 126, 34);
+
+        /// <summary>The live reading's colour, in the same bands as the Statistics card: below the target the Alarm colour
+        /// (red), in range the In range colour, above the target the Out of range colour, and at or above the Very high
+        /// alarm orange. Until 2.10.13 any reading at the Low or High alarm was red, so a high looked like a low.</summary>
         public static Color ValueColor(AppSettings s, int mg)
         {
-            if (mg <= s.Alarm(AlarmTypes.Low).Threshold || mg >= s.Alarm(AlarmTypes.High).Threshold) return C(s.ColorAlarm);
-            if (mg < s.TargetMin || mg > s.TargetMax) return C(s.ColorOut);
-            return C(s.ColorOk);
+            if (mg < s.TargetMin) return C(s.ColorAlarm);
+            if (mg <= s.TargetMax) return C(s.ColorOk);
+            return mg >= s.Alarm(AlarmTypes.VeryHigh).Threshold ? VeryHighColor : C(s.ColorOut);
+        }
+
+        /// <summary>The overlay's number colour: it follows the overlay's own "Animations by glucose level" settings. At or
+        /// below the low level (when that animation is on) the low animation colour, at or above the high level the high
+        /// animation colour; in between the same colours as ValueColor.</summary>
+        public static Color OverlayValueColor(AppSettings s, int mg)
+        {
+            if (s.OvFxLowEnabled && mg <= s.OvFxLowLevel) return C(s.OvFxLowColor);
+            if (s.OvFxHighEnabled && mg >= s.OvFxHighLevel) return C(s.OvFxHighColor);
+            return ValueColor(s, mg);
+        }
+
+        /// <summary>The overlay's colour while an alarm is on, from the alarming person's current reading (null: none, or too
+        /// old): above the target the high animation colour, below it the low animation colour, otherwise (no new data, or
+        /// rising or falling fast inside the range) the Alarm colour. Until 2.10.13 every alarm was the Alarm colour (red).</summary>
+        public static Color OverlayAlarmColor(AppSettings s, int? mg)
+        {
+            if (mg == null) return C(s.ColorAlarm);
+            if (mg.Value > s.TargetMax) return C(s.OvFxHighColor);
+            if (mg.Value < s.TargetMin) return C(s.OvFxLowColor);
+            return C(s.ColorAlarm);
         }
 
         /// <summary>Glucose chart (target range band, alarm lines, coloured dots).</summary>
@@ -175,11 +202,11 @@ namespace GlucoPC
 
             using (var band = new SolidBrush(Color.FromArgb(45, C(s.ColorOk))))
                 g.FillRectangle(band, left, Y(s.TargetMax), w, Math.Max(1, Y(s.TargetMin) - Y(s.TargetMax)));
+            // the Low and High alarm lines, in the same colours as the cards: lows the Alarm colour, highs the Out of range colour
             using (var pen = new Pen(Color.FromArgb(150, C(s.ColorAlarm)), 1) { DashStyle = DashStyle.Dash })
-            {
                 g.DrawLine(pen, left, Y(low), right, Y(low));
+            using (var pen = new Pen(Color.FromArgb(150, C(s.ColorOut)), 1) { DashStyle = DashStyle.Dash })
                 g.DrawLine(pen, left, Y(high), right, Y(high));
-            }
             if (axes)
             {
                 using (var gp = new Pen(grid, 1))

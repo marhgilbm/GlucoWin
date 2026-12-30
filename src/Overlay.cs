@@ -145,8 +145,8 @@ namespace GlucoPC
             bool any = (a1 ?? "none") != "none" || (a2 ?? "none") != "none";
             if (AlarmOn)
             {
-                // an alarm has priority over the level animations
-                col = Draw.C(S.ColorAlarm);
+                // an alarm has priority over the level animations; its colour follows the overlay's low or high colour
+                col = AlarmColour();
                 switch (AlarmStyle)
                 {
                     case "siren": a1 = "pulse"; a2 = "glow"; break;
@@ -188,6 +188,17 @@ namespace GlucoPC
         DateTime testAlarmUntil;
         /// <summary>Alarm animation visible now (real alarm or preview).</summary>
         bool AlarmOn { get { return AlarmFx || Flash || (testAlarm != null && DateTime.Now < testAlarmUntil); } }
+        /// <summary>A current reading's value (null: none, or too old).</summary>
+        int? Fresh(Reading r) { return r == null || Gl.Now() - r.Time >= S.ObsoleteMin * 60000L ? (int?)null : r.Mgdl; }
+        /// <summary>The colour of the alarm now on, from the reading of the person alarming (the main person, or the first
+        /// other person in the alarm); see Draw.OverlayAlarmColor.</summary>
+        Color AlarmColour()
+        {
+            Reading r = null;
+            if (AlarmOwners.Count == 0 || AlarmOwners.Contains("")) r = main.Engine.Store.Current;
+            else { var pr = main.People.FirstOrDefault(p => AlarmOwners.Contains(p.P.Id)); if (pr != null) r = pr.Engine.Store.Current; }
+            return Draw.OverlayAlarmColor(S, Fresh(r));
+        }
         string AlarmStyle { get { return testAlarm != null && DateTime.Now < testAlarmUntil ? testAlarm : (string.IsNullOrEmpty(S.OvAlarmStyle) ? "flash" : S.OvAlarmStyle); } }
         double AlarmT() { return (DateTime.Now - alarmStart).TotalSeconds; }
 
@@ -224,7 +235,7 @@ namespace GlucoPC
             if (st == "flash") return false;
             double t = AlarmT();
             const double TAU = Math.PI * 2;
-            Color red = Draw.C(S.ColorAlarm);
+            Color red = AlarmColour();
             int a = Math.Max(185, baseAlpha);
             g.SetClip(box);
             switch (st)
@@ -232,7 +243,7 @@ namespace GlucoPC
                 case "siren":
                     {
                         float k = (float)(0.5 + 0.5 * Math.Sin(TAU * t / 0.9));
-                        using (var b = new SolidBrush(Color.FromArgb(a, Theme.Mix(Color.FromArgb(230, 20, 40), Color.FromArgb(20, 80, 255), k)))) g.FillPath(b, box);
+                        using (var b = new SolidBrush(Color.FromArgb(a, Theme.Mix(red, Color.FromArgb(20, 80, 255), k)))) g.FillPath(b, box);
                         // rotating beam
                         float cx = W * (float)(0.5 + 0.45 * Math.Sin(TAU * t / 1.8));
                         using (var lb = new LinearGradientBrush(new RectangleF(cx - W * 0.25f, 0, W * 0.5f, H + 1), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 0f))
@@ -263,7 +274,7 @@ namespace GlucoPC
                         var band = new RectangleF(0, y - H * 0.3f, W, H * 0.6f);
                         using (var lb = new LinearGradientBrush(band, Color.Transparent, Color.Transparent, 90f))
                         {
-                            lb.InterpolationColors = new ColorBlend(3) { Colors = new[] { Color.FromArgb(0, 255, 80, 80), Color.FromArgb(200, 255, 120, 120), Color.FromArgb(0, 255, 80, 80) }, Positions = new[] { 0f, 0.5f, 1f } };
+                            lb.InterpolationColors = new ColorBlend(3) { Colors = new[] { Color.FromArgb(0, red), Color.FromArgb(200, Theme.Mix(red, Color.White, 0.45f)), Color.FromArgb(0, red) }, Positions = new[] { 0f, 0.5f, 1f } };
                             g.FillRectangle(lb, band);
                         }
                         using (var pen = new Pen(Color.FromArgb(230, 255, 230, 230), Math.Max(1.5f, H * 0.025f))) g.DrawLine(pen, 0, y, W, y);
@@ -680,7 +691,7 @@ namespace GlucoPC
             Color txt = Draw.C(S.OvTextColor);
             Color obs = Draw.C(S.ColorObsolete);
             bool old = r == null || now - r.Time >= S.ObsoleteMin * 60000L;
-            Color vc = r == null || old ? obs : (S.OvColored ? Draw.ValueColor(S, r.Mgdl) : txt);
+            Color vc = r == null || old ? obs : (S.OvColored ? Draw.OverlayValueColor(S, r.Mgdl) : txt);
             // on coloured alarm backgrounds the number is white so it stays readable
             if (Flash || (testAlarm != null && DateTime.Now < testAlarmUntil))
             {
@@ -738,17 +749,17 @@ namespace GlucoPC
             {
                 // MP-07 follow-up: the main line carries the same label as the Person: list (also for a blank name)
                 var mn = Txt(PeopleNames.MainShown(S, true), small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
-                if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small);
+                if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small, Draw.OverlayAlarmColor(S, Fresh(r)));
                 float pv = big * 0.72f;
                 foreach (var pr in others)
                 {
                     var pc = pr.Engine.Store.Current;
                     bool pold = pc == null || now - pc.Time >= S.ObsoleteMin * 60000L;
-                    Color pcol = pc == null || pold ? obs : (S.OvColored ? Draw.ValueColor(S, pc.Mgdl) : txt);
+                    Color pcol = pc == null || pold ? obs : (S.OvColored ? Draw.OverlayValueColor(S, pc.Mgdl) : txt);
                     var nameEl = Txt(pr.Name, small, txt, S.OvFontText, S.OvBoldText);
                     if (S.OvShowChart && pr == chartRun) nameEl.Underline = true;
                     var row = new List<El> { nameEl };
-                    if (AlarmOwners.Contains(pr.P.Id)) AlarmMark(row, nameEl, small);
+                    if (AlarmOwners.Contains(pr.P.Id)) AlarmMark(row, nameEl, small, Draw.OverlayAlarmColor(S, Fresh(pc)));
                     var pvEl = Txt(pc == null ? "---" : Gl.Fmt(pc.Mgdl, mmol), pv, pcol, S.OvFont, S.OvBold);
                     pvEl.Strike = pc != null && pold;
                     row.Add(pvEl);
@@ -799,7 +810,7 @@ namespace GlucoPC
                 Color bgc = Color.FromArgb(ba, Draw.C(S.OvBgColor));
                 bool alarmBg = Flash || (testAlarm != null && DateTime.Now < testAlarmUntil);
                 bool classicOn = alarmBg && AlarmStyle == "flash" && ((int)(AlarmT() / 0.45)) % 2 == 0;
-                if (classicOn) bgc = Color.FromArgb(Math.Max(170, ba), Draw.C(S.ColorAlarm));
+                if (classicOn) bgc = Color.FromArgb(Math.Max(170, ba), AlarmColour());
                 using (var b = new SolidBrush(bgc))
                 using (var path = BoxPath(new RectangleF(0, 0, W - 1, H - 1), S.OvCorner * sc))
                 {
@@ -857,9 +868,8 @@ namespace GlucoPC
 
         /// <summary>MP-03: marks a person's line as the one alarming: their name in the alarm colour and a "!" before it (at
         /// the start of the line when the main person has no name).</summary>
-        void AlarmMark(List<El> row, El name, float size)
+        void AlarmMark(List<El> row, El name, float size, Color ac)
         {
-            var ac = Draw.C(S.ColorAlarm);
             if (name != null) name.Color = ac;
             int at = name != null ? row.IndexOf(name) : 0;
             row.Insert(Math.Max(0, at), Txt("!", size, ac, S.OvFontText, true));

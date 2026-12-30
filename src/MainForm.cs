@@ -1959,8 +1959,8 @@ namespace GlucoPC
             heroAlert = false;
             if (Theme.Mecha && r != null && !old)
             {
-                if (r.Mgdl <= S.Alarm(AlarmTypes.Low).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERT: LOW GLUCOSE"), Color.FromArgb(255, 70, 60)); }
-                else if (r.Mgdl >= S.Alarm(AlarmTypes.High).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERT: HIGH GLUCOSE"), Theme.Orange); }
+                if (r.Mgdl <= S.Alarm(AlarmTypes.Low).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERT: LOW GLUCOSE"), Draw.C(S.ColorAlarm)); }
+                else if (r.Mgdl >= S.Alarm(AlarmTypes.High).Threshold) { heroAlert = true; MechaAlert(g, I18n.T("ALERT: HIGH GLUCOSE"), Draw.C(S.ColorOut)); }
             }
         }
 
