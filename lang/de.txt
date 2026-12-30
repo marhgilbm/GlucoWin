@@ -977,3 +977,4 @@
 1004|Der Wert, unter dem ein bestimmter Anteil der Messwerte liegt. Zum Beispiel liegen 25 % der Messwerte unter dem 25. Perzentil.
 1005|Der niedrigste und der höchste Messwert jedes Tages.
 1006|Wie sich die Messwerte auf Bereiche von Glukosewerten verteilen. Jeder Bereich reicht von seinem unteren Wert bis zu seinem oberen Wert, diesen nicht eingeschlossen.
+1007|Einzelne vom Sensor aufgezeichnete Glukosemesswerte. In Übersichtstabellen ist dies die Anzahl der Messwerte, die in die Berechnung eingehen.

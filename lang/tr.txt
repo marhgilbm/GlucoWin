@@ -977,3 +977,4 @@
 1004|Ölçümlerin belirli bir payının altında kaldığı değer. Örneğin ölçümlerin %25'i 25. yüzdeliğin altındadır.
 1005|Her günün en düşük ve en yüksek ölçümü.
 1006|Ölçümlerin glukoz değeri aralıklarına nasıl dağıldığı. Her aralık alt değerinden üst değerine kadar uzanır, üst değer dahil değildir.
+1007|Sensörün kaydettiği tek tek glukoz ölçümleri. Özet tablolarda, hesaplamada kullanılan ölçüm sayısıdır.

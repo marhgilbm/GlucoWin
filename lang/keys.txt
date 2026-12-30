@@ -991,3 +991,4 @@
 1004|The value a given share of the readings is below. For example, 25% of the readings are below the 25th percentile.
 1005|The lowest and highest reading of each day.
 1006|How the readings are spread over bands of glucose values. Each band runs from its lower value up to, but not including, its upper value.
+1007|Individual glucose measurements recorded by the sensor. In summary tables, this is the number of measurements used in the calculation.

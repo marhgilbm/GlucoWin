@@ -279,5 +279,51 @@ namespace GlucoPC.Tests
                 SideCard.ClearCache();
             }
         }
+
+        const string Glo02English = "Individual glucose measurements recorded by the sensor. In summary tables, this is the number of measurements used in the calculation.";
+        static readonly string[] Glo02Langs = { "en", "de", "es", "fil", "fr", "it", "ja", "nl", "pl", "pt", "ru", "tr", "zh" };
+
+        /// <summary>GLO-02. Would fail if the glossary's Readings definition still described only raw values, if it were listed
+        /// twice when a count table and the Raw readings pages are both printed, or if any of the 13 languages had no
+        /// translation of the new definition (or still showed the old one) in the generated glossary.</summary>
+        static void Test_QA15Final_Glo02_ReadingsDefinition()
+        {
+            var snap = I18nTestState.Capture();
+            try
+            {
+                Theme.Apply(new AppSettings());
+                V21010At(TimeZoneInfo.Utc, Qa15Now, now =>
+                {
+                    var today = Qa15Now.Date;
+                    var st = Qa15GlossStore();
+                    var s = V21010Settings(false);
+                    var f = VfForm(s);
+                    Func<bool, ExportOptions> sections = raw => { var o = Qa15Sections(false, false, false, true); o.AgpData = true; o.Raw = raw; return o; };
+                    foreach (var lang in Glo02Langs)
+                    {
+                        I18n.Init(lang);
+                        string oldText = I18n.T("Every stored glucose value, with its local time, without averaging.");
+                        foreach (bool raw in new[] { false, true })
+                            using (var d = VfVisit(st, s, sections(raw), now, today, new MainForm.CardForExport(f)))
+                            {
+                                string w = "GLO02 " + lang + (raw ? " count table and raw readings" : " count table, no raw readings") + ": ";
+                                Ok(d.Error == null && d.Gloss != null, w + "builds with its glossary (" + d.Error + ")");
+                                if (d.Gloss == null) continue;
+                                var rd = d.Gloss.Terms.Where(x => x.Name == I18n.T("Readings")).ToList();
+                                Eq(1, rd.Count, w + "Readings is defined once");
+                                if (rd.Count != 1) continue;
+                                if (lang == "en") Eq(Glo02English, rd[0].Text, w + "the revised English definition");
+                                else
+                                {
+                                    Ok(!string.IsNullOrWhiteSpace(rd[0].Text) && rd[0].Text != Glo02English, w + "a translated definition (" + rd[0].Text + ")");
+                                    Ok(rd[0].Text != oldText, w + "not the old raw-values-only definition");
+                                }
+                                Eq(I18n.T(Glo02English), rd[0].Text, w + "the definition comes from the language's own resources");
+                            }
+                    }
+                });
+            }
+            finally { I18nTestState.Restore(snap); }
+        }
     }
 }

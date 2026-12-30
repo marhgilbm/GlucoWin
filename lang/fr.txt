@@ -977,3 +977,4 @@
 1004|La valeur sous laquelle se trouve une part donnée des mesures. Par exemple, 25 % des mesures sont sous le 25e percentile.
 1005|La mesure la plus basse et la plus haute de chaque jour.
 1006|La répartition des mesures entre des tranches de valeurs de glucose. Chaque tranche va de sa valeur inférieure jusqu’à sa valeur supérieure, non comprise.
+1007|Mesures de glucose individuelles enregistrées par le capteur. Dans les tableaux récapitulatifs, il s'agit du nombre de mesures utilisées pour le calcul.

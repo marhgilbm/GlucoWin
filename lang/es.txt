@@ -991,3 +991,4 @@
 1004|El valor por debajo del cual queda una parte dada de las lecturas. Por ejemplo, el 25% de las lecturas está por debajo del percentil 25.
 1005|La lectura más baja y la más alta de cada día.
 1006|Cómo se reparten las lecturas en franjas de valores de glucosa. Cada franja va desde su valor inferior hasta su valor superior, sin incluirlo.
+1007|Lecturas de glucosa individuales registradas por el sensor. En las tablas de resumen, es el número de lecturas usadas en el cálculo.

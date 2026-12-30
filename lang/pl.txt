@@ -977,3 +977,4 @@
 1004|Wartość, poniżej której znajduje się dana część odczytów. Na przykład 25% odczytów jest poniżej 25. percentyla.
 1005|Najniższy i najwyższy odczyt każdego dnia.
 1006|Jak odczyty rozkładają się na przedziały wartości glukozy. Każdy przedział obejmuje wartości od dolnej granicy do górnej, bez niej.
+1007|Pojedyncze odczyty glukozy zarejestrowane przez sensor. W tabelach podsumowujących to liczba odczytów użytych w obliczeniach.

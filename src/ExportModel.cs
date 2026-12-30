@@ -454,7 +454,7 @@ namespace GlucoPC
                 case Concept.Median: return new Term(I18n.T("Median"), I18n.T(MedianText));
                 case Concept.Percentiles: return new Term(I18n.T("Percentiles"), I18n.T(PercentilesText));
                 case Concept.Episodes: return new Term(I18n.T("Low or high episode"), I18n.T("At least 15 minutes in a row below or above the target range."));
-                case Concept.Readings: return new Term(I18n.T("Readings"), I18n.T("Every stored glucose value, with its local time, without averaging."));
+                case Concept.Readings: return new Term(I18n.T("Readings"), I18n.T("Individual glucose measurements recorded by the sensor. In summary tables, this is the number of measurements used in the calculation.")); // GLO-02: raw values and counts
                 case Concept.DailyRange: return new Term(I18n.T("Daily range"), I18n.T(DailyRangeText));
                 default: return new Term(I18n.T("Distribution"), I18n.T(DistributionText));
             }

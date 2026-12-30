@@ -977,3 +977,4 @@
 1004|Il valore sotto il quale si trova una certa quota delle letture. Ad esempio, il 25% delle letture è sotto il 25° percentile.
 1005|La lettura più bassa e quella più alta di ogni giorno.
 1006|Come si distribuiscono le letture tra fasce di valori di glucosio. Ogni fascia va dal suo valore inferiore fino al suo valore superiore, escluso.
+1007|Singole letture del glucosio registrate dal sensore. Nelle tabelle riassuntive, è il numero di letture usate nel calcolo.

@@ -977,3 +977,4 @@
 1004|O valor abaixo do qual fica uma parte dada das leituras. Por exemplo, 25% das leituras estão abaixo do percentil 25.
 1005|A leitura mais baixa e a mais alta de cada dia.
 1006|Como as leituras se distribuem por faixas de valores de glicose. Cada faixa vai do seu valor inferior até o seu valor superior, sem incluí-lo.
+1007|Leituras de glicose individuais registadas pelo sensor. Nas tabelas de resumo, é o número de leituras usadas no cálculo.

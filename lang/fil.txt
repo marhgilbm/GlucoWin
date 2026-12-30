@@ -979,3 +979,4 @@
 1004|Ang halaga na mas mababa rito ang isang bahagi ng mga pagbasa. Halimbawa, 25% ng mga pagbasa ay mas mababa sa ika-25 na percentile.
 1005|Ang pinakamababa at pinakamataas na pagbasa sa bawat araw.
 1006|Kung paano nakakalat ang mga pagbasa sa mga saklaw ng halaga ng glucose. Bawat saklaw ay mula sa mas mababang halaga nito hanggang sa mas mataas na halaga nito, na hindi kasama.
+1007|Mga indibidwal na pagbasa ng glucose na naitala ng sensor. Sa mga talaan ng buod, ito ang bilang ng mga pagbasang ginamit sa kalkulasyon.
