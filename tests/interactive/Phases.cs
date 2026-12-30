@@ -196,7 +196,7 @@ namespace GlucoPC.Tests
                 case "cold": Cold(); break;
                 case "warm": Warm(); break;
                 case "selftest-fail": Ui.Ok(false, "deliberate failure: the harness must exit unsuccessfully"); break;
-                default: if (!PhasesRc.Run(ph)) PhasesMore.Run(ph); break;
+                default: if (!PhasesRc.Run(ph) && !PhasesQa15.Run(ph)) PhasesMore.Run(ph); break;
             }
         }
 

@@ -644,7 +644,7 @@ namespace GlucoPC.Tests
         /// <summary>For the start-up note only: a person this run removed or gave a new history (a new id) shows as "none".</summary>
         static string NoteMg(string id) { return UI(() => Runner(id)) == null ? "none" : CurMg(id).ToString(); }
 
-        static void Setup(string what) { }
+        static void Setup(string what) { PhasesQa15.Setup(what); }
 
         /// <summary>The "verify" phase: re-checks every phase's manifest from its files and writes the gallery.</summary>
         static int VerifyRun()
