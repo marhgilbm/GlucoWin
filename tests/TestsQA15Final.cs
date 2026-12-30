@@ -325,5 +325,82 @@ namespace GlucoPC.Tests
             }
             finally { I18nTestState.Restore(snap); }
         }
+
+        /// <summary>The rows of one table page, in order (the times in the first column).</summary>
+        static List<string> Agp02PageRows(ExportDoc d, int part)
+        {
+            var g = d.AgpGrid;
+            int first = 1 + part * g.RowsPerPage, last = Math.Min(d.AgpTable.Count - 1, (part + 1) * g.RowsPerPage);
+            return Enumerable.Range(first, Math.Max(0, last - first + 1)).Select(r => d.AgpTable[r][0]).ToList();
+        }
+
+        /// <summary>AGP-02. Would fail if a full 48-row AGP table in the Doctor Visit Report did not split 00:00 to 11:30 and
+        /// 12:00 to 23:30 on Letter and A4 (or used a third page), if a row were lost, repeated or out of order, if a page lost
+        /// its heading row, if a row fell below MinRowH or the table reached the footer's clearance, if a case with too little
+        /// room were squeezed instead of continuing normally, or if a sparse table or the Reports card's own AGP table changed.</summary>
+        static void Test_QA15Final_Agp02_TwoPages()
+        {
+            Theme.Apply(new AppSettings());
+            V21010At(TimeZoneInfo.Utc, Qa15Now, now =>
+            {
+                var today = Qa15Now.Date;
+                var full = VfStore(VfEvery5(new DateTime(2026, 12, 12), Qa15Now, t => 120));
+                var s = V21010Settings(false);
+                foreach (bool letter in new[] { true, false })
+                {
+                    string w = "AGP02F " + (letter ? "Letter" : "A4") + ": ";
+                    var o = Qa15AgpOnly(true); o.Letter = letter;
+                    using (var d = VfVisit(full, s, o, now, today, null))
+                    {
+                        var g = d.AgpGrid;
+                        Eq(49, d.AgpTable.Count, w + "48 populated half hours and the heading");
+                        Ok(g != null && g.Count == 2 && d.Pages.Count(p => p.Kind == "agptable") == 2, w + "two table pages (" + (g == null ? 0 : g.Count) + ")");
+                        if (g == null || g.Count != 2) continue;
+                        var p0 = Agp02PageRows(d, 0); var p1 = Agp02PageRows(d, 1);
+                        Ok(p0.Count == 24 && p0[0] == "00:00" && p0[23] == "11:30", w + "page 1: 00:00 to 11:30 (" + p0.Count + " rows, " + p0.FirstOrDefault() + " to " + p0.LastOrDefault() + ")");
+                        Ok(p1.Count == 24 && p1[0] == "12:00" && p1[23] == "23:30", w + "page 2: 12:00 to 23:30 (" + p1.Count + " rows, " + p1.FirstOrDefault() + " to " + p1.LastOrDefault() + ")");
+                        var all = p0.Concat(p1).ToList();
+                        Ok(all.Distinct().Count() == 48 && all.SequenceEqual(d.AgpTable.Skip(1).Select(r => r[0])), w + "every row once, in time order, across the boundary");
+                        Ok(g.RowH >= g.MinRowH && g.RowH <= g.NormalRowH, w + "row height " + g.RowH + " between MinRowH " + g.MinRowH + " and normal " + g.NormalRowH);
+                        Ok(g.Top + g.RowH * (g.RowsPerPage / g.Blocks + 1) + 1 <= d.Geo.ContentBottom, w + "the heading, 24 rows and the border stay above the footer's clearance");
+                        for (int part = 0; part < 2; part++)
+                        {
+                            int idx = d.Pages.FindIndex(p => p.Kind == "agptable" && p.Part == part);
+                            List<PdfLink> links;
+                            using (var b = d.Render(idx, out links))
+                            {
+                                Ok(b.GetPixel(PageGeo.Margin + 3, g.Top + 3).ToArgb() == PagePaint.Head.ToArgb(), w + "table page " + (part + 1) + " repeats the heading row");
+                                bool clear = true;
+                                for (int y = d.Geo.ContentBottom + 1; y < d.Geo.FootTop - 1 && clear; y++)
+                                    for (int x = PageGeo.Margin; x < PageGeo.Margin + d.Geo.ContentW; x++)
+                                        if (b.GetPixel(x, y).ToArgb() != Color.White.ToArgb()) { clear = false; break; }
+                                Ok(clear, w + "table page " + (part + 1) + ": nothing drawn between the content's bottom and the footer");
+                            }
+                        }
+                        // the same plan for preview, PDF and print: the pages a revision lays out
+                        Eq(1 + 2, d.Pages.Count, w + "the AGP page and its two table pages");
+
+                        // a page with too little room for 24 rows even at MinRowH: normal pagination, every row once
+                        int tight = d.Geo.ContentBottom - g.MinRowH * 25 + 2;
+                        var c = new GridLayout(d.AgpTable, d.Geo, tight, 5, true);
+                        Ok(c.RowH == c.NormalRowH && !c.Compact && c.Fits, w + "too little room: normal row height, not squeezed (" + c.RowH + ")");
+                        Ok(c.Count == (48 + c.RowsPerPage - 1) / c.RowsPerPage && c.Count >= 3, w + "too little room: continues on more pages (" + c.Count + " of " + c.RowsPerPage + " rows)");
+
+                        // the Reports card's own AGP table (no Visit flag) keeps its layout
+                        var card = new GridLayout(d.AgpTable, d.Geo, g.Top, 5);
+                        Ok(card.RowH == card.NormalRowH && !card.Compact, w + "the Reports card's AGP table is unchanged");
+                    }
+
+                    // an already sparse table (45 half hours): unchanged
+                    using (var d = VfVisit(Qa15AgpStore(), s, o, now, today, null))
+                    {
+                        var g = d.AgpGrid;
+                        var plain = new GridLayout(d.AgpTable, d.Geo, g.Top, 5);
+                        Ok(d.AgpTable.Count - 1 < 48 && g.RowH == plain.RowH && g.RowsPerPage == plain.RowsPerPage && g.Count == plain.Count && !g.Compact,
+                            w + "a sparse table keeps its layout (" + (d.AgpTable.Count - 1) + " rows, " + g.Count + " pages)");
+                    }
+                }
+            });
+        }
     }
 }

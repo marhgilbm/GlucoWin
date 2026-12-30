@@ -147,7 +147,7 @@ namespace GlucoPC
                     if (Options.History) Add("history", I18n.T("History"));
                     if (Options.Agp) Add("agp", I18n.T("Daily patterns (AGP)"));
                     // AGP-01: its table right after it, laid out like the charts' tables
-                    AgpGrid = Options.Agp && AgpTable != null && AgpTable.Count > 1 ? new GridLayout(AgpTable, Geo, BodyTop(false), 5) : null;
+                    AgpGrid = Options.Agp && AgpTable != null && AgpTable.Count > 1 ? new GridLayout(AgpTable, Geo, BodyTop(false), 5, true) : null;
                     if (AgpGrid != null)
                         for (int i = 0; i < AgpGrid.Count; i++) Pages.Add(new PageSpec { Kind = "agptable", Part = i, Parts = AgpGrid.Count, Title = I18n.T("{0}: data", I18n.T("Daily patterns (AGP)")) });
                     if (Charts != null)
@@ -1064,13 +1064,18 @@ namespace GlucoPC
         public int NormalRowH { get; private set; }
         public int RowH { get { return rowH; } }
         public int Top { get { return top; } }
-        /// <summary>True when the padding was trimmed so all 24 hours share one page.</summary>
+        /// <summary>True when the padding was trimmed so all 24 hours share one page (VC-09), or a full Visit AGP table
+        /// shares two (AGP-02).</summary>
         public bool Compact { get; private set; }
 
         public GridLayout(List<string[]> table, PageGeo geo, int top) : this(table, geo, top, -1) { }
 
         /// <param name="view">The Reports card view the table belongs to (-1 none); only views 4 and 7 may be made compact.</param>
-        public GridLayout(List<string[]> table, PageGeo geo, int top, int view)
+        public GridLayout(List<string[]> table, PageGeo geo, int top, int view) : this(table, geo, top, view, false) { }
+
+        /// <param name="visitAgp">AGP-02: the Doctor Visit Report's AGP table: a full one (48 half hours) goes on two pages,
+        /// 00:00 to 11:30 and 12:00 to 23:30, when that is readable (see the constructor).</param>
+        public GridLayout(List<string[]> table, PageGeo geo, int top, int view, bool visitAgp)
         {
             this.table = table; this.geo = geo; this.top = top;
             int cols = table[0].Length;
@@ -1102,6 +1107,19 @@ namespace GlucoPC
                 int perBlock = (dataRows + Blocks - 1) / Blocks;
                 int h = (geo.ContentBottom - top - 1) / (perBlock + 1); // + 1: the border is drawn on the last row's lower edge
                 if (h >= MinRowH && h < rowH) { rowH = h; fit = perBlock; Compact = true; }
+            }
+            // AGP-02: the Visit report's full AGP table (48 half hours) that needs more than one page goes on two, 24 rows each:
+            // with its normal spacing when 24 rows fit, otherwise with just enough less padding (as VC-09, never below
+            // MinRowH); when even that does not fit, normal pagination stays. One page, when it fits, stays one page.
+            else if (visitAgp && dataRows == 48 && fit * Blocks < dataRows)
+            {
+                int perBlock = (24 + Blocks - 1) / Blocks;
+                if (fit >= perBlock) fit = perBlock;
+                else
+                {
+                    int h = (geo.ContentBottom - top - 1) / (perBlock + 1); // + 1: the border is drawn on the last row's lower edge
+                    if (h >= MinRowH && h < rowH) { rowH = h; fit = perBlock; Compact = true; }
+                }
             }
             Fits = fit >= MinRows;
             rowsPerBlock = Math.Max(1, fit);
