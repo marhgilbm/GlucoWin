@@ -966,3 +966,7 @@
 993|Inclure les données
 994|Aucune mesure sur cette période pour ce graphique.
 995|Pas assez de données sur cette période pour ce graphique.
+996|Limites d'alarme mises à jour
+997|Votre alarme « {0} » est passée de {1} à {2}.
+998|Les limites par défaut des alarmes « Haute » et « Très haute » de GlucoWin suivent désormais la plage cible. Une limite qui avait encore l'ancienne valeur par défaut a été modifiée, même si vous aviez choisi cette valeur vous-même ; les limites réglées sur d'autres valeurs ont été conservées. Veuillez vérifier vos réglages d'alarme.
+999|Vérifier les réglages d'alarme

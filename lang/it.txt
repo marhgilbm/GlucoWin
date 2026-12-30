@@ -966,3 +966,7 @@
 993|Includi i dati
 994|Nessuna lettura in questo periodo per questo grafico.
 995|Dati insufficienti per questo grafico in questo periodo.
+996|Limiti degli allarmi aggiornati
+997|Il tuo allarme «{0}» è passato da {1} a {2}.
+998|I limiti predefiniti degli allarmi «Alta» e «Molto alta» di GlucoWin ora seguono l'intervallo obiettivo. Un limite che aveva ancora il vecchio valore predefinito è stato modificato, anche se lo avevi scelto tu; i limiti impostati su altri valori sono stati mantenuti. Controlla le impostazioni degli allarmi.
+999|Controlla le impostazioni degli allarmi

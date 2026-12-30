@@ -968,3 +968,7 @@
 993|Isama ang data
 994|Walang reading sa panahong ito para sa chart na ito.
 995|Kulang ang data para sa chart na ito sa panahong ito.
+996|Na-update ang mga limitasyon ng alarma
+997|Ang iyong alarma na {0} ay binago mula {1} patungong {2}.
+998|Sinusunod na ngayon ng mga default na limitasyon ng mga alarmang Mataas at Napakataas ng GlucoWin ang target na saklaw. Binago ang limitasyong may lumang default na halaga pa, kahit ikaw mismo ang pumili ng halagang iyon; pinanatili ang mga limitasyong itinakda mo sa ibang halaga. Pakisuri ang mga setting ng alarma.
+999|Suriin ang mga setting ng alarma

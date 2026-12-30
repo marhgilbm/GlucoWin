@@ -209,6 +209,7 @@ namespace GlucoPC
             Controls.Add(side);
             PlaceSide();
             AddBetaBanner();
+            AddAlarmNotice();
             FitNav();
 
             // ---- tray + overlay
@@ -790,6 +791,52 @@ namespace GlucoPC
             betaBanner.Controls.Add(row);
             Controls.Add(betaBanner);
             Resize += delegate { if (betaBanner != null) text.MaximumSize = new Size(Math.Max(Theme.S(200), ClientSize.Width - Theme.S(320)), 0); };
+        }
+
+        Panel alarmNotice;
+
+        /// <summary>ALM-05: the one-time notice that alarm limits moved to the new defaults: a strip across the top of the
+        /// window (never over readings, alarms or warnings, never a dialog that blocks), until "Got it" or "Review alarm
+        /// settings". The main window only exists once the Terms are accepted, so it is never shown before.</summary>
+        void AddAlarmNotice()
+        {
+            alarmNotice = AlarmNoticeBanner(S, delegate { AckAlarmNotice(); ShowSettings(5); }, delegate { AckAlarmNotice(); });
+            if (alarmNotice == null) return;
+            Controls.Add(alarmNotice);
+        }
+
+        /// <summary>Both actions acknowledge the notice: it is cleared on this PC and not shown again.</summary>
+        void AckAlarmNotice()
+        {
+            S.AlarmNotice = "";
+            if (!S.TrySave()) Log.E("Alarm limits notice: settings.json could not be written; the notice may be shown again");
+            else Log.I("Alarm limits notice acknowledged");
+            if (alarmNotice != null) { Controls.Remove(alarmNotice); alarmNotice.Dispose(); alarmNotice = null; }
+        }
+
+        /// <summary>The notice strip for the pending alarm limit changes, or null when none is pending. review and gotIt run
+        /// when their button is used (by mouse or keyboard).</summary>
+        internal static Panel AlarmNoticeBanner(AppSettings s, Action review, Action gotIt)
+        {
+            string text = AlarmMigration.NoticeText(s);
+            if (text == null) { if (!string.IsNullOrEmpty(s.AlarmNotice)) s.AlarmNotice = ""; return null; }
+            string title = AlarmMigration.NoticeTitle;
+            var bar = new Panel { Name = "alarmNotice", Dock = DockStyle.Top, BackColor = Theme.Card, Padding = new Padding(Theme.S(14), Theme.S(8), Theme.S(14), Theme.S(8)), AutoSize = true,
+                AccessibleName = title, AccessibleDescription = text, AccessibleRole = AccessibleRole.Alert };
+            var row = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = Theme.Card };
+            var head = new Label { Name = "title", Text = title, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Bold, Margin = new Padding(0, Theme.S(4), Theme.S(12), Theme.S(2)) };
+            var body = new Label { Name = "text", Text = text, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, MaximumSize = new Size(Theme.S(760), 0), Margin = new Padding(0, Theme.S(2), Theme.S(12), Theme.S(4)) };
+            var rev = TermsDialog.Btn(I18n.T("Review alarm settings"), true);
+            rev.Name = "review"; rev.AccessibleName = rev.Text; rev.TabIndex = 0;
+            var ok = TermsDialog.Btn(I18n.T("Got it"), false);
+            ok.Name = "gotIt"; ok.AccessibleName = ok.Text; ok.TabIndex = 1;
+            rev.Click += delegate { review(); };
+            ok.Click += delegate { gotIt(); };
+            row.Controls.Add(head); row.SetFlowBreak(head, true);
+            row.Controls.Add(body); row.SetFlowBreak(body, true);
+            row.Controls.Add(rev); row.Controls.Add(ok);
+            bar.Controls.Add(row);
+            return bar;
         }
 
         public void ShowQuick(bool nearTray)

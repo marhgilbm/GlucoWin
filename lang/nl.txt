@@ -966,3 +966,7 @@
 993|Gegevens opnemen
 994|Geen metingen in deze periode voor deze grafiek.
 995|Niet genoeg gegevens in deze periode voor deze grafiek.
+996|Alarmgrenzen bijgewerkt
+997|Je alarm ‘{0}’ is gewijzigd van {1} naar {2}.
+998|De standaardgrenzen van de alarmen ‘Hoog’ en ‘Zeer hoog’ in GlucoWin volgen nu het doelbereik. Een grens die nog de oude standaardwaarde had, is gewijzigd, ook als je die waarde zelf had gekozen; grenzen met andere waarden zijn behouden. Controleer je alarminstellingen.
+999|Alarminstellingen controleren

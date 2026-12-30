@@ -966,3 +966,7 @@
 993|Daten einbeziehen
 994|Für dieses Diagramm gibt es in diesem Zeitraum keine Messwerte.
 995|Für dieses Diagramm gibt es in diesem Zeitraum nicht genug Daten.
+996|Alarmgrenzen aktualisiert
+997|Dein Alarm „{0}“ wurde von {1} auf {2} geändert.
+998|Die Standardgrenzen der Alarme „Hoch“ und „Sehr hoch“ richten sich in GlucoWin jetzt nach dem Zielbereich. Eine Grenze, die noch den alten Standardwert hatte, wurde geändert, auch wenn du diesen Wert selbst gewählt hattest; Grenzen mit anderen Werten wurden beibehalten. Bitte überprüfe deine Alarmeinstellungen.
+999|Alarmeinstellungen prüfen

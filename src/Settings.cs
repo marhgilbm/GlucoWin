@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -349,6 +350,9 @@ namespace GlucoPC
         /// <summary>Which set of default alarm limits this file has seen: 2 = High 180 and Very high 250 mg/dL. A file
         /// without it is from before that change (High 250, Very high 300); see UpdateAlarmDefaults.</summary>
         public int AlarmDefaults { get; set; }
+        /// <summary>ALM-05: alarm limits that moved to new defaults and whose notice has not been acknowledged on this PC, as
+        /// AlarmMigration.Encode writes it ("" = none). Never exported, and never taken from an imported file.</summary>
+        public string AlarmNotice { get; set; }
         public const int CurrentAlarmDefaults = 2;
         public const int OldHighDefault = 250, OldVeryHighDefault = 300;
 
@@ -444,7 +448,7 @@ namespace GlucoPC
             OvShowChart = false; OvChartHours = 2; OvFlash = true; OvLocked = false; OvClickThrough = false;
 
             AlarmsEnabled = true; InactiveEnabled = false; InactiveStart = "22:00"; InactiveEnd = "07:00"; ForceVeryLow = true;
-            Alarms = new List<AlarmConfig>(); AlarmDefaults = CurrentAlarmDefaults;
+            Alarms = new List<AlarmConfig>(); AlarmDefaults = CurrentAlarmDefaults; AlarmNotice = "";
 
             UiLanguage = "";
             OvFxLowEnabled = true; OvFxLowLevel = 70; OvFxLow1 = "pulse"; OvFxLow2 = "glow"; OvFxLowColor = unchecked((int)0xFFFF3B30);
@@ -559,6 +563,14 @@ namespace GlucoPC
                         if (save)
                         {
                             bool written = s.TrySave();
+                            // ALM-03: alarm limits moved only if that is on file: otherwise the old limits stay for now and
+                            // the change is tried again next time (never a notice for a change that was not saved)
+                            if (s.alarmMigration != null)
+                            {
+                                if (written) Log.I(AlarmMigration.Describe(s.alarmMigration));
+                                else { AlarmMigration.Revert(s, s.alarmMigration); Log.E("Alarm defaults: settings.json could not be written; the alarm limits stay as they were"); }
+                                s.alarmMigration = null;
+                            }
                             // four-fixes 1: reported as cleaned only once the file without the old marker is really written
                             if (s.copyMarkersMigrated)
                             {
@@ -601,37 +613,21 @@ namespace GlucoPC
         }
 
         /// <summary>Moves the High and Very high alarms of a settings file from before this change to the new defaults (180 and
-        /// 250 mg/dL), but only where the limit is still exactly the old default (250 and 300) and the person never changed it.
-        /// A limit the person chose is kept. Each is moved only if High stays below Very high. Runs once: the file then
-        /// records AlarmDefaults = 2. Returns true if the file should be written again.</summary>
+        /// 250 mg/dL), as AlarmMigration decides (only limits still at the old default that the person never changed). For a
+        /// settings text that is not yet on file: nothing is logged and no notice is promised until the file is saved (see
+        /// Load). Returns true if the file should be written again.</summary>
         internal static bool UpdateAlarmDefaults(string text, AppSettings s)
         {
-            int seen = 0;
-            try
-            {
-                var raw = Json.Parse(text) as System.Collections.Generic.IDictionary<string, object>;
-                object v;
-                if (raw != null && raw.TryGetValue("AlarmDefaults", out v) && v is int) seen = (int)v;
-            }
-            catch (Exception ex) { Log.E("Alarm defaults: " + Msg.LogMessage(ex)); return false; }
-            if (seen >= CurrentAlarmDefaults) { s.AlarmDefaults = seen; return false; }
-            var hi = s.Alarm(AlarmTypes.High); var vh = s.Alarm(AlarmTypes.VeryHigh);
-            bool hiOld = !hi.Customized && hi.Threshold == OldHighDefault, vhOld = !vh.Customized && vh.Threshold == OldVeryHighDefault;
-            int newHi = AlarmTypes.Default(AlarmTypes.High).Threshold, newVh = AlarmTypes.Default(AlarmTypes.VeryHigh).Threshold;
-            int hiAfter = hiOld ? newHi : hi.Threshold, vhAfter = vhOld ? newVh : vh.Threshold;
-            if (hiAfter >= vhAfter)
-            {
-                // a limit the person chose sits between: keep the order by leaving the old default where it is
-                if (vhOld && newVh <= hi.Threshold) vhOld = false;
-                if (hiOld && newHi >= (vhOld ? newVh : vh.Threshold)) hiOld = false;
-            }
-            if (hiOld) hi.Threshold = newHi;
-            if (vhOld) vh.Threshold = newVh;
-            s.AlarmDefaults = CurrentAlarmDefaults;
-            Log.I("Alarm defaults: High " + (hiOld ? "moved to " + newHi : "kept at " + hi.Threshold) + " mg/dL, Very high "
-                + (vhOld ? "moved to " + newVh : "kept at " + vh.Threshold) + " mg/dL");
+            var plan = AlarmMigration.Decide(AlarmMigration.MarkerOf(text), s);
+            if (plan == null) return false;
+            AlarmMigration.Apply(s, plan);
+            s.alarmMigration = plan;
             return true;
         }
+
+        /// <summary>ALM-03: the alarm default change applied by FromText and not yet on file (null: none). Load keeps it
+        /// only if the settings were saved, and otherwise puts the old limits back.</summary>
+        internal AlarmMigration.Plan alarmMigration;
 
         /// <summary>Set by FromText when an earlier build's copy markers were found (Load reports the result of the rewrite).</summary>
         internal bool copyMarkersMigrated;
@@ -951,6 +947,131 @@ namespace GlucoPC
                 return true;
             }
             catch (Exception ex) { Log.E("Save settings: " + Msg.LogMessage(ex)); return false; }
+        }
+    }
+
+    /// <summary>ALM-03: the one decision on moving old alarm defaults, shared by loading settings.json and importing a
+    /// settings file. It reads the marker from the file's own text (a constructor default must never hide an older file),
+    /// decides without changing anything, then applies. Releases before this change did not record whether a person chose
+    /// exactly 250 or 300 mg/dL on purpose, so such a value moves like an untouched default; a limit changed since (marked
+    /// Customized) never moves.</summary>
+    static class AlarmMigration
+    {
+        public class Change
+        {
+            public string Type; public int From; public int To;
+        }
+
+        public class Plan
+        {
+            /// <summary>The file's marker before (0 = none).</summary>
+            public int MarkerBefore;
+            /// <summary>Limits that move (may be empty: only the marker is recorded).</summary>
+            public readonly List<Change> Changes = new List<Change>();
+        }
+
+        /// <summary>The AlarmDefaults marker in a settings file's own text: 0 when it has none (from before the change) or
+        /// cannot be read as a number.</summary>
+        public static int MarkerOf(string text)
+        {
+            try
+            {
+                var raw = Json.Parse(text) as IDictionary<string, object>;
+                object v;
+                if (raw != null && raw.TryGetValue("AlarmDefaults", out v) && v is int) return Math.Max(0, (int)v);
+            }
+            catch (Exception ex) { Log.E("Alarm defaults: " + Msg.LogMessage(ex)); }
+            return 0;
+        }
+
+        /// <summary>What moving to the current defaults would change for settings whose file had this marker, without
+        /// changing them. Null: nothing to do (the file already has the current or a newer marker, never downgraded).
+        /// Each limit is moved independently, only from exactly the old default and only if not Customized; one that would
+        /// put High at or above Very high stays where it is.</summary>
+        public static Plan Decide(int marker, AppSettings s)
+        {
+            if (marker >= AppSettings.CurrentAlarmDefaults) return null;
+            var plan = new Plan { MarkerBefore = marker };
+            var list = s.Alarms ?? new List<AlarmConfig>();
+            var hi = list.FirstOrDefault(a => a != null && a.Type == AlarmTypes.High);
+            var vh = list.FirstOrDefault(a => a != null && a.Type == AlarmTypes.VeryHigh);
+            int newHi = AlarmTypes.Default(AlarmTypes.High).Threshold, newVh = AlarmTypes.Default(AlarmTypes.VeryHigh).Threshold;
+            bool hiOld = hi != null && !hi.Customized && hi.Threshold == AppSettings.OldHighDefault;
+            bool vhOld = vh != null && !vh.Customized && vh.Threshold == AppSettings.OldVeryHighDefault;
+            if (hi != null && vh != null)
+            {
+                int hiAfter = hiOld ? newHi : hi.Threshold, vhAfter = vhOld ? newVh : vh.Threshold;
+                if (hiAfter >= vhAfter)
+                {
+                    // a limit the person chose sits between: keep the order by leaving the old default where it is
+                    if (vhOld && newVh <= hi.Threshold) vhOld = false;
+                    if (hiOld && newHi >= (vhOld ? newVh : vh.Threshold)) hiOld = false;
+                }
+            }
+            if (hiOld) plan.Changes.Add(new Change { Type = AlarmTypes.High, From = hi.Threshold, To = newHi });
+            if (vhOld) plan.Changes.Add(new Change { Type = AlarmTypes.VeryHigh, From = vh.Threshold, To = newVh });
+            return plan;
+        }
+
+        /// <summary>Moves the limits of the plan, records the current marker and, when a limit moved, the notice to show.</summary>
+        public static void Apply(AppSettings s, Plan plan)
+        {
+            foreach (var c in plan.Changes) { var a = s.Alarms.FirstOrDefault(x => x != null && x.Type == c.Type); if (a != null) a.Threshold = c.To; }
+            s.AlarmDefaults = AppSettings.CurrentAlarmDefaults;
+            s.AlarmNotice = plan.Changes.Count > 0 ? Encode(plan.Changes) : (s.AlarmNotice ?? "");
+        }
+
+        /// <summary>Undoes Apply when the settings could not be saved: old limits, old marker, no notice.</summary>
+        public static void Revert(AppSettings s, Plan plan)
+        {
+            foreach (var c in plan.Changes) { var a = s.Alarms.FirstOrDefault(x => x != null && x.Type == c.Type); if (a != null && a.Threshold == c.To) a.Threshold = c.From; }
+            s.AlarmDefaults = plan.MarkerBefore;
+            if (plan.Changes.Count > 0) s.AlarmNotice = "";
+        }
+
+        /// <summary>The English log line for a saved change.</summary>
+        public static string Describe(Plan plan)
+        {
+            if (plan.Changes.Count == 0) return "Alarm defaults: marker recorded, no alarm limit moved";
+            return "Alarm defaults: " + string.Join(", ", plan.Changes.Select(c => c.Type + " " + c.From + " -> " + c.To + " mg/dL"));
+        }
+
+        /// <summary>ALM-05: the notice's title.</summary>
+        public static string NoticeTitle { get { return I18n.T("Alarm limits updated"); } }
+
+        /// <summary>ALM-05: the notice's text for the pending changes, in the chosen language and unit (the app's own glucose
+        /// formatting and rounding): one sentence per limit that moved, then what was kept and the request to review.
+        /// Null when nothing is pending.</summary>
+        public static string NoticeText(AppSettings s)
+        {
+            var changes = Decode(s.AlarmNotice);
+            if (changes.Count == 0) return null;
+            bool mmol = s.UseMmol;
+            var lines = changes.Select(c => I18n.T("Your {0} alarm changed from {1} to {2}.", AlarmTypes.Name(c.Type), Gl.Fmt(c.From, mmol), Gl.Fmt(c.To, mmol) + " " + Gl.Unit(mmol))).ToList();
+            lines.Add(I18n.T("GlucoWin's default High and Very high alarm limits now follow the target range. A limit that still had the old default value was moved, even if you had chosen that value yourself; limits you had set to other values were kept. Please review your alarm settings."));
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>"high:250:180;very_high:300:250".</summary>
+        public static string Encode(IEnumerable<Change> changes)
+        {
+            return string.Join(";", changes.Select(c => c.Type + ":" + c.From.ToString(CultureInfo.InvariantCulture) + ":" + c.To.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>The changes of a pending notice. Anything malformed, unknown or out of the glucose limits is left out.</summary>
+        public static List<Change> Decode(string notice)
+        {
+            var list = new List<Change>();
+            foreach (var part in (notice ?? "").Split(';'))
+            {
+                var f = part.Split(':');
+                int from, to;
+                if (f.Length != 3 || (f[0] != AlarmTypes.High && f[0] != AlarmTypes.VeryHigh)) continue;
+                if (!int.TryParse(f[1], NumberStyles.None, CultureInfo.InvariantCulture, out from) || !int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out to)) continue;
+                if (from < 40 || from > 500 || to < 40 || to > 500 || list.Any(c => c.Type == f[0])) continue;
+                list.Add(new Change { Type = f[0], From = from, To = to });
+            }
+            return list;
         }
     }
 }

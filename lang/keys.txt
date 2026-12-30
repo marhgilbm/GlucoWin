@@ -980,3 +980,7 @@
 993|Include data
 994|There are no readings in this period for this chart.
 995|There is not enough data for this chart in this period.
+996|Alarm limits updated
+997|Your {0} alarm changed from {1} to {2}.
+998|GlucoWin's default High and Very high alarm limits now follow the target range. A limit that still had the old default value was moved, even if you had chosen that value yourself; limits you had set to other values were kept. Please review your alarm settings.
+999|Review alarm settings

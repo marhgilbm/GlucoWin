@@ -72,7 +72,8 @@ namespace GlucoPC.Tests
             var rows = File.ReadAllLines(@"tests\fixtures\i18n-9e67e07.tsv", Encoding.UTF8).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split('\t')).ToList();
             Eq(12766, rows.Count, "ENG-07: the 9e67e07 reference holds 982 numbers in 13 languages");
             var refs = I18n.Refs();
-            Eq(982, refs.Count, "ENG-02: keys.txt still numbers 982 texts");
+            // later texts (996 and up, ALM-05) are checked by their own tests; the 982 of 9e67e07 are all still here
+            Eq(982, refs.Count(r => r.Id <= 995), "ENG-02: keys.txt still numbers the 982 texts of 9e67e07");
             Eq(refs.Count, refs.Select(r => r.Id).Distinct().Count(), "ENG-02: every number appears once in keys.txt");
             var english = refs.ToDictionary(r => r.Id, r => r.English);
             Ok(rows.All(r => english.ContainsKey(int.Parse(r[1], CultureInfo.InvariantCulture))), "ENG-02: every number of 9e67e07 is still in keys.txt");

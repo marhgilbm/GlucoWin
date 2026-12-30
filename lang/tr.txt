@@ -966,3 +966,7 @@
 993|Verileri ekle
 994|Bu dönemde bu grafik için okuma yok.
 995|Bu dönemde bu grafik için yeterli veri yok.
+996|Alarm sınırları güncellendi
+997|{0} alarmınız {1} değerinden {2} değerine değiştirildi.
+998|GlucoWin'in Yüksek ve Çok yüksek alarmlarının varsayılan sınırları artık hedef aralığı izliyor. Hâlâ eski varsayılan değerde olan bir sınır, bu değeri kendiniz seçmiş olsanız bile değiştirildi; başka değerlere ayarladığınız sınırlar korundu. Lütfen alarm ayarlarınızı gözden geçirin.
+999|Alarm ayarlarını gözden geçir

@@ -1714,6 +1714,7 @@ namespace GlucoPC
                     // swap, never through a link; the current settings are kept as settings.json.bak. A failure leaves the
                     // current settings exactly as they were.
                     Paths.WriteAtomic(AppSettings.FilePath, new System.Text.UTF8Encoding(false).GetBytes(Json.Ser(plan.Settings)), AppSettings.FilePath + ".bak");
+                    if (plan.AlarmChanges != null) Log.I("Settings import: " + AlarmMigration.Describe(plan.AlarmChanges)); // ALM-03: only once saved
                 }
                 catch (Exception ex)
                 {

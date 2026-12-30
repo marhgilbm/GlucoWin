@@ -17,6 +17,7 @@ namespace GlucoPC
         {
             var c = Json.De<AppSettings>(Json.Ser(cur));
             StripAccess(c);
+            c.AlarmNotice = ""; // ALM-05: a notice not yet acknowledged belongs to this PC, never to an exported file
             if (c.People != null) foreach (var p in c.People) if (p != null) StripAccess(p);
             return Json.Ser(c);
         }
@@ -67,6 +68,9 @@ namespace GlucoPC
             public int KeptBindings;
             /// <summary>Connections without sign-in details: they stay unconnected until the user enters them.</summary>
             public int Unresolved;
+            /// <summary>ALM-03: old default alarm limits of the file moved to the current defaults in Settings (null: the
+            /// file was already current). Applied to the copy to import only; nothing is logged until it is saved.</summary>
+            public AlarmMigration.Plan AlarmChanges;
         }
 
         /// <summary>Checks and makes safe a settings file the user wants to import. Throws with a message when the file
@@ -76,9 +80,14 @@ namespace GlucoPC
             var s = Json.De<AppSettings>(text);
             if (s == null) { var em = Msg.T("empty file"); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
             AppSettings.MigrateCopyMarkers(text, s); // four-fixes 1: an earlier build's plain-text copy marker becomes the wait
+            // ALM-03/05: the same alarm default decision as loading settings.json, from the file's own marker (the
+            // constructor's current marker must not hide an older file). Another PC's pending notice is never taken over.
+            s.AlarmNotice = "";
+            var alarmPlan = AlarmMigration.Decide(AlarmMigration.MarkerOf(text), s);
             var bad = Safe.SettingsProblems(s);
             if (bad.Count > 0) { var em = Msg.T("invalid values: ") + Msg.Plain(string.Join(", ", bad)); throw Msg.Tag(new InvalidDataException(em.Shown), em); }
             var plan = new Plan { Settings = s };
+            if (alarmPlan != null) { AlarmMigration.Apply(s, alarmPlan); plan.AlarmChanges = alarmPlan; }
 
             // consent and weaker connections are never taken from a file (B02): the user turns them on here, knowingly
             if (s.LibreAcceptTerms || (s.People != null && s.People.Any(p => p != null && p.LibreAcceptTerms)))
