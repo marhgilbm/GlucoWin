@@ -984,3 +984,10 @@
 997|Your {0} alarm changed from {1} to {2}.
 998|GlucoWin's default High and Very high alarm limits now follow the target range. A limit that still had the old default value was moved, even if you had chosen that value yourself; limits you had set to other values were kept. Please review your alarm settings.
 999|Review alarm settings
+1000|Low and high
+1001|Percentiles
+1002|Low: below the target range, but not very low. High: above the target range, but not very high.
+1003|The middle value: half of the readings are below it and half above it.
+1004|The value a given share of the readings is below. For example, 25% of the readings are below the 25th percentile.
+1005|The lowest and highest reading of each day.
+1006|How the readings are spread over bands of glucose values. Each band runs from its lower value up to, but not including, its upper value.

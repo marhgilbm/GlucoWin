@@ -252,20 +252,23 @@ namespace GlucoPC.Tests
                 d = V21010Visit(st, s, none, now, new DateTime(2026, 12, 26), "");
                 Ok(d.Error != null && d.Count == 0, "sections: at least one primary section required");
 
-                // glossary: only the terms used
-                var gStats = ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = false }, -1, false).Select(t => t.Name).ToList();
+                // glossary: only the terms used (GLO-01: of the generated report)
+                var ci = CultureInfo.GetCultureInfo("en-CA");
+                var tg = ExportTarget.For(ExportKind.History, st);
+                Func<ExportDoc, List<string>> terms = x => { var r = x.Gloss.Terms.Select(t => t.Name).ToList(); x.Dispose(); return r; };
+                var gStats = terms(V21010Visit(st, s, new ExportOptions { Agp = false, History = false, Glossary = true }, now, new DateTime(2026, 12, 26), ""));
                 Ok(gStats.Contains("GMI") == false && gStats.Contains(I18n.T("Glucose management indicator (GMI)")), "glossary: GMI with the summary");
                 Ok(gStats.Contains(I18n.T("Percentage points (pp)")), "glossary: pp with the comparison");
                 Ok(!gStats.Contains(I18n.T("Glucose profile (AGP)")), "glossary: no AGP when it isn't shown");
                 Ok(!gStats.Contains("mmol/L") && gStats.Contains("mg/dL"), "glossary: only the unit used");
-                var gHist = ExportGlossary.For(ExportKind.History, new ExportOptions(), -1, true).Select(t => t.Name).ToList();
+                var gHist = terms(ExportBuild.Span(ExportKind.History, tg, V21010Settings(true), new ExportOptions { Glossary = true, SpanHours = 24 * 7 }, now - 7 * V21010Day, now, Gl.Local(now), ci, TimeZoneInfo.Utc, "", ExportWarning.For(st)));
                 Ok(!gHist.Contains(I18n.T("Percentage points (pp)")) && !gHist.Contains(I18n.T("Variability (CV)")) && gHist.Contains("mmol/L"), "glossary: a History export lists no statistics terms");
-                var gAgp = ExportGlossary.For(ExportKind.Report, new ExportOptions(), 5, false).Select(t => t.Name).ToList();
-                Ok(gAgp.Contains(I18n.T("Glucose profile (AGP)")), "glossary: the AGP report explains AGP");
-                var gRaw = ExportGlossary.For(ExportKind.History, new ExportOptions { Raw = true }, -1, false).Select(t => t.Name).ToList();
+                var gAgp = terms(V21010Visit(st, s, new ExportOptions { Stats = false, History = false, Agp = true, Glossary = true }, now, new DateTime(2026, 12, 26), ""));
+                Ok(gAgp.Contains(I18n.T("Glucose profile (AGP)")), "glossary: the AGP section explains AGP");
+                var gRaw = terms(ExportBuild.Span(ExportKind.History, tg, s, new ExportOptions { Raw = true, Glossary = true, SpanHours = 24 * 7 }, now - 7 * V21010Day, now, Gl.Local(now), ci, TimeZoneInfo.Utc, "", ExportWarning.For(st)));
                 Ok(gRaw.Contains(I18n.T("Readings")), "glossary: readings explained with raw pages");
                 // never a name, a date, a target value or a reading on the glossary
-                foreach (var term in ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = true, Raw = true }, -1, false))
+                foreach (var term in ExportGlossary.For((ExportGlossary.Concept[])Enum.GetValues(typeof(ExportGlossary.Concept)), false))
                     Ok(!Regex.IsMatch(term.Text, @"\b20\d\d\b") && !term.Text.Contains("180") && !term.Text.Contains("{"), "glossary: no dates, targets or placeholders: " + term.Name);
             });
         }

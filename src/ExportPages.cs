@@ -68,6 +68,8 @@ namespace GlucoPC
         /// <summary>The chart's data (heading row first) when Include data is ticked, else null; laid out in Grid.</summary>
         public List<string[]> Table;
         public GridLayout Grid;
+        /// <summary>GLO-01: its page says the target range is invalid.</summary>
+        public bool TargetInvalid;
         /// <summary>VC-04: why the chart could not be drawn for this period (its page says so; no picture, no table), else null.</summary>
         public string Reason;
     }
@@ -127,7 +129,7 @@ namespace GlucoPC
             Geo = new PageGeo(Options.Letter);
             var ci = Data.Culture;
             TargetText = I18n.T("Target {0}", Gl.FmtEdge(Data.TargetMin, Data.Mmol) + "\u2013" + Gl.FmtEdge(Data.TargetMax, Data.Mmol) + " " + Gl.Unit(Data.Mmol));
-            if (Data.TargetMin >= Data.TargetMax) TargetText = I18n.T("Invalid target range");
+            if (!BylineTarget) TargetText = I18n.T("Invalid target range");
             PeriodText = Period == null ? "" : Period.Label(ci, Data.Local) + (Period.Partial ? " " + I18n.T("(today, partial)") : "");
             DocTitle = Kind == ExportKind.Visit ? I18n.T("Doctor Visit Report") : I18n.T("Dashboard");
             if (Error != null) return;
@@ -178,7 +180,8 @@ namespace GlucoPC
             }
             if (Options.Glossary)
             {
-                Gloss = new GlossaryLayout(ExportGlossary.For(Kind, Options, ReportView, Data.Mmol), Geo, BodyTop(true));
+                // GLO-01: the terms the pages planned above print, recomputed on every revision
+                Gloss = new GlossaryLayout(ExportGlossary.For(UsedConcepts(), Data.Mmol), Geo, BodyTop(true));
                 for (int i = 0; i < Gloss.Count; i++) Pages.Add(new PageSpec { Kind = "glossary", Part = i, Parts = Gloss.Count, Title = I18n.T("Glossary") });
             }
             // VR-04: the header (title, name, period, warning) must leave each page room for its content. A name too long for
@@ -477,6 +480,86 @@ namespace GlucoPC
             return links;
         }
 
+        // ------------------------------------------------------------------ GLO-01: what the pages print
+
+        /// <summary>The byline names the target with its unit ("Target 70–180 mg/dL"), or says the range is invalid.</summary>
+        bool BylineTarget { get { return Data.TargetMin < Data.TargetMax; } }
+        /// <summary>The statistics page shows its figures (tiles, facts, ranges, notes); otherwise only "No readings".</summary>
+        bool StatsFigures { get { return Cur != null && Cur.Count > 0; } }
+        /// <summary>The time in ranges bar and its labels (otherwise "Invalid target range" or "Insufficient Data").</summary>
+        bool StatsBands { get { return StatsFigures && Cur.TargetsOk && Cur.Available; } }
+        /// <summary>The comparison is drawn on the statistics page (not on its own page).</summary>
+        bool CompareOnStats { get { return Kind == ExportKind.Visit && Options.CompareOn && !compareApart; } }
+        /// <summary>The comparison has its table (otherwise it says the previous period has no readings).</summary>
+        bool ComparisonRows { get { return Prev != null && Prev.Count > 0 && Comparison != null; } }
+        /// <summary>A band of the time in ranges bar is labelled (a band no reading can fall in is left out).</summary>
+        bool BandShown(int band) { return !Stats.BandEmpty(band, Data.TargetMin, Data.TargetMax); }
+
+        /// <summary>GLO-01: the glossary concepts the planned pages print, page by page, from the same decisions their drawing
+        /// takes: the byline, headings, metric labels, legends and captions, units and table columns. Never the generic footer,
+        /// a colour, an option that prints nothing, a person's name or a date.</summary>
+        internal List<ExportGlossary.Concept> UsedConcepts()
+        {
+            var c = new List<ExportGlossary.Concept>();
+            foreach (var p in Pages)
+            {
+                if (p.Kind == "glossary") continue;
+                c.Add(ExportGlossary.Concept.TargetRange);                  // the byline: "Target …" or "Invalid target range"
+                if (BylineTarget) c.Add(ExportGlossary.Concept.Unit);        // … with the unit
+                int view = p.Chart >= 0 && Charts != null ? Charts[p.Chart].View : ReportView;
+                switch (p.Kind)
+                {
+                    case "stats": StatsConcepts(c); break;
+                    case "compare": ComparisonConcepts(c); break;
+                    case "history":
+                        // "Glucose · unit"; the legend: target range, each point an average, gaps without readings
+                        c.AddRange(new[] { ExportGlossary.Concept.Unit, ExportGlossary.Concept.TargetRange, ExportGlossary.Concept.Average, ExportGlossary.Concept.Readings });
+                        break;
+                    case "agp":
+                        // "Daily patterns (AGP)", "Glucose · unit"; the caption: the median, the middle 50% and 90% of each half hour's readings
+                        c.AddRange(new[] { ExportGlossary.Concept.Agp, ExportGlossary.Concept.Unit, ExportGlossary.Concept.Median, ExportGlossary.Concept.Percentiles, ExportGlossary.Concept.Readings });
+                        break;
+                    case "agptable": c.AddRange(ExportGlossary.TableConcepts(5)); break;
+                    case "report":
+                        c.AddRange(ExportGlossary.TitleConcepts(view));
+                        if (p.Chart >= 0 && Charts[p.Chart].Body == null && Charts[p.Chart].TargetInvalid) c.Add(ExportGlossary.Concept.TargetRange);
+                        break;
+                    case "table": c.AddRange(ExportGlossary.TableConcepts(view)); break;
+                    case "raw": c.AddRange(new[] { ExportGlossary.Concept.Readings, ExportGlossary.Concept.Unit }); break; // "Raw readings", the unit column
+                }
+            }
+            return c;
+        }
+
+        void StatsConcepts(List<ExportGlossary.Concept> c)
+        {
+            if (StatsFigures)
+            {
+                // tiles: In range, Average (unit), GMI, Variability (CV), Coverage; facts: Standard deviation (unit), readings;
+                // the heading "Time in glucose ranges"
+                c.AddRange(new[] { ExportGlossary.Concept.TimeInRange, ExportGlossary.Concept.Average, ExportGlossary.Concept.Unit, ExportGlossary.Concept.Gmi,
+                    ExportGlossary.Concept.Cv, ExportGlossary.Concept.Coverage, ExportGlossary.Concept.Sd, ExportGlossary.Concept.Readings });
+                if (StatsBands)
+                {
+                    c.Add(ExportGlossary.Concept.VeryLowHigh);
+                    if (BandShown(-1) || BandShown(1)) c.Add(ExportGlossary.Concept.LowHigh);
+                }
+                else if (!Cur.TargetsOk) c.Add(ExportGlossary.Concept.TargetRange);
+                // the notes: GMI is an estimate; coverage from the spacing of stored readings; pp with the comparison
+                c.AddRange(new[] { ExportGlossary.Concept.Gmi, ExportGlossary.Concept.Coverage, ExportGlossary.Concept.Readings });
+                if (Kind == ExportKind.Visit && Options.CompareOn) c.Add(ExportGlossary.Concept.Pp);
+            }
+            if (CompareOnStats) ComparisonConcepts(c);
+        }
+
+        void ComparisonConcepts(List<ExportGlossary.Concept> c)
+        {
+            if (!ComparisonRows) return;
+            // Average glucose (with its unit), Time in range, Below range, Above range, Data coverage; changes in pp
+            c.AddRange(new[] { ExportGlossary.Concept.Average, ExportGlossary.Concept.Unit, ExportGlossary.Concept.TimeInRange, ExportGlossary.Concept.AboveBelow, ExportGlossary.Concept.Coverage });
+            if (Comparison.Any(r => r.Points && r.Available)) c.Add(ExportGlossary.Concept.Pp);
+        }
+
         // ------------------------------------------------------------------ Statistics
 
         /// <summary>Draws the statistics page and returns the lowest point it reached (its notes included).</summary>
@@ -495,11 +578,11 @@ namespace GlucoPC
             using (var dim = new SolidBrush(PagePaint.Dim))
             using (var tile = new SolidBrush(PagePaint.Tile))
             {
-                if (st == null || st.Count == 0)
+                if (!StatsFigures)
                 {
                     g.DrawString(I18n.T("No readings in this period."), f, dim, body.Left, y, PagePaint.Typo);
                     y += f.GetHeight(g) + 10;
-                    if (Kind == ExportKind.Visit && Options.CompareOn && !compareApart) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+                    if (CompareOnStats) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
                     return y;
                 }
                 // tiles: in range, average, GMI, variability, coverage
@@ -533,7 +616,7 @@ namespace GlucoPC
                 // time in ranges: one bar, very low on the left
                 g.DrawString(I18n.T("Time in glucose ranges"), fh, ink, body.Left, y, PagePaint.Typo);
                 y += fh.GetHeight(g) + 10;
-                if (!st.TargetsOk || !st.Available)
+                if (!StatsBands)
                 {
                     g.DrawString(I18n.T(st.TargetsOk ? "Insufficient Data" : "Invalid target range"), f, dim, body.Left, y, PagePaint.Typo);
                     y += f.GetHeight(g) + 18;
@@ -561,11 +644,11 @@ namespace GlucoPC
                         g.Clip = clip;
                     }
                     y += bar.Height + 12;
-                    var parts = bands.Where(b => !Stats.BandEmpty(b.Item4, Data.TargetMin, Data.TargetMax)).Select(b => b.Item3 + " " + ExportFigures.Pct(b.Item1, ci));
+                    var parts = bands.Where(b => BandShown(b.Item4)).Select(b => b.Item3 + " " + ExportFigures.Pct(b.Item1, ci));
                     g.DrawString(string.Join("   \u00b7   ", parts), f, ink, new RectangleF(body.Left, y, body.Width, f.GetHeight(g) * 2 + 2), PagePaint.Typo);
                     y += f.GetHeight(g) + 22;
                 }
-                if (Kind == ExportKind.Visit && Options.CompareOn && !compareApart) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
+                if (CompareOnStats) DrawComparison(g, body, ref y, fh, f, fs, ink, dim);
                 // notes: what the figures rest on
                 var notes = new List<string>();
                 if (Period != null && Period.Partial) notes.Add(I18n.T("The period ends now: today is not over yet."));
@@ -596,7 +679,7 @@ namespace GlucoPC
             var ci = Data.Culture;
             g.DrawString(I18n.T("Previous period comparison"), fh, ink, body.Left, y, PagePaint.Typo);
             y += fh.GetHeight(g) + 8;
-            if (Prev == null || Prev.Count == 0)
+            if (!ComparisonRows)
             {
                 g.DrawString(I18n.T("No readings in the previous period ({0}): no comparison is possible.", PrevPeriod == null ? "" : PrevPeriod.Label(ci, Data.Local)), f, dim,
                     new RectangleF(body.Left, y, body.Width, f.GetHeight(g) * 2 + 2), PagePaint.Typo);
@@ -1103,7 +1186,7 @@ namespace GlucoPC
                     page.Add(Tuple.Create(i, col, y));
                     y += h;
                 }
-                if (pages.Count == 0) pages.Add(new List<Tuple<int, int, float>>());
+                // GLO-01: no term used, no glossary page
             }
         }
 

@@ -970,3 +970,10 @@
 997|Il tuo allarme «{0}» è passato da {1} a {2}.
 998|I limiti predefiniti degli allarmi «Alta» e «Molto alta» di GlucoWin ora seguono l'intervallo obiettivo. Un limite che aveva ancora il vecchio valore predefinito è stato modificato, anche se lo avevi scelto tu; i limiti impostati su altri valori sono stati mantenuti. Controlla le impostazioni degli allarmi.
 999|Controlla le impostazioni degli allarmi
+1000|Basso e alto
+1001|Percentili
+1002|Basso: sotto l’intervallo obiettivo, ma non molto basso. Alto: sopra l’intervallo obiettivo, ma non molto alto.
+1003|Il valore centrale: metà delle letture è al di sotto e metà al di sopra.
+1004|Il valore sotto il quale si trova una certa quota delle letture. Ad esempio, il 25% delle letture è sotto il 25° percentile.
+1005|La lettura più bassa e quella più alta di ogni giorno.
+1006|Come si distribuiscono le letture tra fasce di valori di glucosio. Ogni fascia va dal suo valore inferiore fino al suo valore superiore, escluso.

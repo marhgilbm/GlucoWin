@@ -332,6 +332,8 @@ namespace GlucoPC
     {
         public string Metric, Prev, Cur, Change;
         public bool Available;
+        /// <summary>A percentage row (its change in percentage points), not the average.</summary>
+        public bool Points;
     }
 
     /// <summary>The figures of the Statistics summary, from the same function as the Statistics card (ReportCalc.Statistics):
@@ -400,7 +402,7 @@ namespace GlucoPC
             Action<string, double, double, bool> add = (metric, a, b, isMean) => rows.Add(new CompareRow
             {
                 Metric = metric, Prev = isMean ? mean(a) : Pct(a, ci), Cur = isMean ? mean(b) : Pct(b, ci),
-                Change = isMean ? MeanChange(a, b, mmol, ci) : PointChange(a, b, ci), Available = !double.IsNaN(a) && !double.IsNaN(b)
+                Change = isMean ? MeanChange(a, b, mmol, ci) : PointChange(a, b, ci), Available = !double.IsNaN(a) && !double.IsNaN(b), Points = !isMean
             });
             add(I18n.T("Average glucose"), Mean(prev), Mean(cur), true);
             add(I18n.T("Time in range"), InRange(prev), InRange(cur), false);
@@ -414,53 +416,88 @@ namespace GlucoPC
         public static string Gmi(Stats s, CultureInfo ci) { return s.Count > 0 && s.GmiOk ? s.Gmi.ToString("0.0", ci) + " %" : I18n.T("Insufficient Data"); }
     }
 
-    /// <summary>The glossary: plain-language explanations of the terms the report actually uses, in the report's language.
-    /// Never a name, a date, a target value or a reading.</summary>
+    /// <summary>The glossary: plain-language explanations of the terms the report prints, in the report's language. GLO-01:
+    /// which terms is decided from the pages actually planned (ExportDoc.UsedConcepts), each page naming the concepts its own
+    /// headings, labels, legends, captions, units and table columns print, never from the options alone. Never a name, a date,
+    /// a target value or a reading.</summary>
     static class ExportGlossary
     {
         public sealed class Term { public string Name, Text; public Term(string n, string t) { Name = n; Text = t; } }
 
-        /// <summary>Which terms a report uses: its kind, sections, report view (Reports card), unit and optional pages.</summary>
-        public static List<Term> For(ExportKind kind, ExportOptions o, int reportView, bool mmol)
+        /// <summary>The concepts a glossary can explain; a concept printed under several names (GMI and its full name) is one.</summary>
+        public enum Concept { Unit, TargetRange, TimeInRange, LowHigh, VeryLowHigh, AboveBelow, Average, Gmi, Cv, Sd, Coverage, Pp, Agp, Median, Percentiles, Episodes, Readings, DailyRange, Distribution }
+
+        public const string LowHighText = "Low: below the target range, but not very low. High: above the target range, but not very high.";
+        public const string MedianText = "The middle value: half of the readings are below it and half above it.";
+        public const string PercentilesText = "The value a given share of the readings is below. For example, 25% of the readings are below the 25th percentile.";
+        public const string DailyRangeText = "The lowest and highest reading of each day.";
+        public const string DistributionText = "How the readings are spread over bands of glucose values. Each band runs from its lower value up to, but not including, its upper value.";
+
+        static Term Of(Concept c, bool mmol)
         {
-            bool stats = kind == ExportKind.Statistics || (kind == ExportKind.Visit && o.Stats);
-            bool compare = kind == ExportKind.Visit && o.CompareOn;
-            bool agp = (kind == ExportKind.Visit && o.Agp) || (kind == ExportKind.Report && reportView == 5);
-            // a Reports chart: the Reports card's own export of it, or a chart ticked on the Doctor Visit Report
-            Func<int, bool> shows = v => (kind == ExportKind.Report && reportView == v) || (kind == ExportKind.Visit && o.HasView(v));
-            var l = new List<Term>
+            switch (c)
             {
-                new Term(I18n.T("CGM"), I18n.T("Continuous glucose monitoring. A sensor records glucose readings throughout the day.")),
-                mmol ? new Term("mmol/L", I18n.T("Millimoles per litre, the glucose unit used in this report."))
-                     : new Term("mg/dL", I18n.T("Milligrams per decilitre, the glucose unit used in this report.")),
-                new Term(I18n.T("Target range"), I18n.T("The lower and upper glucose limits shown in the report."))
-            };
-            if (stats || shows(3) || shows(7) || shows(8) || shows(9) || shows(10))
-            {
-                l.Add(new Term(I18n.T("Time in range (TIR)"), I18n.T("The percentage of the time with data when glucose was within the target range.")));
-                l.Add(new Term(I18n.T("Above and below range"), I18n.T("The time with glucose above the upper limit or below the lower limit, including very high and very low values.")));
-                l.Add(new Term(I18n.T("Very low and very high"), I18n.T("Below 54 mg/dL (3.0 mmol/L) and above 250 mg/dL (13.9 mmol/L).")));
+                case Concept.Unit: return mmol ? new Term("mmol/L", I18n.T("Millimoles per litre, the glucose unit used in this report."))
+                                                : new Term("mg/dL", I18n.T("Milligrams per decilitre, the glucose unit used in this report."));
+                case Concept.TargetRange: return new Term(I18n.T("Target range"), I18n.T("The lower and upper glucose limits shown in the report."));
+                case Concept.TimeInRange: return new Term(I18n.T("Time in range (TIR)"), I18n.T("The percentage of the time with data when glucose was within the target range."));
+                case Concept.LowHigh: return new Term(I18n.T("Low and high"), I18n.T(LowHighText));
+                case Concept.VeryLowHigh: return new Term(I18n.T("Very low and very high"), I18n.T("Below 54 mg/dL (3.0 mmol/L) and above 250 mg/dL (13.9 mmol/L)."));
+                case Concept.AboveBelow: return new Term(I18n.T("Above and below range"), I18n.T("The time with glucose above the upper limit or below the lower limit, including very high and very low values."));
+                case Concept.Average: return new Term(I18n.T("Average glucose"), I18n.T("The average of the glucose readings in the chosen period."));
+                case Concept.Gmi: return new Term(I18n.T("Glucose management indicator (GMI)"), I18n.T("An estimate from the sensor's average glucose. It can differ from a laboratory HbA1c result."));
+                case Concept.Cv: return new Term(I18n.T("Variability (CV)"), I18n.T("Coefficient of variation: the standard deviation divided by the average, as a percentage."));
+                case Concept.Sd: return new Term(I18n.T("Standard deviation (SD)"), I18n.T("How far readings spread from the average, in the glucose unit."));
+                case Concept.Coverage: return new Term(I18n.T("Data coverage"), I18n.T("The part of the period with glucose readings. It is estimated from the spacing between the stored readings."));
+                case Concept.Pp: return new Term(I18n.T("Percentage points (pp)"), I18n.T("The difference between two percentages. Going from 68% to 76% is an increase of 8 percentage points."));
+                case Concept.Agp: return new Term(I18n.T("Glucose profile (AGP)"), I18n.T("All readings of the period laid over a single 24-hour day: the line is the median and the bands hold the middle 50% and 90% of the readings."));
+                case Concept.Median: return new Term(I18n.T("Median"), I18n.T(MedianText));
+                case Concept.Percentiles: return new Term(I18n.T("Percentiles"), I18n.T(PercentilesText));
+                case Concept.Episodes: return new Term(I18n.T("Low or high episode"), I18n.T("At least 15 minutes in a row below or above the target range."));
+                case Concept.Readings: return new Term(I18n.T("Readings"), I18n.T("Every stored glucose value, with its local time, without averaging."));
+                case Concept.DailyRange: return new Term(I18n.T("Daily range"), I18n.T(DailyRangeText));
+                default: return new Term(I18n.T("Distribution"), I18n.T(DistributionText));
             }
-            if (stats || shows(4) || shows(8) || shows(9))
-                l.Add(new Term(I18n.T("Average glucose"), I18n.T("The average of the glucose readings in the chosen period.")));
-            if (stats || shows(2))
-                l.Add(new Term(I18n.T("Glucose management indicator (GMI)"), I18n.T("An estimate from the sensor's average glucose. It can differ from a laboratory HbA1c result.")));
-            if (stats)
+        }
+
+        /// <summary>The terms for the concepts used, each once, in the report's alphabetical order.</summary>
+        public static List<Term> For(IEnumerable<Concept> used, bool mmol) { return Alphabetical(used.Distinct().Select(c => Of(c, mmol)).ToList()); }
+
+        static readonly Concept[] None = new Concept[0];
+
+        /// <summary>What a Reports chart's page title names (MainForm.DayViewNames).</summary>
+        public static Concept[] TitleConcepts(int view)
+        {
+            switch (view)
             {
-                l.Add(new Term(I18n.T("Variability (CV)"), I18n.T("Coefficient of variation: the standard deviation divided by the average, as a percentage.")));
-                l.Add(new Term(I18n.T("Standard deviation (SD)"), I18n.T("How far readings spread from the average, in the glucose unit.")));
+                case 0: case 1: return new[] { Concept.Readings };                  // Readings by day, by date range
+                case 2: return new[] { Concept.Gmi };                               // GMI by day
+                case 4: return new[] { Concept.Average };                           // Average by hour of day
+                case 5: return new[] { Concept.Agp };                               // Glucose profile (AGP)
+                case 6: return new[] { Concept.Episodes };                          // Lows and highs by day
+                case 7: case 8: return new[] { Concept.TimeInRange };               // In range by hour of day, by day of the week
+                case 9: return new[] { Concept.DailyRange };                        // Daily range
+                case 10: return new[] { Concept.Distribution };                     // Distribution
+                default: return None;
             }
-            if (stats || shows(2) || shows(7) || shows(8))
-                l.Add(new Term(I18n.T("Data coverage"), I18n.T("The part of the period with glucose readings. It is estimated from the spacing between the stored readings.")));
-            if (compare)
-                l.Add(new Term(I18n.T("Percentage points (pp)"), I18n.T("The difference between two percentages. Going from 68% to 76% is an increase of 8 percentage points.")));
-            if (agp)
-                l.Add(new Term(I18n.T("Glucose profile (AGP)"), I18n.T("All readings of the period laid over a single 24-hour day: the line is the median and the bands hold the middle 50% and 90% of the readings.")));
-            if (shows(6))
-                l.Add(new Term(I18n.T("Low or high episode"), I18n.T("At least 15 minutes in a row below or above the target range.")));
-            if (o.Raw)
-                l.Add(new Term(I18n.T("Readings"), I18n.T("Every stored glucose value, with its local time, without averaging.")));
-            return Alphabetical(l);
+        }
+
+        /// <summary>What a Reports chart's data table names in its columns (MainForm.ReportTable, ReportCalc.GmiRows,
+        /// StackedRows and AgpRows); the reading lists (views 0 and 1) have no table here.</summary>
+        public static Concept[] TableConcepts(int view)
+        {
+            switch (view)
+            {
+                case 2: return new[] { Concept.Gmi, Concept.Average, Concept.Unit, Concept.Coverage };   // GMI (%), 14-day average (u), Coverage (%), Coverage basis
+                case 4: return new[] { Concept.Average, Concept.Unit, Concept.Readings };                // Average (u), Readings
+                case 5: return new[] { Concept.Percentiles, Concept.Median, Concept.Unit, Concept.Readings }; // 5 %..95 % (u), Median (u), Readings
+                case 6: return new[] { Concept.Episodes, Concept.AboveBelow };                           // Low/High episodes, Minutes below/above range
+                case 7: return new[] { Concept.LowHigh, Concept.TimeInRange, Concept.Readings, Concept.Coverage }; // Low/In range/High (%), Readings, Coverage
+                case 8: return new[] { Concept.LowHigh, Concept.TimeInRange, Concept.Average, Concept.Unit, Concept.Readings, Concept.Coverage }; // and Average (u)
+                case 9: return new[] { Concept.Average, Concept.Unit, Concept.Readings };                // Minimum, Maximum, Average (u), Readings
+                case 10: return new[] { Concept.Unit, Concept.Readings };                                // From, To (u), %, Readings
+                default: return None;
+            }
         }
 
         /// <summary>The terms in alphabetical order of their name in the report's language (that language's own rules; case
@@ -593,7 +630,7 @@ namespace GlucoPC
                     // the chart's own table (as the Reports card exports it) only when its data is asked for
                     if (body != null) charts.Add(new VisitChart { View = v, Name = card.ViewName, Body = body, Table = o.HasData(v) && table != null && table.Count > 1 ? table : null });
                     // VC-04: nothing to draw is never left out silently: the chart keeps its page, which says why (no table)
-                    else charts.Add(new VisitChart { View = v, Name = card.ViewName, Reason = Unavailable(data, p, v) });
+                    else charts.Add(new VisitChart { View = v, Name = card.ViewName, Reason = Unavailable(data, p, v), TargetInvalid = UnavailableTarget(data, v) });
                 }
                 done = true;
                 return charts;
@@ -608,9 +645,11 @@ namespace GlucoPC
 
         /// <summary>VC-04: why a Reports chart has nothing to draw for the period: a target range it cannot use (the charts by
         /// range), no readings in the period, or too little to draw from.</summary>
+        static bool UnavailableTarget(ExportData data, int view) { return (view == 6 || view == 7 || view == 8) && !Stats.TargetsValid(data.TargetMin, data.TargetMax); }
+
         static string Unavailable(ExportData data, ExportPeriod p, int view)
         {
-            if ((view == 6 || view == 7 || view == 8) && !Stats.TargetsValid(data.TargetMin, data.TargetMax)) return I18n.T("Invalid target range");
+            if (UnavailableTarget(data, view)) return I18n.T("Invalid target range");
             if (PeriodRows(data, p).Count == 0) return I18n.T("There are no readings in this period for this chart.");
             return I18n.T("There is not enough data for this chart in this period.");
         }

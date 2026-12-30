@@ -984,3 +984,10 @@
 997|Tu alarma {0} cambió de {1} a {2}.
 998|Los límites predeterminados de las alarmas Alta y Muy alta de GlucoWin ahora siguen el rango objetivo. Un límite que aún tenía el valor predeterminado anterior se cambió, aunque lo hubieras elegido tú; los límites que habías puesto en otros valores se mantuvieron. Revisa tus ajustes de alarmas.
 999|Revisar ajustes de alarmas
+1000|Bajo y alto
+1001|Percentiles
+1002|Bajo: por debajo del rango objetivo, pero no muy bajo. Alto: por encima del rango objetivo, pero no muy alto.
+1003|El valor central: la mitad de las lecturas está por debajo y la otra mitad por encima.
+1004|El valor por debajo del cual queda una parte dada de las lecturas. Por ejemplo, el 25% de las lecturas está por debajo del percentil 25.
+1005|La lectura más baja y la más alta de cada día.
+1006|Cómo se reparten las lecturas en franjas de valores de glucosa. Cada franja va desde su valor inferior hasta su valor superior, sin incluirlo.

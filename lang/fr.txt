@@ -970,3 +970,10 @@
 997|Votre alarme « {0} » est passée de {1} à {2}.
 998|Les limites par défaut des alarmes « Haute » et « Très haute » de GlucoWin suivent désormais la plage cible. Une limite qui avait encore l'ancienne valeur par défaut a été modifiée, même si vous aviez choisi cette valeur vous-même ; les limites réglées sur d'autres valeurs ont été conservées. Veuillez vérifier vos réglages d'alarme.
 999|Vérifier les réglages d'alarme
+1000|Bas et haut
+1001|Percentiles
+1002|Bas : sous la plage cible, mais pas très bas. Haut : au-dessus de la plage cible, mais pas très haut.
+1003|La valeur du milieu : la moitié des mesures est en dessous, l’autre moitié au-dessus.
+1004|La valeur sous laquelle se trouve une part donnée des mesures. Par exemple, 25 % des mesures sont sous le 25e percentile.
+1005|La mesure la plus basse et la plus haute de chaque jour.
+1006|La répartition des mesures entre des tranches de valeurs de glucose. Chaque tranche va de sa valeur inférieure jusqu’à sa valeur supérieure, non comprise.

@@ -970,3 +970,10 @@
 997|Twój alarm „{0}” zmienił się z {1} na {2}.
 998|Domyślne progi alarmów „Wysoka” i „Bardzo wysoka” w GlucoWin są teraz zgodne z zakresem docelowym. Próg, który nadal miał starą wartość domyślną, został zmieniony, nawet jeśli wybrałeś ją sam; progi ustawione na inne wartości zostały zachowane. Sprawdź ustawienia alarmów.
 999|Sprawdź ustawienia alarmów
+1000|Niski i wysoki
+1001|Percentyle
+1002|Niski: poniżej zakresu docelowego, ale nie bardzo niski. Wysoki: powyżej zakresu docelowego, ale nie bardzo wysoki.
+1003|Wartość środkowa: połowa odczytów jest poniżej niej, a połowa powyżej.
+1004|Wartość, poniżej której znajduje się dana część odczytów. Na przykład 25% odczytów jest poniżej 25. percentyla.
+1005|Najniższy i najwyższy odczyt każdego dnia.
+1006|Jak odczyty rozkładają się na przedziały wartości glukozy. Każdy przedział obejmuje wartości od dolnej granicy do górnej, bez niej.

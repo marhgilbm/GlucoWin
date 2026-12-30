@@ -970,3 +970,10 @@
 997|Je alarm ‘{0}’ is gewijzigd van {1} naar {2}.
 998|De standaardgrenzen van de alarmen ‘Hoog’ en ‘Zeer hoog’ in GlucoWin volgen nu het doelbereik. Een grens die nog de oude standaardwaarde had, is gewijzigd, ook als je die waarde zelf had gekozen; grenzen met andere waarden zijn behouden. Controleer je alarminstellingen.
 999|Alarminstellingen controleren
+1000|Laag en hoog
+1001|Percentielen
+1002|Laag: onder het doelbereik, maar niet zeer laag. Hoog: boven het doelbereik, maar niet zeer hoog.
+1003|De middelste waarde: de helft van de metingen ligt eronder en de helft erboven.
+1004|De waarde waaronder een bepaald deel van de metingen ligt. Zo ligt 25% van de metingen onder het 25e percentiel.
+1005|De laagste en hoogste meting van elke dag.
+1006|Hoe de metingen verdeeld zijn over banden van glucosewaarden. Elke band loopt van de onderste waarde tot de bovenste waarde, die er niet bij hoort.

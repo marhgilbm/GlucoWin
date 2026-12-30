@@ -486,12 +486,12 @@ namespace GlucoPC.Tests
                         foreach (var lg in new[] { "es", "en", "de" })
                         {
                             I18n.Init(lg);
-                            var names = ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = true, Raw = true }, -1, false).Select(x => x.Name).ToList();
+                            var names = ExportGlossary.For((ExportGlossary.Concept[])Enum.GetValues(typeof(ExportGlossary.Concept)), false).Select(x => x.Name).ToList(); // GLO-01: every term
                             var cmp = StringComparer.Create(CultureInfo.GetCultureInfo(lg), false);
                             Ok(names.Count >= 10 && names.SequenceEqual(names.OrderBy(x => x, cmp)), "glossary: alphabetical in " + lg + " (" + string.Join(", ", names.Take(3)) + ", …)");
                         }
                         I18n.Init("es");
-                        var es = ExportGlossary.For(ExportKind.Visit, new ExportOptions { Agp = true, Raw = true }, -1, false).Select(x => x.Name).ToList();
+                        var es = ExportGlossary.For((ExportGlossary.Concept[])Enum.GetValues(typeof(ExportGlossary.Concept)), false).Select(x => x.Name).ToList();
                         Ok(es.IndexOf("Cobertura de datos") < es.IndexOf("Glucosa media") && es.IndexOf("Glucosa media") < es.IndexOf("Variabilidad (CV)"), "glossary: Spanish order C < G < V (not the old section order)");
                     }
                     finally { I18n.Init(langG); }

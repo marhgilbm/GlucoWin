@@ -970,3 +970,10 @@
 997|Dein Alarm „{0}“ wurde von {1} auf {2} geändert.
 998|Die Standardgrenzen der Alarme „Hoch“ und „Sehr hoch“ richten sich in GlucoWin jetzt nach dem Zielbereich. Eine Grenze, die noch den alten Standardwert hatte, wurde geändert, auch wenn du diesen Wert selbst gewählt hattest; Grenzen mit anderen Werten wurden beibehalten. Bitte überprüfe deine Alarmeinstellungen.
 999|Alarmeinstellungen prüfen
+1000|Niedrig und hoch
+1001|Perzentile
+1002|Niedrig: unter dem Zielbereich, aber nicht sehr niedrig. Hoch: über dem Zielbereich, aber nicht sehr hoch.
+1003|Der mittlere Wert: Die Hälfte der Messwerte liegt darunter, die andere Hälfte darüber.
+1004|Der Wert, unter dem ein bestimmter Anteil der Messwerte liegt. Zum Beispiel liegen 25 % der Messwerte unter dem 25. Perzentil.
+1005|Der niedrigste und der höchste Messwert jedes Tages.
+1006|Wie sich die Messwerte auf Bereiche von Glukosewerten verteilen. Jeder Bereich reicht von seinem unteren Wert bis zu seinem oberen Wert, diesen nicht eingeschlossen.

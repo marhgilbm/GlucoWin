@@ -970,3 +970,10 @@
 997|{0} alarmınız {1} değerinden {2} değerine değiştirildi.
 998|GlucoWin'in Yüksek ve Çok yüksek alarmlarının varsayılan sınırları artık hedef aralığı izliyor. Hâlâ eski varsayılan değerde olan bir sınır, bu değeri kendiniz seçmiş olsanız bile değiştirildi; başka değerlere ayarladığınız sınırlar korundu. Lütfen alarm ayarlarınızı gözden geçirin.
 999|Alarm ayarlarını gözden geçir
+1000|Düşük ve yüksek
+1001|Yüzdelikler
+1002|Düşük: hedef aralığın altında, ama çok düşük değil. Yüksek: hedef aralığın üstünde, ama çok yüksek değil.
+1003|Ortadaki değer: ölçümlerin yarısı bunun altında, yarısı üstündedir.
+1004|Ölçümlerin belirli bir payının altında kaldığı değer. Örneğin ölçümlerin %25'i 25. yüzdeliğin altındadır.
+1005|Her günün en düşük ve en yüksek ölçümü.
+1006|Ölçümlerin glukoz değeri aralıklarına nasıl dağıldığı. Her aralık alt değerinden üst değerine kadar uzanır, üst değer dahil değildir.

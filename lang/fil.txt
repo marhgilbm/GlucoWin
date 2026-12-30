@@ -972,3 +972,10 @@
 997|Ang iyong alarma na {0} ay binago mula {1} patungong {2}.
 998|Sinusunod na ngayon ng mga default na limitasyon ng mga alarmang Mataas at Napakataas ng GlucoWin ang target na saklaw. Binago ang limitasyong may lumang default na halaga pa, kahit ikaw mismo ang pumili ng halagang iyon; pinanatili ang mga limitasyong itinakda mo sa ibang halaga. Pakisuri ang mga setting ng alarma.
 999|Suriin ang mga setting ng alarma
+1000|Mababa at mataas
+1001|Mga percentile
+1002|Mababa: mas mababa sa target na saklaw, pero hindi napakababa. Mataas: mas mataas sa target na saklaw, pero hindi napakataas.
+1003|Ang gitnang halaga: kalahati ng mga pagbasa ay mas mababa rito at kalahati ay mas mataas.
+1004|Ang halaga na mas mababa rito ang isang bahagi ng mga pagbasa. Halimbawa, 25% ng mga pagbasa ay mas mababa sa ika-25 na percentile.
+1005|Ang pinakamababa at pinakamataas na pagbasa sa bawat araw.
+1006|Kung paano nakakalat ang mga pagbasa sa mga saklaw ng halaga ng glucose. Bawat saklaw ay mula sa mas mababang halaga nito hanggang sa mas mataas na halaga nito, na hindi kasama.

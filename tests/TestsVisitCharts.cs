@@ -185,16 +185,23 @@ namespace GlucoPC.Tests
         /// <summary>Would fail if a chosen chart's terms were missing from the glossary, or listed when it isn't chosen.</summary>
         static void Test_VCharts_03_Glossary()
         {
-            Func<ExportOptions, List<string>> names = o => ExportGlossary.For(ExportKind.Visit, o, -1, false).Select(t => t.Name).ToList();
-            string gmi = I18n.T("Glucose management indicator (GMI)"), episode = I18n.T("Low or high episode"), tir = I18n.T("Time in range (TIR)");
-            var plain = new ExportOptions { Stats = false };
-            Ok(!names(plain).Contains(gmi) && !names(plain).Contains(episode) && !names(plain).Contains(tir), "glossary: no chart terms without charts");
-            var g = new ExportOptions { Stats = false }; g.SetView(2, true);
-            Ok(names(g).Contains(gmi), "glossary: GMI by day explains GMI");
-            var e = new ExportOptions { Stats = false }; e.SetView(6, true);
-            Ok(names(e).Contains(episode), "glossary: lows and highs explains an episode");
-            var w = new ExportOptions { Stats = false }; w.SetView(8, true);
-            Ok(names(w).Contains(tir), "glossary: by day of the week explains time in range");
+            Theme.Apply(new AppSettings());
+            V21010At(TimeZoneInfo.Utc, new DateTime(2026, 12, 26, 12, 0, 0), now =>
+            {
+                var today = new DateTime(2026, 12, 26);
+                var st = V21010Store(new DateTime(2026, 11, 20), new DateTime(2026, 12, 26, 12, 0, 0), i => 90 + (i * 7) % 120);
+                // GLO-01: the glossary of the generated report (its planned pages), not of the options
+                Func<ExportOptions, List<string>> names = o => { o.Glossary = true; using (var d = VcVisit(st, o, now, today, new VcCard())) return d.Gloss.Terms.Select(t => t.Name).ToList(); };
+                string gmi = I18n.T("Glucose management indicator (GMI)"), episode = I18n.T("Low or high episode"), tir = I18n.T("Time in range (TIR)");
+                var plain = new ExportOptions { Stats = false };
+                Ok(!names(plain).Contains(gmi) && !names(plain).Contains(episode) && !names(plain).Contains(tir), "glossary: no chart terms without charts");
+                var g = new ExportOptions { Stats = false }; g.SetView(2, true);
+                Ok(names(g).Contains(gmi), "glossary: GMI by day explains GMI");
+                var e = new ExportOptions { Stats = false }; e.SetView(6, true);
+                Ok(names(e).Contains(episode), "glossary: lows and highs explains an episode");
+                var w = new ExportOptions { Stats = false }; w.SetView(8, true);
+                Ok(names(w).Contains(tir), "glossary: by day of the week explains time in range");
+            });
         }
 
         /// <summary>Would fail if the dialog lost a section, ticked a Reports chart by default, left History or AGP unticked, or
