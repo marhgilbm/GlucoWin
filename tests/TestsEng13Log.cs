@@ -192,16 +192,16 @@ namespace GlucoPC.Tests
             {
                 foreach (int size in new[] { 12, Msg.MaxExternalInLog, Msg.MaxExternalInLog + 1, 960, 200000 })
                 {
-                    string text = string.Concat(Enumerable.Repeat("Datos Guardar ", size / 14 + 1)).Substring(0, size);
+                    string text = Qa15Text(size, "QA15SENTINEL");
                     var src = new Eng13Libre { Answer = () => Eng13LibreAnswer(9, text) };
                     var e = Eng13Engine("eng13big", "P1", src);
                     long at = Eng13LogSize();
                     e.Poll();
-                    string log = Eng13LogSince(at).Trim();
-                    // one line, and its length is bounded by the limit for server text plus GlucoWin's own short sentence
-                    Ok(log.Split('\n').Length == 1 && log.Length < Msg.MaxExternalInLog + 200, "LOG-02 " + size + " characters: one bounded log line (" + log.Length + ")");
-                    if (size <= Msg.MaxExternalInLog) Ok(log.EndsWith(text.TrimEnd()), "LOG-02 " + size + " characters: short text kept whole");
-                    else Ok(log.EndsWith("[" + size + " characters of external text not logged]"), "LOG-02 " + size + " characters: long text left out whole");
+                    // QA-05: read as entries, so a line another thread logs meanwhile (a background PhoneBox send) is its own
+                    // entry: the source's is one bounded line ending with the text (short) or the exact marker (long), and the
+                    // text appears nowhere else
+                    string why = Qa15CheckTarget(Eng13LogSince(at), "P1", text, "Datos Guardar", "QA15SENTINEL");
+                    Ok(why == null, "LOG-02 " + size + " characters: one bounded entry, " + (size <= Msg.MaxExternalInLog ? "short text kept whole" : "long text left out whole") + ": " + (why ?? "ok"));
                     H6Gone("eng13big");
                 }
             });
