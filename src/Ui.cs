@@ -831,26 +831,8 @@ namespace GlucoPC
             Margin = new Padding(0, 0, 0, Theme.S(22));
         }
 
-        /// <summary>Full paintings of a card's background (the tests count them; nothing in the app reads it).</summary>
-        internal static long FullPaints;
-
         protected override void OnPaintBackground(PaintEventArgs e)
         {
-            // QA-03: each transparent label inside the card asks for the background behind it when it paints; drawn in full that
-            // is the page's background and the card's whole rounded shape, every time. Well inside an opaque card the result is
-            // just the card colour, so that area is filled directly (corners, border and translucent cards are drawn in full).
-            var fill = Theme.CardFill;
-            if (fill.A == 255)
-            {
-                int m = Theme.S(10) + Theme.S(4) + 2;
-                var inner = new Rectangle(m, m, Width - 2 * m, Height - 2 * m);
-                if (inner.Width > 0 && inner.Height > 0 && inner.Contains(e.ClipRectangle))
-                {
-                    using (var b = new SolidBrush(fill)) e.Graphics.FillRectangle(b, e.ClipRectangle);
-                    return;
-                }
-            }
-            FullPaints++;
             base.OnPaintBackground(e);
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using (var p = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), Theme.S(10)))
@@ -1394,30 +1376,7 @@ namespace GlucoPC
         /// again on the way out). Holding twice is the same as once.</summary>
         public void Hold() { if (!held) { SuspendLayout(); held = true; } }
         /// <summary>Lays the page out at its current size, once, and normally from then on.</summary>
-        public void Release()
-        {
-            if (!held) return;
-            held = false;
-            ResumeLayout(true);
-            if (heldCards.Count == 0) return;
-            // QA-03: the page has placed its cards at their final sizes; each section card held while the page was built is now
-            // laid out once, at that size, with the page held meanwhile so it is placed again once, not once per card
-            SuspendLayout();
-            bool moved = false;
-            foreach (var c in heldCards)
-            {
-                if (c.IsDisposed) continue;
-                var before = c.Size;
-                c.ResumeLayout(true);
-                if (c.Size != before) moved = true;
-            }
-            heldCards.Clear();
-            ResumeLayout(moved); // placed again only if a card's own layout changed its size
-        }
-
-        /// <summary>QA-03: the section cards added while the page is held. A card is a table: laid out again for every row added,
-        /// it cost most of the first visit to General and People. They wait for the page and are laid out once by Release.</summary>
-        readonly List<Control> heldCards = new List<Control>();
+        public void Release() { if (held) { held = false; ResumeLayout(true); } }
 
         protected override void OnPaintBackground(PaintEventArgs e)
         {
@@ -1433,7 +1392,6 @@ namespace GlucoPC
                 Controls.Add(new Label { Text = Theme.Mecha ? "▌ " + title.ToUpperInvariant() : title, AutoSize = true, Font = Theme.Section,
                     ForeColor = Theme.Mecha ? Theme.Orange : Theme.Fg, BackColor = Color.Transparent, Margin = new Padding(Theme.S(2), Theme.S(4), 0, Theme.S(8)) });
             var c = new Card();
-            if (held) { c.SuspendLayout(); heldCards.Add(c); }
             Controls.Add(c);
             Fit();
             return c;
