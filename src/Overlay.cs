@@ -18,6 +18,8 @@ namespace GlucoPC
         public bool AlarmFx;
         /// <summary>MP-03: whose alarms are on ("" = the main person): with several people shown, their lines are marked.</summary>
         public HashSet<string> AlarmOwners = new HashSet<string>();
+        /// <summary>ALM-01/04: the alarms shown, by type: the shared indication's type and each line's own.</summary>
+        public OverlayAlarms Alarms = OverlayAlarms.None;
         bool flashOn;
         bool adjust;
         /// <summary>Adjust mode: highlighted border, always draggable, never click-through.</summary>
@@ -188,17 +190,11 @@ namespace GlucoPC
         DateTime testAlarmUntil;
         /// <summary>Alarm animation visible now (real alarm or preview).</summary>
         bool AlarmOn { get { return AlarmFx || Flash || (testAlarm != null && DateTime.Now < testAlarmUntil); } }
-        /// <summary>A current reading's value (null: none, or too old).</summary>
-        int? Fresh(Reading r) { return r == null || Gl.Now() - r.Time >= S.ObsoleteMin * 60000L ? (int?)null : r.Mgdl; }
-        /// <summary>The colour of the alarm now on, from the reading of the person alarming (the main person, or the first
-        /// other person in the alarm); see Draw.OverlayAlarmColor.</summary>
-        Color AlarmColour()
-        {
-            Reading r = null;
-            if (AlarmOwners.Count == 0 || AlarmOwners.Contains("")) r = main.Engine.Store.Current;
-            else { var pr = main.People.FirstOrDefault(p => AlarmOwners.Contains(p.P.Id)); if (pr != null) r = pr.Engine.Store.Current; }
-            return Draw.OverlayAlarmColor(S, Fresh(r));
-        }
+        /// <summary>The colour of the shared alarm indication (ALM-01/04): from the type of the alarm the overlay shows (the
+        /// most urgent one on). A style preview with no alarm on uses the Alarm colour.</summary>
+        Color AlarmColour() { return Draw.AlarmTypeColor(S, AlarmOn && (AlarmFx || Flash) ? Alarms.Type : null); }
+        /// <summary>The colour of a person's line marker: from their own alarm's type ("" = the main person).</summary>
+        Color MarkColour(string owner) { string t; return Draw.AlarmTypeColor(S, Alarms.ByOwner.TryGetValue(owner ?? "", out t) ? t : null); }
         string AlarmStyle { get { return testAlarm != null && DateTime.Now < testAlarmUntil ? testAlarm : (string.IsNullOrEmpty(S.OvAlarmStyle) ? "flash" : S.OvAlarmStyle); } }
         double AlarmT() { return (DateTime.Now - alarmStart).TotalSeconds; }
 
@@ -638,7 +634,7 @@ namespace GlucoPC
             foreach (var pr in main.People) add(pr.Engine.Store.Current);
             if (S.OvShowClock) sb.Append(Gl.T(DateTime.Now, S.OvClockSeconds));
             if (S.OvStyle == "mecha") sb.Append((int)(DateTime.Now.TimeOfDay.TotalSeconds * 2) % 4);
-            sb.Append(Flash).Append(AlarmFx).Append(adjust).Append(flashOn && Flash);
+            sb.Append(Flash).Append(AlarmFx).Append(adjust).Append(flashOn && Flash).Append(Alarms.Key);
             string key = sb.ToString();
             if (key == lastKey && (DateTime.Now - lastFull).TotalSeconds < 30) return;
             Render();
@@ -749,7 +745,7 @@ namespace GlucoPC
             {
                 // MP-07 follow-up: the main line carries the same label as the Person: list (also for a blank name)
                 var mn = Txt(PeopleNames.MainShown(S, true), small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
-                if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small, Draw.OverlayAlarmColor(S, Fresh(r)));
+                if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small, MarkColour(""));
                 float pv = big * 0.72f;
                 foreach (var pr in others)
                 {
@@ -759,7 +755,7 @@ namespace GlucoPC
                     var nameEl = Txt(pr.Name, small, txt, S.OvFontText, S.OvBoldText);
                     if (S.OvShowChart && pr == chartRun) nameEl.Underline = true;
                     var row = new List<El> { nameEl };
-                    if (AlarmOwners.Contains(pr.P.Id)) AlarmMark(row, nameEl, small, Draw.OverlayAlarmColor(S, Fresh(pc)));
+                    if (AlarmOwners.Contains(pr.P.Id)) AlarmMark(row, nameEl, small, MarkColour(pr.P.Id));
                     var pvEl = Txt(pc == null ? "---" : Gl.Fmt(pc.Mgdl, mmol), pv, pcol, S.OvFont, S.OvBold);
                     pvEl.Strike = pc != null && pold;
                     row.Add(pvEl);

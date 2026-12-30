@@ -152,15 +152,13 @@ namespace GlucoPC
             return ValueColor(s, mg);
         }
 
-        /// <summary>The overlay's colour while an alarm is on, from the alarming person's current reading (null: none, or too
-        /// old): above the target the high animation colour, below it the low animation colour, otherwise (no new data, or
-        /// rising or falling fast inside the range) the Alarm colour. Until 2.10.13 every alarm was the Alarm colour (red).</summary>
-        public static Color OverlayAlarmColor(AppSettings s, int? mg)
+        /// <summary>ALM-01: the overlay's colour for an alarm, from its type (not from any reading): Very low, Low and Falling
+        /// fast the low animation colour; High, Very high and Rising fast the high animation colour; No data, no alarm (a style
+        /// preview) or an unknown type the Alarm colour. Until 2.10.13 every alarm was the Alarm colour (red).</summary>
+        public static Color AlarmTypeColor(AppSettings s, string type)
         {
-            if (mg == null) return C(s.ColorAlarm);
-            if (mg.Value > s.TargetMax) return C(s.OvFxHighColor);
-            if (mg.Value < s.TargetMin) return C(s.OvFxLowColor);
-            return C(s.ColorAlarm);
+            int d = AlarmTypes.Direction(type);
+            return d < 0 ? C(s.OvFxLowColor) : d > 0 ? C(s.OvFxHighColor) : C(s.ColorAlarm);
         }
 
         /// <summary>Glucose chart (target range band, alarm lines, coloured dots).</summary>

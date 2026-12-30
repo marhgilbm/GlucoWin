@@ -3099,6 +3099,7 @@ namespace GlucoPC
                     {
                         if (overlay == null || overlay.IsDisposed) return;
                         overlay.Flash = flash; overlay.AlarmFx = fx; overlay.AlarmOwners = new HashSet<string>(owners);
+                        overlay.Alarms = center.OverlayState; // ALM-01: the alarm types themselves, not guessed from readings
                         overlay.Render();
                     },
                     MakePopup = (e, others, sound) => new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, null, others),

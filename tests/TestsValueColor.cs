@@ -1,6 +1,9 @@
 // The live reading's colour (overlay, tray icon, dashboard, quick panel) follows the same bands as the Statistics card:
-// below the target red, in range green, above the target the "Out of range" colour, at or above the Very high alarm
-// orange. A high reading is never shown in the same red as a low. Synthetic values only.
+// below the target red, in range green, above the target the "Out of range" colour, very high orange. A high reading is
+// never shown in the same red as a low. Synthetic values only.
+// ALM-02 (2.10.14): the bands are now exactly Stats.Band (very low under 54 dark red, very high over 250 orange), no
+// longer the Very high alarm limit: the checks at 50, 250 and 260 below follow that, with 251 added. ALM-01: alarm
+// colours come from the alarm's type (Draw.AlarmTypeColor), no longer from a reading.
 
 using System.Drawing;
 
@@ -14,18 +17,19 @@ namespace GlucoPC.Tests
             int red = Draw.C(s.ColorAlarm).ToArgb(), green = Draw.C(s.ColorOk).ToArgb(), outc = Draw.C(s.ColorOut).ToArgb();
             int orange = Draw.VeryHighColor.ToArgb();
             Ok(orange == Color.FromArgb(230, 126, 34).ToArgb(), "VCOL Very high is the Statistics card's orange");
-            Eq(red, Draw.ValueColor(s, 50).ToArgb(), "VCOL 50 (very low): red");
+            Eq(Draw.VeryLowColor.ToArgb(), Draw.ValueColor(s, 50).ToArgb(), "VCOL 50 (very low): the Statistics card's dark red (ALM-02)");
             Eq(red, Draw.ValueColor(s, 69).ToArgb(), "VCOL 69 (low): red");
             Eq(green, Draw.ValueColor(s, 70).ToArgb(), "VCOL 70: in range, green");
             Eq(green, Draw.ValueColor(s, 180).ToArgb(), "VCOL 180: in range, green");
             Eq(outc, Draw.ValueColor(s, 181).ToArgb(), "VCOL 181 (high): Out of range colour, not red");
             Eq(outc, Draw.ValueColor(s, 249).ToArgb(), "VCOL 249 (high): Out of range colour");
-            Eq(orange, Draw.ValueColor(s, 250).ToArgb(), "VCOL 250 (very high alarm): orange");
+            Eq(outc, Draw.ValueColor(s, 250).ToArgb(), "VCOL 250 (the Very high alarm fires, but Statistics counts it as high): Out of range colour (ALM-02)");
+            Eq(orange, Draw.ValueColor(s, 251).ToArgb(), "VCOL 251 (very high): orange");
             Eq(orange, Draw.ValueColor(s, 400).ToArgb(), "VCOL 400 (very high): orange");
 
             // a person's own limits: High alarm 250 (the old default) no longer turns a high reading red
             s.Alarm(AlarmTypes.High).Threshold = 250; s.Alarm(AlarmTypes.VeryHigh).Threshold = 300;
-            Eq(outc, Draw.ValueColor(s, 260).ToArgb(), "VCOL 260 with High alarm 250, Very high 300: Out of range colour");
+            Eq(orange, Draw.ValueColor(s, 260).ToArgb(), "VCOL 260 with High alarm 250, Very high 300: very high in Statistics, orange (alarm limits never change the colour, ALM-02)");
             Eq(orange, Draw.ValueColor(s, 300).ToArgb(), "VCOL 300 with Very high 300: orange");
             for (int mg = 181; mg <= 500; mg++)
                 if (Draw.ValueColor(s, mg).ToArgb() == red) { Ok(false, "VCOL no high reading is red (" + mg + ")"); break; }
@@ -44,10 +48,11 @@ namespace GlucoPC.Tests
             s.OvFxHighEnabled = false;
             Eq(Draw.ValueColor(s, 260).ToArgb(), Draw.OverlayValueColor(s, 260).ToArgb(), "VCOL overlay: high animation off, the usual colours");
 
-            Eq(high, Draw.OverlayAlarmColor(s, 260).ToArgb(), "VCOL overlay alarm on a high reading: the high animation colour, not red");
-            Eq(low, Draw.OverlayAlarmColor(s, 60).ToArgb(), "VCOL overlay alarm on a low reading: the low animation colour");
-            Eq(alarm, Draw.OverlayAlarmColor(s, null).ToArgb(), "VCOL overlay alarm with no current reading (no new data): Alarm colour");
-            Eq(alarm, Draw.OverlayAlarmColor(s, 120).ToArgb(), "VCOL overlay alarm inside the range (rising or falling fast): Alarm colour");
+            // ALM-01: from the alarm's type, no longer from the reading
+            Eq(high, Draw.AlarmTypeColor(s, AlarmTypes.High).ToArgb(), "VCOL overlay High alarm: the high animation colour, not red");
+            Eq(low, Draw.AlarmTypeColor(s, AlarmTypes.Low).ToArgb(), "VCOL overlay Low alarm: the low animation colour");
+            Eq(alarm, Draw.AlarmTypeColor(s, AlarmTypes.Obsolete).ToArgb(), "VCOL overlay No data alarm: Alarm colour");
+            Eq(alarm, Draw.AlarmTypeColor(s, null).ToArgb(), "VCOL overlay with no alarm type (style preview): Alarm colour");
 
             string ov = System.IO.File.ReadAllText(@"src\Overlay.cs");
             Ok(!ov.Contains("Draw.C(S.ColorAlarm)"), "VCOL the overlay never paints an alarm in the fixed Alarm colour");

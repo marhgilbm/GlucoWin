@@ -148,6 +148,22 @@ namespace GlucoPC
             Obsolete = "obsolete", Rising = "rising_fast", Falling = "falling_fast";
         public static readonly string[] All = { VeryLow, Low, High, VeryHigh, Obsolete, Falling, Rising };
 
+        /// <summary>ALM-04: which alarm the overlay shows when several are on at once, most urgent first. Display only: it
+        /// never changes which alarms fire or sound. Very low always comes before High and Very high.</summary>
+        public static readonly string[] VisualOrder = { VeryLow, Low, VeryHigh, High, Falling, Rising, Obsolete };
+
+        /// <summary>A type's place in VisualOrder (unknown types last).</summary>
+        public static int VisualRank(string t) { int i = Array.IndexOf(VisualOrder, t); return i < 0 ? VisualOrder.Length : i; }
+
+        /// <summary>ALM-01: the direction of an alarm type: -1 low (Very low, Low, Falling fast), 1 high (High, Very high,
+        /// Rising fast), 0 neither (No data, unknown).</summary>
+        public static int Direction(string t)
+        {
+            if (t == VeryLow || t == Low || t == Falling) return -1;
+            if (t == High || t == VeryHigh || t == Rising) return 1;
+            return 0;
+        }
+
         public static string Name(string t)
         {
             switch (t)

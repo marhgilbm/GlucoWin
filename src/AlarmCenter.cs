@@ -23,6 +23,37 @@ namespace GlucoPC
         internal long Seq;
     }
 
+    /// <summary>ALM-01/04: what the overlay shows of the alarms in progress, taken from the alarms themselves (never guessed
+    /// from a current reading). Only alarms the overlay shows count: not sound-only ones, and not those of people whose line
+    /// is hidden.</summary>
+    class OverlayAlarms
+    {
+        /// <summary>The alarm the shared indication shows (flash, animation, background): the first in AlarmTypes.VisualOrder,
+        /// then by owner ID. Null: none.</summary>
+        public string Type;
+        public string Owner;
+        /// <summary>Each person's own alarm for their line's marker, chosen the same way ("" = the main person).</summary>
+        public readonly Dictionary<string, string> ByOwner = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        public static readonly OverlayAlarms None = new OverlayAlarms();
+
+        /// <summary>The overlay's view of these alarms (the ones it shows).</summary>
+        public static OverlayAlarms From(IEnumerable<AlarmEntry> shown)
+        {
+            var o = new OverlayAlarms();
+            foreach (var e in shown.OrderBy(x => AlarmTypes.VisualRank(x.Type)).ThenBy(x => x.Owner ?? "", StringComparer.Ordinal))
+            {
+                string owner = e.Owner ?? "";
+                if (o.Type == null) { o.Type = e.Type; o.Owner = owner; }
+                if (!o.ByOwner.ContainsKey(owner)) o.ByOwner[owner] = e.Type;
+            }
+            return o;
+        }
+
+        /// <summary>Changes with any type or owner (for redrawing only when something changed).</summary>
+        public string Key { get { return (Type ?? "") + "@" + (Owner ?? "") + "|" + string.Join(",", ByOwner.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => k.Key + "=" + k.Value)); } }
+    }
+
     /// <summary>MP-02 and MP-03: every alarm in progress, for every person, until its condition clears, the user dismisses it,
     /// it is snoozed, its type or alarms are turned off, or its person is no longer followed. Only a newly fired alarm sounds
     /// (and is notified, by MainForm); when the alarm on screen goes away, the next one still in progress is shown at once,
@@ -40,6 +71,8 @@ namespace GlucoPC
         public Func<AlarmEntry, bool> Current = e => true;
         /// <summary>The overlay's alarm state: flash, animation, and whose lines to mark.</summary>
         public Action<bool, bool, IList<string>> SetOverlay = (f, x, o) => { };
+        /// <summary>ALM-01/04: the alarms the overlay shows, by type, as of the last SetOverlay call.</summary>
+        public OverlayAlarms OverlayState = OverlayAlarms.None;
         /// <summary>Makes (does not show) the alarm window for an alarm: (alarm, other alarms in progress, with sound).</summary>
         public Func<AlarmEntry, string, bool, Form> MakePopup;
         /// <summary>Makes the window standing in for the overlay's animation (a visual-only alarm not on the overlay).</summary>
@@ -157,9 +190,11 @@ namespace GlucoPC
             var fx = pending.Where(e => e.Mode != "sound" && RowShown(e.Owner)).ToList();
             bool flash = fx.Any(e => S.OvFlash || e.Mode == "visual");
             var owners = fx.Select(e => e.Owner).Distinct().OrderBy(o => o, StringComparer.Ordinal).ToList();
-            string ov = (flash ? "1" : "0") + (fx.Count > 0 ? "1" : "0") + "|" + string.Join("\n", owners);
+            var state = OverlayAlarms.From(fx);
+            // with the types too (ALM-01): a person whose alarm changes type is redrawn in the new colour
+            string ov = (flash ? "1" : "0") + (fx.Count > 0 ? "1" : "0") + "|" + string.Join("\n", owners) + "|" + state.Key;
             // only when it changes (review R4): a running overlay preview isn't cut short by every check
-            if (ov != lastOverlay) { lastOverlay = ov; SetOverlay(flash, fx.Count > 0, owners); }
+            if (ov != lastOverlay) { lastOverlay = ov; OverlayState = state; SetOverlay(flash, fx.Count > 0, owners); }
 
             if (popup == null)
             {
