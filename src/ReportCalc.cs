@@ -180,6 +180,23 @@ namespace GlucoPC
 
         /// <summary>A mean or other aggregate in the unit shown: mmol/L to one decimal from the unrounded value, mg/dL as a
         /// whole number; "" when there is none (NaN).</summary>
+        /// <summary>The AGP's table, as the Reports card and the Doctor Visit Report export it (GW-CALC-09): a row for each half
+        /// hour with readings, no percentiles where there is too little data (blank, never 0), the days and readings behind it,
+        /// flagged when limited; null when the range has no reading at all.</summary>
+        public static List<string[]> AgpRows(Calc.AgpResult r, bool mmol, CultureInfo ci)
+        {
+            if (r == null || !r.Any) return null;
+            var inv = CultureInfo.InvariantCulture;
+            string u = " (" + Gl.Unit(mmol) + ")";
+            var t = new List<string[]> { new[] { I18n.Tc("clock", "Time"), "5 %" + u, "25 %" + u, I18n.T("Median") + u, "75 %" + u, "95 %" + u, I18n.T("Days"), I18n.T("Readings"), I18n.T("Note") } };
+            for (int b = 0; b < Calc.AgpResult.Bins; b++)
+                if (r.N[b] > 0)
+                    t.Add(new[] { (b / 2).ToString("00") + ":" + (b % 2 * 30).ToString("00"), Mean(r.P[b, 0], mmol, ci), Mean(r.P[b, 1], mmol, ci), Mean(r.P[b, 2], mmol, ci),
+                        Mean(r.P[b, 3], mmol, ci), Mean(r.P[b, 4], mmol, ci), r.Days[b].ToString(inv), r.N[b].ToString(inv),
+                        double.IsNaN(r.P[b, 2]) ? I18n.T("Insufficient Data") : r.LimitNote(b) });
+            return t;
+        }
+
         public static string Mean(double mg, bool mmol, CultureInfo ci)
         {
             if (double.IsNaN(mg)) return "";

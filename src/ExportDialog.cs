@@ -224,8 +224,14 @@ namespace GlucoPC
                 cCompare = Check(I18n.T("Compare previous period"), opt.Compare, v => opt.Compare = v);
                 cCompare.Margin = new Padding(Theme.S(20), Theme.S(4), 0, 0);
                 cHistory = Check(I18n.T("History graph"), opt.History, v => opt.History = v);
-                cAgp = Check(I18n.T("Daily patterns (AGP)"), opt.Agp, v => opt.Agp = v);
-                flow.Controls.AddRange(new Control[] { cStats, cCompare, cHistory, cAgp });
+                CheckBox agpData = null;
+                cAgp = Check(I18n.T("Daily patterns (AGP)"), opt.Agp, v => { opt.Agp = v; agpData.Enabled = v; });
+                // AGP-01: its own Include data, like the charts below: unticked at first, only with AGP ticked
+                agpData = Check(I18n.T("Include data"), opt.AgpData, on => opt.AgpData = on);
+                agpData.Margin = new Padding(Theme.S(20), Theme.S(4), 0, 0);
+                agpData.AccessibleName = cAgp.Text + ": " + agpData.Text;
+                agpData.Enabled = cAgp.Checked;
+                flow.Controls.AddRange(new Control[] { cStats, cCompare, cHistory, cAgp, agpData });
                 // the Reports card's other charts, each on its own page, none ticked at first
                 foreach (int view in ExportOptions.VisitViews)
                 {

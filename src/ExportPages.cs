@@ -84,6 +84,9 @@ namespace GlucoPC
         public Stats Cur, Prev;
         public List<CompareRow> Comparison;
         public Calc.AgpResult Agp;
+        /// <summary>AGP-01: the AGP's data table (Include data under AGP), from Agp; null when not asked for or empty.</summary>
+        public List<string[]> AgpTable;
+        public GridLayout AgpGrid;
         public List<GlucoseValue> RawRows;
         public List<PageSpec> Pages = new List<PageSpec>();
         /// <summary>Why nothing can be exported (translated), or null.</summary>
@@ -141,6 +144,10 @@ namespace GlucoPC
                     }
                     if (Options.History) Add("history", I18n.T("History"));
                     if (Options.Agp) Add("agp", I18n.T("Daily patterns (AGP)"));
+                    // AGP-01: its table right after it, laid out like the charts' tables
+                    AgpGrid = Options.Agp && AgpTable != null && AgpTable.Count > 1 ? new GridLayout(AgpTable, Geo, BodyTop(false), 5) : null;
+                    if (AgpGrid != null)
+                        for (int i = 0; i < AgpGrid.Count; i++) Pages.Add(new PageSpec { Kind = "agptable", Part = i, Parts = AgpGrid.Count, Title = I18n.T("{0}: data", I18n.T("Daily patterns (AGP)")) });
                     if (Charts != null)
                         for (int c = 0; c < Charts.Count; c++)
                         {
@@ -192,6 +199,7 @@ namespace GlucoPC
             if (Raw != null && !Raw.Fits) return false;
             if (Table != null && !Table.Fits) return false;
             if (Charts != null && Charts.Any(c => c.Grid != null && !c.Grid.Fits)) return false;
+            if (AgpGrid != null && !AgpGrid.Fits) return false;
             int avail = Geo.ContentBottom - BodyTop(false);
             foreach (var k in Pages.Select(p => p.Kind).Distinct())
                 if (k != "glossary" && k != "raw" && k != "table" && avail < Need(k)) return false;
@@ -401,6 +409,7 @@ namespace GlucoPC
                             else DrawReportBody(g, body, p.Chart >= 0 ? Charts[p.Chart].Body : ReportBody);
                             break;
                         case "table": (p.Chart >= 0 ? Charts[p.Chart].Grid : Table).Draw(g, p.Part); break;
+                        case "agptable": AgpGrid.Draw(g, p.Part); break;
                         case "raw": Raw.Draw(g, p.Part); break;
                         case "glossary": Gloss.Draw(g, p.Part); break;
                     }

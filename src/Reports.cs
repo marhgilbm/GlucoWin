@@ -647,16 +647,7 @@ namespace GlucoPC
                 case 5:
                     {
                         ComputeAgp();
-                        // GW-CALC-09: the same meaning as on screen: no percentiles where there is too little data (blank,
-                        // never 0), and the days and readings behind each half hour, flagged when limited
-                        t.Add(new[] { I18n.Tc("clock", "Time"), "5 %" + u, "25 %" + u, I18n.T("Median") + u, "75 %" + u, "95 %" + u, I18n.T("Days"), I18n.T("Readings"), I18n.T("Note") });
-                        for (int b = 0; b < AgpBins; b++)
-                            if (agpRes.N[b] > 0)
-                                t.Add(new[] { (b / 2).ToString("00") + ":" + (b % 2 * 30).ToString("00"), V(agp[b, 0]), V(agp[b, 1]), V(agp[b, 2]), V(agp[b, 3]), V(agp[b, 4]),
-                                    agpRes.Days[b].ToString(inv), agpRes.N[b].ToString(inv),
-                                    double.IsNaN(agp[b, 2]) ? I18n.T("Insufficient Data") : agpRes.LimitNote(b) });
-                        if (!agpRes.Any) return null;
-                        break;
+                        return ReportCalc.AgpRows(agpRes, S.UseMmol, ci);
                     }
                 case 6:
                     {

@@ -30,6 +30,10 @@ namespace GlucoPC
         /// <summary>Doctor Visit Report sections: Statistics summary, Compare previous period (needs Statistics), History graph,
         /// Daily patterns (AGP).</summary>
         public bool Stats = true, Compare = true, History = true, Agp = true;
+        /// <summary>AGP-01: Daily patterns (AGP)'s own data table after its chart, unticked at first, only with AGP ticked (the
+        /// tick is remembered while AGP is unticked, and alone asks for nothing).</summary>
+        public bool AgpData;
+        public bool AgpTableOn { get { return Agp && AgpData; } }
         /// <summary>Doctor Visit Report: the Reports card's charts that can be added, in the order offered and printed: GMI by
         /// day, lows and highs by day, in range by hour of day, by day of the week, average by hour of day, daily range,
         /// distribution. Not the reading lists (the Recorded readings pages) nor AGP (its own section).</summary>
@@ -555,6 +559,8 @@ namespace GlucoPC
             doc.Prev = ExportFigures.Compute(doc.Data, doc.PrevPeriod);
             doc.Comparison = ExportFigures.Compare(doc.Prev, doc.Cur, doc.Data.Mmol, ci);
             doc.Agp = Calc.Agp(PeriodRows(doc.Data, doc.Period), doc.Period.From, doc.Period.To);
+            // AGP-01: its table from this revision's own AGP (the Reports card's columns), never the card's live calculation
+            doc.AgpTable = o.AgpTableOn ? ReportCalc.AgpRows(doc.Agp, doc.Data.Mmol, doc.Data.Culture) : null;
             if (card != null && ExportOptions.VisitViews.Any(o.HasView))
             {
                 try { doc.Charts = VisitCharts(doc.Data, o, doc.Period, today, card); }
