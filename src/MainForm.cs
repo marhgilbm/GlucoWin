@@ -42,15 +42,16 @@ namespace GlucoPC
         int tickCount;
         string lastTrayKey = "";
 
+        readonly MainLayout layout; // ALM-07: sidebar, page column and notice place
         readonly Panel side, content;
         readonly DBPanel sideStatus;
         readonly DBPanel logo;
         readonly IconBtn sideToggle;
         readonly FlatBtn adjBtn, adjMini;
         readonly ToolTip sideTip = new ToolTip();
-        static int SideWide { get { return Theme.S(236); } }
-        static int SideNarrow { get { return Theme.S(68); } }
-        readonly List<NavButton> navs = new List<NavButton>();
+        static int SideWide { get { return MainLayout.SideWide; } }
+        static int SideNarrow { get { return MainLayout.SideNarrow; } }
+        readonly List<NavButton> navs;
         readonly Control[] pages = new Control[8];
         int current = -1;
         readonly Pages pg;
@@ -130,8 +131,8 @@ namespace GlucoPC
             ForeColor = Theme.Fg;
             Font = Theme.Base;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(Theme.S(1120), Theme.S(760));
-            MinimumSize = new Size(Theme.S(860), Theme.S(560));
+            ClientSize = MainLayout.DesignedClient;
+            MinimumSize = MainLayout.MinWindow;
             // UI-01: inside the work area of the screen it opens on (on a small or scaled screen the taskbar hid its bottom,
             // where Save and connect is)
             {
@@ -143,11 +144,15 @@ namespace GlucoPC
                 Bounds = start;
             }
 
-            // ---- sidebar
-            side = new Panel { Dock = DockStyle.Left, Width = s.SideCollapsed ? SideNarrow : SideWide, BackColor = Theme.Side };
-            logo = new DBPanel { Dock = DockStyle.Top, Height = Theme.S(78), BackColor = Theme.Side };
-            sideToggle = new IconBtn("\uE700", delegate { SetSide(!S.SideCollapsed); });
-            logo.Controls.Add(sideToggle);
+            // ---- sidebar and, to its right, the page column (ALM-07: MainLayout)
+            // icon, text, page index (the "People" page is number 7 but shown after "Data source")
+            string[][] nav = {
+                new[] { "\uE80F", I18n.T("Dashboard"), "0" }, new[] { "\uE753", I18n.T("Data source"), "1" }, new[] { "\uE716", I18n.T("People"), "7" },
+                new[] { "\uE7F4", I18n.T("Display"), "2" }, new[] { "\uE81E", I18n.T("Overlay"), "3" }, new[] { "\uE790", I18n.T("Appearance"), "4" },
+                new[] { "\uEA8F", I18n.T("Alarms"), "5" }, new[] { "\uE713", I18n.T("General"), "6" } };
+            layout = new MainLayout(this, s.SideCollapsed, nav, idx => Navigate(idx), delegate { SetSide(!S.SideCollapsed); }, delegate { ShowQuick(false); });
+            side = layout.Side; logo = layout.Logo; sideToggle = layout.Toggle; navs = layout.Navs;
+            sideStatus = layout.Status; adjBtn = layout.Adj; adjMini = layout.AdjMini; content = layout.Content;
             logo.Resize += delegate { PlaceSide(); };
             logo.Paint += (o, e) =>
             {
@@ -174,39 +179,9 @@ namespace GlucoPC
             };
             logo.MouseClick += (o, e) => { if (betaBadge.Contains(e.Location)) ShowAbout(true); };
             logo.MouseMove += (o, e) => logo.Cursor = betaBadge.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
-            // icon, text, page index (the "People" page is number 7 but shown after "Data source")
-            string[][] nav = {
-                new[] { "\uE80F", I18n.T("Dashboard"), "0" }, new[] { "\uE753", I18n.T("Data source"), "1" }, new[] { "\uE716", I18n.T("People"), "7" },
-                new[] { "\uE7F4", I18n.T("Display"), "2" }, new[] { "\uE81E", I18n.T("Overlay"), "3" }, new[] { "\uE790", I18n.T("Appearance"), "4" },
-                new[] { "\uEA8F", I18n.T("Alarms"), "5" }, new[] { "\uE713", I18n.T("General"), "6" } };
-            for (int i = nav.Length - 1; i >= 0; i--)
-            {
-                var b = new NavButton(nav[i][0], nav[i][1]);
-                int idx = int.Parse(nav[i][2]);
-                b.Tag = idx;
-                b.Click += delegate { Navigate(idx); };
-                navs.Insert(0, b);
-                side.Controls.Add(b);
-            }
-            side.Controls.Add(logo);
-            sideStatus = new DBPanel { Dock = DockStyle.Bottom, Height = Theme.S(150), BackColor = Theme.Side };
             sideStatus.Paint += PaintSideStatus;
-            adjBtn = new FlatBtn(I18n.T("Adjust mode"), true, "", delegate { ShowQuick(false); });
-            adjBtn.Location = new Point(Theme.S(18), Theme.S(96));
-            adjBtn.Width = Theme.S(200);
-            sideStatus.Controls.Add(adjBtn);
-            adjMini = new FlatBtn("", true, "", delegate { ShowQuick(false); });
-            adjMini.Size = new Size(Theme.S(44), adjBtn.Height);
-            adjMini.Location = new Point((SideNarrow - adjMini.Width) / 2, Theme.S(96));
-            sideStatus.Controls.Add(adjMini);
             sideTip.SetToolTip(adjMini, I18n.T("Adjust mode"));
-            side.Controls.Add(sideStatus);
-            navNatural = navs[0].Height;
             side.Resize += delegate { FitNav(); };
-
-            content = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg };
-            Controls.Add(content);
-            Controls.Add(side);
             PlaceSide();
             AddBetaBanner();
             AddAlarmNotice();
@@ -648,6 +623,7 @@ namespace GlucoPC
             foreach (Control c in side.Controls) if (!(c is NavButton)) c.BackColor = Theme.Side;
             foreach (var n in navs) { n.Font = Theme.F(10.5f, FontStyle.Regular); n.Height = Math.Max(Theme.S(44), n.Font.Height + Theme.S(22)); }
             content.BackColor = Theme.Bg;
+            layout.Column.BackColor = Theme.Bg;
             Theme.DarkTitle(this);
             side.Invalidate(true);
             RebuildPages(true);
@@ -802,10 +778,9 @@ namespace GlucoPC
         {
             alarmNotice = AlarmNoticeBanner(S, delegate { AckAlarmNotice(); ShowSettings(5); }, delegate { AckAlarmNotice(); });
             if (alarmNotice == null) return;
-            Controls.Add(alarmNotice);
-            // the text wraps inside the window, as in the Public Beta strip
-            var body = alarmNotice.Controls.Find("text", true).FirstOrDefault();
-            Resize += delegate { if (alarmNotice != null && body != null) body.MaximumSize = new Size(Math.Max(Theme.S(200), Math.Min(Theme.S(760), ClientSize.Width - Theme.S(60))), 0); };
+            // ALM-07: above the page area, right of the sidebar (a strip across the whole window took the sidebar's height,
+            // so the menu covered the value card); it wraps to that column and stays when pages change
+            layout.ShowNotice(alarmNotice);
         }
 
         /// <summary>Both actions acknowledge the notice: it is cleared on this PC and not shown again.</summary>
@@ -814,7 +789,7 @@ namespace GlucoPC
             S.AlarmNotice = "";
             if (!S.TrySave()) Log.E("Alarm limits notice: settings.json could not be written; the notice may be shown again");
             else Log.I("Alarm limits notice acknowledged");
-            if (alarmNotice != null) { Controls.Remove(alarmNotice); alarmNotice.Dispose(); alarmNotice = null; }
+            if (alarmNotice != null) { layout.RemoveNotice(alarmNotice); alarmNotice = null; }
         }
 
         /// <summary>The notice strip for the pending alarm limit changes, or null when none is pending. review and gotIt run
@@ -828,7 +803,7 @@ namespace GlucoPC
                 AccessibleName = title, AccessibleDescription = text, AccessibleRole = AccessibleRole.Alert };
             // title, text and buttons stacked top-down (forced breaks in a wrapping row left an empty band under the title)
             var stack = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Theme.Card };
-            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Theme.Card, Margin = new Padding(0, Theme.S(4), 0, 0) };
+            var row = new FlowLayoutPanel { Name = "actions", AutoSize = true, WrapContents = true, BackColor = Theme.Card, Margin = new Padding(0, Theme.S(4), 0, 0) };
             var head = new Label { Name = "title", Text = title, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Bold, Margin = new Padding(0, Theme.S(4), Theme.S(12), Theme.S(2)) };
             var body = new Label { Name = "text", Text = text, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, MaximumSize = new Size(Theme.S(760), 0), Margin = new Padding(0, Theme.S(2), Theme.S(12), Theme.S(4)) };
             var rev = TermsDialog.Btn(I18n.T("Review alarm settings"), true);
@@ -3023,26 +2998,18 @@ namespace GlucoPC
             PlaceSide();
         }
 
-        /// <summary>Positions the sidebar's menu button and adjust buttons for its current width, and sets the tooltips.</summary>
-        int navNatural;
         /// <summary>Release review: on a short window the menu rows share the room above the value card instead of covering it.</summary>
         void FitNav()
         {
-            if (sideStatus == null || navs.Count == 0 || navNatural == 0) return;
-            int h = SideCard.NavRowHeight(side.ClientSize.Height - logo.Height - sideStatus.Height, navs.Count, navNatural, Theme.S(36));
-            foreach (var b in navs) if (b.Height != h) b.Height = h;
+            if (layout != null) layout.FitNav();
         }
+
+        /// <summary>Positions the sidebar's menu button and adjust buttons for its current width, and sets the tooltips.</summary>
 
         void PlaceSide()
         {
             if (adjMini == null || IsDisposed) return; // still being built
-            bool narrow = side.Width < Theme.S(150);
-            sideToggle.Location = narrow
-                ? new Point((side.Width - sideToggle.Width) / 2, Theme.S(21))
-                : new Point(side.Width - sideToggle.Width - Theme.S(12), Theme.Mecha ? Theme.S(6) : Theme.S(21));
-            adjBtn.Visible = !narrow;
-            adjMini.Visible = narrow;
-            adjMini.Left = (side.Width - adjMini.Width) / 2;
+            bool narrow = layout.Place();
             sideTip.SetToolTip(sideToggle, S.SideCollapsed ? I18n.T("Show menu") : I18n.T("Hide menu"));
             foreach (var b in navs) sideTip.SetToolTip(b, narrow ? b.Text : null);
             logo.Invalidate();
