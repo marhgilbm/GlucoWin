@@ -831,8 +831,26 @@ namespace GlucoPC
             Margin = new Padding(0, 0, 0, Theme.S(22));
         }
 
+        /// <summary>Full paintings of a card's background (the tests count them; nothing in the app reads it).</summary>
+        internal static long FullPaints;
+
         protected override void OnPaintBackground(PaintEventArgs e)
         {
+            // QA-03: each transparent label inside the card asks for the background behind it when it paints; drawn in full that
+            // is the page's background and the card's whole rounded shape, every time. Well inside an opaque card the result is
+            // just the card colour, so that area is filled directly (corners, border and translucent cards are drawn in full).
+            var fill = Theme.CardFill;
+            if (fill.A == 255)
+            {
+                int m = Theme.S(10) + Theme.S(4) + 2;
+                var inner = new Rectangle(m, m, Width - 2 * m, Height - 2 * m);
+                if (inner.Width > 0 && inner.Height > 0 && inner.Contains(e.ClipRectangle))
+                {
+                    using (var b = new SolidBrush(fill)) e.Graphics.FillRectangle(b, e.ClipRectangle);
+                    return;
+                }
+            }
+            FullPaints++;
             base.OnPaintBackground(e);
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using (var p = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), Theme.S(10)))

@@ -91,5 +91,76 @@ namespace GlucoPC.Tests
             }
             page.Dispose();
         }
+
+        /// <summary>Would fail if painting the background behind something inside a card (each transparent label inside it asks
+        /// for this when it paints) still redrew the page background and the card's whole rounded shape, or if the quick way
+        /// painted different pixels from the full one. In the Sandbox profile this was the largest cost of the first visit to
+        /// General and People. A translucent card (Appearance > card opacity under 100 %) and an area that touches the card's
+        /// edge keep the full painting.</summary>
+        static void Test_QA15_Perf02_CardInteriorPaint()
+        {
+            int keepAlpha = Theme.CardAlpha;
+            try
+            {
+              foreach (var style in new[] { "", "mecha" })
+              {
+                var st = new AppSettings(); if (style != "") st.UiStyle = style;
+                Theme.Apply(st);
+                var paint = typeof(Control).GetMethod("OnPaintBackground", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Func<Card, Rectangle, Bitmap> draw = (c, clip) =>
+                {
+                    var b = new Bitmap(c.Width, c.Height);
+                    using (var g = Graphics.FromImage(b))
+                    {
+                        g.Clear(Color.Magenta);
+                        g.SetClip(clip);
+                        paint.Invoke(c, new object[] { new PaintEventArgs(g, clip) });
+                    }
+                    return b;
+                };
+                Func<Bitmap, Bitmap, Rectangle, int> differ = (a, b, r) =>
+                {
+                    int n = 0;
+                    for (int y = r.Top; y < r.Bottom; y++) for (int x = r.Left; x < r.Right; x++) if (a.GetPixel(x, y).ToArgb() != b.GetPixel(x, y).ToArgb()) n++;
+                    return n;
+                };
+                foreach (var alpha in new[] { 255, 150 })
+                {
+                    if (style == "mecha" && alpha != 255) continue; // the Mecha style keeps its cards opaque
+                    Theme.CardAlpha = alpha;
+                    using (var host = new Panel { Size = new Size(700, 400), BackColor = Color.FromArgb(20, 30, 40) })
+                    using (var c = new Card { AutoSize = false, Size = new Size(600, 300) })
+                    {
+                        host.Controls.Add(c);
+                        var whole = new Rectangle(0, 0, 600, 300);
+                        var inner = new Rectangle(120, 40, 240, 30);      // a label's place well inside the card
+                        var edge = new Rectangle(0, 0, 160, 40);           // touches the rounded corner
+                        long f0 = Card.FullPaints;
+                        using (var full = draw(c, whole))
+                        {
+                            long f1 = Card.FullPaints;
+                            using (var quick = draw(c, inner))
+                            {
+                                long f2 = Card.FullPaints;
+                                using (var corner = draw(c, edge))
+                                {
+                                    long f3 = Card.FullPaints;
+                                    string at = "QA15 perf 2 (" + (style == "" ? "default style" : style) + ", card opacity " + alpha + "): ";
+                                    Ok(f1 - f0 == 1, at + "the whole card is painted in full (" + (f1 - f0) + ")");
+                                    if (alpha == 255) Ok(f2 - f1 == 0, at + "the area of a label inside the card is filled without redrawing the page and the card's shape (" + (f2 - f1) + " full paints)");
+                                    else Ok(f2 - f1 == 1, at + "a translucent card is still painted in full behind a label (" + (f2 - f1) + ")");
+                                    Ok(f3 - f2 == 1, at + "an area touching the card's rounded edge is painted in full (" + (f3 - f2) + ")");
+                                    int d1 = differ(full, quick, inner), d2 = differ(full, corner, edge);
+                                    Ok(d1 == 0, at + "the label's area has exactly the pixels of the full painting (" + d1 + " differ)");
+                                    Ok(d2 == 0, at + "the corner area has exactly the pixels of the full painting (" + d2 + " differ)");
+                                }
+                            }
+                        }
+                    }
+                }
+              }
+            }
+            finally { Theme.CardAlpha = keepAlpha; Theme.Apply(new AppSettings()); }
+        }
     }
 }
