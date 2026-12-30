@@ -17,6 +17,9 @@ namespace GlucoPC
         public bool Popup { get; set; }
         /// <summary>"both" = sound + animation, "sound" = sound only, "visual" = animation only.</summary>
         public string Mode { get; set; }
+        /// <summary>True once the person has changed this alarm's limit themselves. A later change to the default limits
+        /// (see AppSettings.AlarmDefaults) only moves limits nobody changed.</summary>
+        public bool Customized { get; set; }
         public AlarmConfig() { Type = ""; SoundFile = ""; SoundSec = 30; Popup = true; RepeatMin = 15; Mode = "both"; }
     }
 
@@ -167,8 +170,10 @@ namespace GlucoPC
             {
                 case VeryLow: a.Enabled = true; a.Threshold = 54; a.RepeatMin = 5; break;
                 case Low: a.Enabled = true; a.Threshold = 70; a.RepeatMin = 15; break;
-                case High: a.Enabled = true; a.Threshold = 250; a.RepeatMin = 30; break;
-                case VeryHigh: a.Enabled = true; a.Threshold = 300; a.RepeatMin = 15; break;
+                // High and Very high follow the default target range (70-180 mg/dL) and the reports' "very high" band
+                // (over 250 mg/dL), the same way Low and Very low match 70 and 54 (alarm defaults 2; 1 was 250 and 300)
+                case High: a.Enabled = true; a.Threshold = 180; a.RepeatMin = 30; break;
+                case VeryHigh: a.Enabled = true; a.Threshold = 250; a.RepeatMin = 15; break;
                 case Obsolete: a.Enabled = true; a.Threshold = 20; a.RepeatMin = 15; break;
                 case Rising: a.Enabled = false; a.Threshold = 15; a.Border = 180; a.RepeatMin = 15; break;
                 case Falling: a.Enabled = false; a.Threshold = 15; a.Border = 100; a.RepeatMin = 15; break;
@@ -325,6 +330,11 @@ namespace GlucoPC
         public string InactiveEnd { get; set; }
         public bool ForceVeryLow { get; set; }
         public List<AlarmConfig> Alarms { get; set; }
+        /// <summary>Which set of default alarm limits this file has seen: 2 = High 180 and Very high 250 mg/dL. A file
+        /// without it is from before that change (High 250, Very high 300); see UpdateAlarmDefaults.</summary>
+        public int AlarmDefaults { get; set; }
+        public const int CurrentAlarmDefaults = 2;
+        public const int OldHighDefault = 250, OldVeryHighDefault = 300;
 
         public string UiLanguage { get; set; }
 
@@ -418,7 +428,7 @@ namespace GlucoPC
             OvShowChart = false; OvChartHours = 2; OvFlash = true; OvLocked = false; OvClickThrough = false;
 
             AlarmsEnabled = true; InactiveEnabled = false; InactiveStart = "22:00"; InactiveEnd = "07:00"; ForceVeryLow = true;
-            Alarms = new List<AlarmConfig>();
+            Alarms = new List<AlarmConfig>(); AlarmDefaults = CurrentAlarmDefaults;
 
             UiLanguage = "";
             OvFxLowEnabled = true; OvFxLowLevel = 70; OvFxLow1 = "pulse"; OvFxLow2 = "glow"; OvFxLowColor = unchecked((int)0xFFFF3B30);
@@ -569,8 +579,42 @@ namespace GlucoPC
                 if (p != null && !p.Enabled && (p.Source ?? "") == "medtrum" && string.IsNullOrEmpty(p.MedUnit)) { p.MedUnit = MedtrumSource.Pending; med = true; }
             if (med) Log.I("Medtrum: turned-off connections never checked are now unconfirmed");
             s.copyMarkersMigrated = copy;
-            save = migrated || keys || med || copy;
+            bool alarms = UpdateAlarmDefaults(text, s);
+            save = migrated || keys || med || copy || alarms;
             return s;
+        }
+
+        /// <summary>Moves the High and Very high alarms of a settings file from before this change to the new defaults (180 and
+        /// 250 mg/dL), but only where the limit is still exactly the old default (250 and 300) and the person never changed it.
+        /// A limit the person chose is kept. Each is moved only if High stays below Very high. Runs once: the file then
+        /// records AlarmDefaults = 2. Returns true if the file should be written again.</summary>
+        internal static bool UpdateAlarmDefaults(string text, AppSettings s)
+        {
+            int seen = 0;
+            try
+            {
+                var raw = Json.Parse(text) as System.Collections.Generic.IDictionary<string, object>;
+                object v;
+                if (raw != null && raw.TryGetValue("AlarmDefaults", out v) && v is int) seen = (int)v;
+            }
+            catch (Exception ex) { Log.E("Alarm defaults: " + Msg.LogMessage(ex)); return false; }
+            if (seen >= CurrentAlarmDefaults) { s.AlarmDefaults = seen; return false; }
+            var hi = s.Alarm(AlarmTypes.High); var vh = s.Alarm(AlarmTypes.VeryHigh);
+            bool hiOld = !hi.Customized && hi.Threshold == OldHighDefault, vhOld = !vh.Customized && vh.Threshold == OldVeryHighDefault;
+            int newHi = AlarmTypes.Default(AlarmTypes.High).Threshold, newVh = AlarmTypes.Default(AlarmTypes.VeryHigh).Threshold;
+            int hiAfter = hiOld ? newHi : hi.Threshold, vhAfter = vhOld ? newVh : vh.Threshold;
+            if (hiAfter >= vhAfter)
+            {
+                // a limit the person chose sits between: keep the order by leaving the old default where it is
+                if (vhOld && newVh <= hi.Threshold) vhOld = false;
+                if (hiOld && newHi >= (vhOld ? newVh : vh.Threshold)) hiOld = false;
+            }
+            if (hiOld) hi.Threshold = newHi;
+            if (vhOld) vh.Threshold = newVh;
+            s.AlarmDefaults = CurrentAlarmDefaults;
+            Log.I("Alarm defaults: High " + (hiOld ? "moved to " + newHi : "kept at " + hi.Threshold) + " mg/dL, Very high "
+                + (vhOld ? "moved to " + newVh : "kept at " + vh.Threshold) + " mg/dL");
+            return true;
         }
 
         /// <summary>Set by FromText when an earlier build's copy markers were found (Load reports the result of the rewrite).</summary>

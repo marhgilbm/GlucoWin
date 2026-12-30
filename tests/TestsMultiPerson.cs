@@ -137,8 +137,8 @@ namespace GlucoPC.Tests
             var a = new MpAlarms("visual");
             a.Reading("ben", 60);
             Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Ben's low is shown (" + a.Shown + ")");
-            a.Reading("anna", 280);
-            Ok(a.Shown.StartsWith("W|" + AlarmTypes.High + "|280|anna|") && a.Shown.Contains("ben"), "MP02: Anna's high is shown, and names Ben's low too (" + a.Shown + ")");
+            a.Reading("anna", 220);
+            Ok(a.Shown.StartsWith("W|" + AlarmTypes.High + "|220|anna|") && a.Shown.Contains("ben"), "MP02: Anna's high is shown, and names Ben's low too (" + a.Shown + ")");
             int made = a.Windows;
             a.Reading("anna", 110);
             Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Anna back in range: Ben's low is shown again at once (" + a.Shown + ")");
@@ -149,7 +149,7 @@ namespace GlucoPC.Tests
 
             // the other order: clear the first one first
             a = new MpAlarms("visual");
-            a.Reading("anna", 280); a.Reading("ben", 60);
+            a.Reading("anna", 220); a.Reading("ben", 60);
             a.Reading("anna", 110);
             Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: other order, clearing the earlier alarm keeps Ben's shown");
             a.Reading("ben", 110);
@@ -166,29 +166,29 @@ namespace GlucoPC.Tests
 
             // overlay showing everyone: the overlay marks each alarming person; one clearing leaves the other marked
             a = new MpAlarms("visual"); a.Rows.UnionWith(new[] { "", "anna", "ben" });
-            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("ben", 60); a.Reading("anna", 220);
             Ok(a.Fx && a.FxOwners.Contains("ben") && a.FxOwners.Contains("anna") && a.Shown == "-", "MP02: overlay on: both people marked, no window");
             a.Reading("anna", 110);
             Ok(a.Fx && a.FxOwners.SequenceEqual(new[] { "ben" }), "MP02: Anna clears: the overlay still shows Ben's alarm");
 
             // the user dismisses one alarm's window: the other is shown, the dismissed one does not come back
             a = new MpAlarms("visual");
-            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("ben", 60); a.Reading("anna", 220);
             a.C.WindowForm.Close();
             Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: closing Anna's window shows Ben's");
-            a.Reading("anna", 281);
+            a.Reading("anna", 221);
             Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|"), "MP02: Anna's dismissed alarm does not come back inside its repeat time");
 
             // snooze: every alarm ends (global snooze), unless a forced very low
             a = new MpAlarms("visual");
-            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("ben", 60); a.Reading("anna", 220);
             foreach (var m in a.M.Values) m.SnoozeUntil = Gl.Now() + 3600000;
             a.C.Reconcile(true);
             Ok(a.C.Pending.Count == 0 && a.Shown == "-", "MP02: snoozing ends every alarm shown");
 
             // a person removed or their runner rebuilt: only their alarm goes
             a = new MpAlarms("visual");
-            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("ben", 60); a.Reading("anna", 220);
             a.Live.Remove(a.M["anna"]); a.C.Reconcile(false);
             Ok(a.Shown.StartsWith("W|" + AlarmTypes.Low + "|60|ben|") && a.C.Pending.Count == 1, "MP02: removing Anna ends her alarm and shows Ben's");
             a.Live.Remove(a.M["ben"]); a.C.Reconcile(false);
@@ -204,8 +204,8 @@ namespace GlucoPC.Tests
             a = new MpAlarms("both");
             a.Reading("ben", 60);
             Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.Low + "|60|ben|sound"), "MP02: Ben's alarm sounds with its window");
-            a.Reading("anna", 280);
-            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.High + "|280|anna|sound") && a.PopupShown.Contains("ben"), "MP02: Anna's alarm sounds and names Ben's");
+            a.Reading("anna", 220);
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.High + "|220|anna|sound") && a.PopupShown.Contains("ben"), "MP02: Anna's alarm sounds and names Ben's");
             Eq(2, a.Sounds, "MP02: two alarms, two sounds");
             a.C.PopupForm.Close();
             Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.Low + "|60|ben|silent"), "MP02: closing Anna's window shows Ben's again, silently (" + a.PopupShown + ")");
@@ -216,16 +216,16 @@ namespace GlucoPC.Tests
 
             // the window is kept for an alarm whose condition cleared until the user closes it (as before), then the rest shows
             a = new MpAlarms("both");
-            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("ben", 60); a.Reading("anna", 220);
             a.Reading("anna", 110);
-            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.High + "|280|anna|"), "MP02: Anna's open window stays until closed");
+            Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.High + "|220|anna|"), "MP02: Anna's open window stays until closed");
             a.C.PopupForm.Close();
             Ok(a.PopupShown.StartsWith("P|" + AlarmTypes.Low + "|60|ben|silent"), "MP02: then Ben's is shown");
 
             // a late 'done' from an earlier sound-only alarm never ends a newer one
             a = new MpAlarms("both");
             foreach (var t in new[] { AlarmTypes.Low, AlarmTypes.High }) a.S.Alarm(t).Popup = false;
-            a.Reading("ben", 60); a.Reading("anna", 280);
+            a.Reading("ben", 60); a.Reading("anna", 220);
             Eq(2, a.SilentDone.Count, "MP02: two sound-only alarms");
             a.SilentDone[0]();
             Ok(a.C.Pending.Any(e => e.Owner == "anna"), "MP02: Ben's late end never ends Anna's alarm");
@@ -516,14 +516,14 @@ namespace GlucoPC.Tests
         static void Test_MP02_AlarmsAreKeptPerType()
         {
             var a = new MpAlarms("visual");
-            a.Reading("anna", 280);   // high
+            a.Reading("anna", 220);   // high
             a.Reading("anna", 320);   // very high too
             Ok(a.C.Pending.Count(e => e.Owner == "anna") == 2, "Anna's high and very high are both in progress");
-            a.Reading("anna", 280);   // very high over, high still on
+            a.Reading("anna", 220);   // very high over, high still on
             Ok(a.C.Pending.Any(e => e.Owner == "anna" && e.Type == AlarmTypes.High) && !a.C.Pending.Any(e => e.Type == AlarmTypes.VeryHigh),
                 "when the very high ends, Anna's high (still true) is still shown");
             a.C.Fire("anna", "anna", AlarmTypes.High, MpR(120), a.M["anna"], true);
-            a.Reading("anna", 280);
+            a.Reading("anna", 220);
             Ok(a.C.Pending.Any(e => e.Owner == "anna" && e.Type == AlarmTypes.High && !e.Test), "a test alarm doesn't replace Anna's real high");
 
             // nothing redrawn on the overlay when nothing changed (a running overlay preview isn't cut short)

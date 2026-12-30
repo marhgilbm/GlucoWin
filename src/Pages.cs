@@ -1165,10 +1165,10 @@ namespace GlucoPC
                 {
                     case AlarmTypes.VeryLow:
                     case AlarmTypes.Low:
-                        c.Row(I18n.T("When glucose is equal to or lower than"), null, GlucoseNum(a.Threshold, 40, 150, v => { a.Threshold = v; Changed(); })); break;
+                        c.Row(I18n.T("When glucose is equal to or lower than"), null, GlucoseNum(a.Threshold, 40, 150, v => { a.Threshold = v; a.Customized = true; Changed(); })); break;
                     case AlarmTypes.High:
                     case AlarmTypes.VeryHigh:
-                        c.Row(I18n.T("When glucose is equal to or higher than"), null, GlucoseNum(a.Threshold, 120, 500, v => { a.Threshold = v; Changed(); })); break;
+                        c.Row(I18n.T("When glucose is equal to or higher than"), null, GlucoseNum(a.Threshold, 120, 500, v => { a.Threshold = v; a.Customized = true; Changed(); })); break;
                     case AlarmTypes.Obsolete:
                         c.Row(I18n.T("No new data for"), null, WithUnit(Num(5, 180, a.Threshold, 0, v => { a.Threshold = (int)v; S.Save(); }), "min")); break;
                     case AlarmTypes.Falling:
