@@ -344,6 +344,22 @@ namespace GlucoPC.Tests
             var inner = new Dictionary<string, int>();
             foreach (var f in busy) { var m = f.FirstOrDefault(x => x.StartsWith("Page") || x.StartsWith("MainForm") || x.StartsWith("Pages") || x.StartsWith("Card") || x.StartsWith("SideCard") || x.StartsWith("Draw") || x.StartsWith("AppSettings") || x.StartsWith("DataStore")) ?? f[0]; int c; inner.TryGetValue(m, out c); inner[m] = c + 1; }
             foreach (var kv in inner.OrderByDescending(k => k.Value).Take(10)) Note("      " + kv.Value.ToString().PadLeft(4) + "  " + kv.Key);
+            // QA-03: where the time inside a navigation goes: the step Navigate was in (the frame it called), and inclusive
+            // counts of the steps that build, lay out, create handles for and paint a page (one sample is about 15 ms)
+            var step = new Dictionary<string, int>();
+            foreach (var f in busy)
+            {
+                int at = Array.IndexOf(f, "MainForm.Navigate");
+                string k = at < 0 ? "(outside Navigate)" : at == 0 ? "MainForm.Navigate (itself)" : f[at - 1];
+                int c; step.TryGetValue(k, out c); step[k] = c + 1;
+            }
+            foreach (var kv in step.OrderByDescending(k => k.Value).Take(10)) Note("      step " + kv.Value.ToString().PadLeft(4) + "  " + kv.Key);
+            foreach (var name in new[] { "MainForm.BuildPage", "Pages.General", "Pages.People", "Page.Fit", "Page.Release", "Control.CreateHandle", "Control.CreateControl",
+                "Control.DrawToBitmap", "Control.PerformLayout", "Control.WmPaint", "Card.OnPaintBackground", "Control.ResumeLayout", "ControlCollection.Add", "ControlCollection.Clear" })
+            {
+                int n = busy.Count(fr => fr.Contains(name));
+                if (n > 0) Note("      incl " + n.ToString().PadLeft(4) + "  " + name);
+            }
         }
 
         // ------------------------------------------------------------ screenshots
