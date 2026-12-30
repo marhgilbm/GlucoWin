@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace GlucoPC
+{
+    /// <summary>QA-01: whether people's labels look different on screen, found by drawing them, not by comparing their text
+    /// (a font without a name's characters draws the same box for each, so "李小龍" and "李小明" can look identical). When
+    /// two or more look the same, each of them shows a short readable ID ("#K7") made from the person's profile, the same in
+    /// every place and after reordering, restarting or turning someone off. Only what is shown on screen changes: stored
+    /// names, tooltips, accessible names, exports, file names and PhoneBox keep the label itself.</summary>
+    static class LabelLooks
+    {
+        /// <summary>For the tests: text to draw in place of the text asked about (to make two names look the same on any machine).</summary>
+        internal static Func<string, string> RenderMap;
+
+        /// <summary>Drawings made since the tests last reset it (nothing in the app reads it).</summary>
+        internal static long Rendered;
+
+        const int CacheEntries = 512;
+        static readonly Dictionary<string, string> looks = new Dictionary<string, string>(StringComparer.Ordinal);
+        static Dictionary<string, string> aliases = new Dictionary<string, string>(StringComparer.Ordinal);
+        static readonly object gate = new object();
+
+        /// <summary>The IDs of the current labels (label → ID), set whenever the labels are made.</summary>
+        internal static void SetAliases(Dictionary<string, string> byLabel)
+        {
+            lock (gate) aliases = new Dictionary<string, string>(byLabel ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+        }
+
+        /// <summary>A label's ID: its person's, or, for a label that isn't one of the current people's, one made from the text.</summary>
+        internal static string AliasOf(string label)
+        {
+            string a, t = (label ?? "").Trim();
+            lock (gate) if (aliases.TryGetValue(t, out a)) return a;
+            return PeopleNames.AliasCode("label|" + t, 3);
+        }
+
+        /// <summary>What the text looks like drawn with f: its size and the pixels it inks. Remembered (at most CacheEntries).</summary>
+        internal static string Look(string text, Font f)
+        {
+            string t = RenderMap != null ? RenderMap(text ?? "") : (text ?? "");
+            string key = t + "\u0001" + f.Name + "|" + f.SizeInPoints + "|" + f.Style;
+            lock (gate)
+            {
+                string hit;
+                if (looks.TryGetValue(key, out hit)) return hit;
+            }
+            Rendered++;
+            var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            var sz = TextRenderer.MeasureText(t, f, new Size(int.MaxValue, int.MaxValue), flags);
+            int w = Math.Max(1, Math.Min(4000, sz.Width)) + 4, h = Math.Max(1, Math.Min(400, sz.Height)) + 4;
+            ulong hash = 14695981039346656037UL;
+            int inked = 0;
+            using (var b = new Bitmap(w, h))
+            {
+                using (var g = Graphics.FromImage(b))
+                {
+                    g.Clear(Color.White);
+                    TextRenderer.DrawText(g, t, f, new Point(2, 2), Color.Black, flags);
+                }
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        if (b.GetPixel(x, y).GetBrightness() < 0.5f) { inked++; hash = (hash ^ (ulong)(y * 8191 + x)) * 1099511628211UL; }
+            }
+            string look = w + "x" + h + ":" + inked + ":" + hash.ToString("x16");
+            lock (gate)
+            {
+                if (looks.Count >= CacheEntries) looks.Clear();
+                looks[key] = look;
+            }
+            return look;
+        }
+
+        /// <summary>What the text looks like drawn as a shape (the overlay draws its text this way: a family without a
+        /// character has no fallback there). Remembered like Look.</summary>
+        internal static string PathLook(string text, FontFamily fam, int style, float size)
+        {
+            string t = RenderMap != null ? RenderMap(text ?? "") : (text ?? "");
+            string key = t + "" + fam.Name + "|" + style + "|" + size;
+            lock (gate)
+            {
+                string hit;
+                if (looks.TryGetValue(key, out hit)) return hit;
+            }
+            Rendered++;
+            string look;
+            using (var p = new System.Drawing.Drawing2D.GraphicsPath())
+            {
+                p.AddString(t, fam, style, size, PointF.Empty, StringFormat.GenericTypographic);
+                var r = p.GetBounds();
+                int w = Math.Max(1, Math.Min(4000, (int)Math.Ceiling(r.Right))) + 4, h = Math.Max(1, Math.Min(400, (int)Math.Ceiling(r.Bottom))) + 4;
+                ulong hash = 14695981039346656037UL;
+                int inked = 0;
+                using (var b = new Bitmap(w, h))
+                {
+                    using (var g = Graphics.FromImage(b))
+                    {
+                        g.Clear(Color.White);
+                        g.TranslateTransform(2, 2);
+                        g.FillPath(Brushes.Black, p);
+                    }
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                            if (b.GetPixel(x, y).GetBrightness() < 0.5f) { inked++; hash = (hash ^ (ulong)(y * 8191 + x)) * 1099511628211UL; }
+                }
+                look = w + "x" + h + ":" + inked + ":" + hash.ToString("x16");
+            }
+            lock (gate)
+            {
+                if (looks.Count >= CacheEntries) looks.Clear();
+                looks[key] = look;
+            }
+            return look;
+        }
+
+        /// <summary>Whether two texts look the same drawn with f.</summary>
+        internal static bool Same(string a, string b, Font f) { return Look(a, f) == Look(b, f); }
+
+        /// <summary>For each text, whether another one of the list looks the same with f.</summary>
+        internal static bool[] Ambiguous(IList<string> texts, Font f) { return Ambiguous(texts, x => Look(x, f)); }
+
+        /// <summary>For each text, whether another one of the list looks the same, as look draws it.</summary>
+        internal static bool[] Ambiguous(IList<string> texts, Func<string, string> look)
+        {
+            var l = texts.Select(look).ToList();
+            return l.Select((x, i) => l.Where((y, j) => j != i && y == x).Any()).ToArray();
+        }
+
+        /// <summary>The labels as shown in full with f: unchanged, except that each one that looks like another gets its " #ID".</summary>
+        internal static List<string> Tell(IList<string> labels, Font f) { return Tell(labels, x => Look(x, f)); }
+
+        /// <summary>As Tell, with the labels drawn by look.</summary>
+        internal static List<string> Tell(IList<string> labels, Func<string, string> look)
+        {
+            var amb = Ambiguous(labels, look);
+            return labels.Select((x, i) => amb[i] ? (x ?? "").Trim() + " #" + AliasOf(x) : x).ToList();
+        }
+    }
+}

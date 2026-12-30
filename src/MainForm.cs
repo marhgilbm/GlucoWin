@@ -121,8 +121,8 @@ namespace GlucoPC
             roster.Make = MakeRunner;
             roster.Fired = (pr, typ, rd) => OnAlarm(typ, rd, pr);
             roster.Retarget = (a, b) => Center.Retarget(a, b);
-            Center.NameOf = id => { var p = people.FirstOrDefault(x => x.P.Id == id); return p == null ? null : p.Name; };
-            Center.MainLabel = () => PeopleNames.MainShown(S, people.Count > 0);
+            Center.NameOf = id => { var p = people.FirstOrDefault(x => x.P.Id == id); return p == null ? null : ShownName(p.P.Id); };
+            Center.MainLabel = () => people.Count > 0 ? ShownName("") : null;
             pg = new Pages(this);
 
             Text = "GlucoWin";
@@ -374,7 +374,7 @@ namespace GlucoPC
             foreach (var pr in people)
             {
                 if ((!pr.Engine.UnitMismatch && !pr.Engine.UnitUnconfirmed) || (pr.P.Source ?? "") != "medtrum" || !medUnitAsked.Add(pr.P.Id)) continue;
-                string who = pr.Name;
+                string who = ShownName(pr.P.Id);
                 string msg = pr.Engine.UnitUnconfirmed
                     ? I18n.T("{0}'s Medtrum readings aren't shown until you confirm the unit in People.", who)
                     : I18n.T("Medtrum sent a value for {0} that doesn't fit the unit set for it, so it isn't shown. Check the unit in People.", who);
@@ -1419,7 +1419,7 @@ namespace GlucoPC
                 foreach (var pr in people)
                 {
                     var c = pr.Engine.Store.Current;
-                    sb.Append(" · ").Append(pr.Name).Append(' ').Append(c == null ? "--" : mark(c) + Gl.Fmt(c.Mgdl, S.UseMmol) + Gl.ArrowChar(c.Rate));
+                    sb.Append(" · ").Append(ShownName(pr.P.Id)).Append(' ').Append(c == null ? "--" : mark(c) + Gl.Fmt(c.Mgdl, S.UseMmol) + Gl.ArrowChar(c.Rate));
                 }
                 txt = sb.ToString();
             }
@@ -1484,6 +1484,29 @@ namespace GlucoPC
         /// <summary>The name of the person shown ("" when the main person has no name).</summary>
         internal string ViewName { get { var pr = ViewRunner; return pr != null ? pr.Name : (people.Count > 0 ? MainLabel : S.MainName ?? ""); } }
 
+        /// <summary>QA-01: a running person's label as shown on screen (alarms, tray, messages): with their " #ID" when it
+        /// is drawn like another running person's label. PhoneBox, exports and file names keep the plain label.</summary>
+        internal string ShownName(string id)
+        {
+            var ids = new List<string> { "" };
+            ids.AddRange(people.Select(p => p.P.Id));
+            string v;
+            return PeopleNames.Shown(S, ids, Theme.Base).TryGetValue(id ?? "", out v) ? v : PeopleNames.Pick(PeopleNames.Labels(S), id);
+        }
+
+        /// <summary>QA-01: the heading's name of the person shown, drawn with f: with their " #ID" when it looks like another
+        /// label of the Person: list.</summary>
+        string ViewShown(Font f)
+        {
+            var dash = DashPeople();
+            if (dash.Count == 0) return ViewName;
+            var ids = new List<string> { "" };
+            ids.AddRange(dash.Select(p => p.Id));
+            var pr = ViewRunner;
+            string v;
+            return PeopleNames.Shown(S, ids, f).TryGetValue(pr != null ? pr.P.Id : "", out v) ? v : ViewName;
+        }
+
         /// <summary>MP-07: the main person's label (their name, told apart from the others, or "Main person").</summary>
         internal string MainLabel { get { return PeopleNames.Pick(PeopleNames.Labels(S), ""); } }
 
@@ -1501,14 +1524,16 @@ namespace GlucoPC
         internal static void RelabelPicker(ComboBox pick, AppSettings s)
         {
             if (pick == null || pick.IsDisposed) return;
-            var labels = PeopleNames.Labels(s);
+            // QA-01: the labels as drawn with the list's own font (an ID where two look the same)
+            var keys = pick.Items.Cast<object>().Select(x => x as UiItem).Where(x => x != null).Select(x => x.Key ?? "").ToList();
+            var labels = PeopleNames.Shown(s, keys, pick.Font);
             int sel = pick.SelectedIndex;
             pick.BeginUpdate();
             for (int i = 0; i < pick.Items.Count; i++)
             {
                 var it = pick.Items[i] as UiItem;
                 if (it == null) continue;
-                string t = PeopleNames.Pick(labels, it.Key);
+                string t = labels[it.Key ?? ""];
                 if (t != it.Text) pick.Items[i] = new UiItem(it.Key, t);
             }
             pick.EndUpdate();
@@ -1541,7 +1566,8 @@ namespace GlucoPC
             foreach (var pc in shown) items.Add(new UiItem(pc.Id, PeopleNames.Pick(labels, pc.Id)));
             foreach (var it in items) pick.Items.Add(it);
             string cur = ViewId(S.DashPerson, shown.Select(x => x.Id), true);
-            pick.SelectedItem = items.FirstOrDefault(i => i.Key == cur) ?? items[0];
+            pick.SelectedIndex = Math.Max(0, items.FindIndex(i => i.Key == cur));
+            RelabelPicker(pick, S); // QA-01: an ID where two labels look the same
             pick.SelectedIndexChanged += delegate
             {
                 var it = pick.SelectedItem as UiItem;
@@ -1922,7 +1948,7 @@ namespace GlucoPC
 
             bool named = DashPeople().Count > 0 && ViewName != "";
             float x = Theme.S(30), y = named ? Theme.S(50) : Theme.S(26), blockRight = x, leftBottom = 0;
-            if (named) using (var nf = Theme.Semi(14f)) Txt(g, ViewName, nf, Theme.Accent, x + Theme.S(4), Theme.S(12));
+            if (named) using (var nf = Theme.Semi(14f)) Txt(g, ViewShown(nf), nf, Theme.Accent, x + Theme.S(4), Theme.S(12));
             using (var f = new Font(Theme.Semi(10f).FontFamily, Theme.S(76), Theme.UiFont == "Segoe UI" ? FontStyle.Regular : FontStyle.Bold, GraphicsUnit.Pixel))
             using (var b = new SolidBrush(vc))
             {
@@ -3102,7 +3128,7 @@ namespace GlucoPC
             }
             var cfg = S.Alarm(type);
             string mode = AlarmMode(S, cfg);
-            string name = who != null ? who.Name : (S.MultiEnabled && people.Count > 0 ? MainLabel : null);
+            string name = who != null ? ShownName(who.P.Id) : (S.MultiEnabled && people.Count > 0 ? ShownName("") : null);
             Log.I("Alert " + type + (who != null ? " [" + who.P.Id + "]" : "") + ": " + mode);
             // MP-02: kept per person until each one is over; only this newly fired alarm sounds and is notified
             Center.Fire(who != null ? who.P.Id : "", name, type, r, who != null ? who.Alarms : Alarms, test);

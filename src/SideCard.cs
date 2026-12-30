@@ -165,7 +165,7 @@ namespace GlucoPC
         /// characters of names), so unchanged repaints do no fitting work; callers get their own copy.</summary>
         internal static List<string> FitAll(Graphics g, IList<string> labels, Font f, int w)
         {
-            string key = string.Join("\u0001", labels) + "\u0002" + f.Name + "|" + f.SizeInPoints + "|" + f.Style + "|" + w + "|" + g.DpiX;
+            string key = string.Join("\u0001", labels) + "\u0003" + string.Join("\u0001", labels.Select(LabelLooks.AliasOf)) + "\u0002" + f.Name + "|" + f.SizeInPoints + "|" + f.Style + "|" + w + "|" + g.DpiX;
             lock (cache)
             {
                 List<string> hit;
@@ -226,7 +226,26 @@ namespace GlucoPC
                 shown.Add(pick);
                 res.Add(pick);
             }
+            // QA-01: forms that are different text but drawn the same (missing characters) each get their person's ID
+            var amb = LabelLooks.Ambiguous(res, f);
+            for (int i = 0; i < count; i++) if (amb[i]) res[i] = Tagged(info[i], LabelLooks.AliasOf(labels[i]), fits);
             return res;
+        }
+
+        /// <summary>QA-01: the label with its ID ("#K7"), the ID always whole: the full label and the ID, else the longest start
+        /// of the name that fits before it ("李小…#K7"), else the ID alone.</summary>
+        static string Tagged(Info me, string alias, Func<string, bool> fits)
+        {
+            string tag = "#" + alias;
+            if (me.Trim != "" && fits(me.Trim + " " + tag)) return me.Trim + " " + tag;
+            var el = Elems(me.Trim);
+            for (int n = Math.Min(el.Length - 1, MaxPrefix); n >= 1; n--)
+            {
+                if (el[n - 1] == Dots || el[n - 1].Trim() == "") continue;
+                string s = Made(Join(el, 0, n) + Dots + tag);
+                if (fits(s)) return s;
+            }
+            return tag;
         }
 
         /// <summary>The first short form, in the order of Candidates, that is not taken and fits, measuring only what can

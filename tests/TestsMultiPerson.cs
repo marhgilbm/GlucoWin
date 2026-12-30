@@ -2330,6 +2330,17 @@ namespace GlucoPC.Tests
 
         /// <summary>A shown label is made of the label's own whole characters: the label, its initials, a number, or a start of
         /// the name, "…", an end of it and its number (oracle, by text elements).</summary>
+        /// <summary>QA-01: what is shown without the person's " #ID" ("…#ID" keeps its "…", the ID alone gives ""), or null if
+        /// it carries no ID.</summary>
+        static string Qa15Untag(string shown, string label)
+        {
+            string tag = "#" + LabelLooks.AliasOf(label);
+            if (shown == tag) return "";
+            if (shown.EndsWith(" " + tag)) return shown.Substring(0, shown.Length - tag.Length - 1);
+            if (shown.EndsWith("…" + tag)) return shown.Substring(0, shown.Length - tag.Length);
+            return null;
+        }
+
         static bool Mp8Whole(string shown, string label)
         {
             if (shown == (label ?? "").Trim() || shown == Mp8Initials(label)) return true;
@@ -2622,13 +2633,17 @@ namespace GlucoPC.Tests
                                     SideCard.ClearCache();
                                     shown = SideCard.FitAll(g0, set, small, width);
                                     bool shortNames = set.All(x => x.Length <= 60);
-                                    if (shortNames) Ok(shown.SequenceEqual(Mp8OldFitAll(g0, set, small, width)), w + "the same labels as the exhaustive algorithm (" + string.Join(" | ", shown) + ")");
+                                    // QA-01: on a machine that draws some of these labels the same, those carry their person's ID
+                                    bool anyTag = shown.Where((x, n) => Qa15Untag(x, set[n]) != null).Any();
+                                    if (shortNames && !anyTag) Ok(shown.SequenceEqual(Mp8OldFitAll(g0, set, small, width)), w + "the same labels as the exhaustive algorithm (" + string.Join(" | ", shown) + ")");
                                     Ok(shown.Select(x => x.ToUpperInvariant()).Distinct().Count() == set.Length, w + "all different (" + string.Join(" | ", shown) + ")");
                                     for (int i = 0; i < set.Length; i++)
                                     {
                                         string x = shown[i];
                                         Ok(x.Trim() != "" && Mp8Width(g0, x, small) <= width, w + "'" + x + "' is not blank and fits (" + Mp8Width(g0, x, small) + " px)");
-                                        Ok(Mp8Whole(x, set[i]), w + "'" + x + "' is made of whole characters of '" + set[i] + "'");
+                                        string core = Qa15Untag(x, set[i]);
+                                        if (core != null) Ok(LabelLooks.Ambiguous(set, small)[i] || LabelLooks.Ambiguous(shown.Select((y, n) => Qa15Untag(y, set[n]) ?? y).ToList(), small)[i], w + "'" + x + "' has an ID only because it looks like another label");
+                                        if (core != "") Ok(Mp8Whole(core ?? x, set[i]), w + "'" + x + "' is made of whole characters of '" + set[i] + "'");
                                         for (int j = 0; j < set.Length; j++)
                                         {
                                             if (j == i) continue;

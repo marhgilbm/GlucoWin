@@ -641,7 +641,14 @@ namespace GlucoPC
                 g.Note(I18n.T("Turn it on to add as many people as you want. Each one has their own account or server, history and alarms."));
                 return p;
             }
-            g.Row(I18n.T("Name of the main person"), I18n.T("The one in \"Data source\". Optional."), Inp(S.MainName, false, v => { S.MainName = v.Trim(); S.Save(); m.SettingsChanged(false); }));
+            // QA-01: the IDs shown in the Person: list, the overlay and the alarms where names look alike, next to each profile
+            var allIds = new List<string> { "" };
+            allIds.AddRange(S.People.Select(x => x.Id ?? ""));
+            var lookLabels = PeopleNames.Labels(S);
+            var told = PeopleNames.Shown(S, allIds, Theme.Base);
+            var ids = PeopleNames.Aliases(S);
+            Func<string, string> tagOf = id => { string v; return told.TryGetValue(id ?? "", out v) && v != PeopleNames.Pick(lookLabels, id) && ids.ContainsKey(id ?? "") ? "  #" + ids[id ?? ""] : ""; };
+            g.Row(I18n.T("Name of the main person") + tagOf(""), I18n.T("The one in \"Data source\". Optional."), Inp(S.MainName, false, v => { S.MainName = v.Trim(); S.Save(); m.SettingsChanged(false); }));
             g.Row(I18n.T("Show everyone in the overlay"), I18n.T("One line per person under the main value."), T(S.MultiOverlay, v => { S.MultiOverlay = v; Changed(); }));
 
             int n = 0;
@@ -649,7 +656,7 @@ namespace GlucoPC
             {
                 var pc = person;
                 n++;
-                string title = string.IsNullOrEmpty(pc.Name) ? I18n.T("Person {0}", n) : pc.Name;
+                string title = (string.IsNullOrEmpty(pc.Name) ? I18n.T("Person {0}", n) : pc.Name) + tagOf(pc.Id);
                 var c = p.Section(title);
                 Action dirty = () => { peopleDirty = true; med.Edited(); };
                 c.Row(I18n.T("Name"), null, Inp(pc.Name, false, v => { pc.Name = v.Trim(); dirty(); }));

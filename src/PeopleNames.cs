@@ -39,6 +39,55 @@ namespace GlucoPC
                 if (p == null || res.ContainsKey(p.Id ?? "")) continue;
                 add(p.Id ?? "", p.Name, I18n.T("Person {0}", n));
             }
+            // QA-01: the ID each label shows when it looks like another one on screen
+            var ids = Aliases(s);
+            LabelLooks.SetAliases(res.Where(kv => ids.ContainsKey(kv.Key)).ToDictionary(kv => kv.Value.Trim(), kv => ids[kv.Key]));
+            return res;
+        }
+
+        const string Letters = "ABCDEFGHJKLMNPQRSTUVWXYZ", Chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+        /// <summary>QA-01: a short readable code made from seed (a letter, then letters and digits that can't be mistaken for
+        /// one another: no I, O, 0 or 1).</summary>
+        internal static string AliasCode(string seed, int len)
+        {
+            ulong h = 14695981039346656037UL;
+            foreach (char c in "GlucoWin person|" + (seed ?? "")) h = (h ^ c) * 1099511628211UL;
+            var sb = new System.Text.StringBuilder();
+            sb.Append(Letters[(int)(h % (ulong)Letters.Length)]); h /= (ulong)Letters.Length;
+            for (int i = 1; i < len; i++) { sb.Append(Chars[(int)(h % (ulong)Chars.Length)]); h /= (ulong)Chars.Length; }
+            return sb.ToString();
+        }
+
+        /// <summary>QA-01: each person's ID by person ID ("" = the main person), made from the profile's stable ID only (never
+        /// its place in the list, its name, account or patient), so it stays the same after reordering, renaming, restarting or
+        /// turning someone off. Everyone set up counts, turned off or not; two characters, more only if two would be the same.</summary>
+        public static Dictionary<string, string> Aliases(AppSettings s)
+        {
+            var ids = new List<string> { "" };
+            foreach (var p in s.People ?? new List<PersonConfig>()) if (p != null && !ids.Contains(p.Id ?? "", StringComparer.OrdinalIgnoreCase)) ids.Add(p.Id ?? "");
+            for (int len = 2; ; len++)
+            {
+                var res = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var id in ids) res[id] = AliasCode(id == "" ? "main" : "id|" + id.ToUpperInvariant(), len);
+                if (res.Values.Distinct().Count() == res.Count || len >= 13) return res;
+            }
+        }
+
+        /// <summary>QA-01: the labels of the given people as shown on screen with font f (the Person: list, the heading, the overlay
+        /// rows, the alarms, the People page): unchanged, but with " #ID" for each one that is drawn like another one of them.</summary>
+        public static Dictionary<string, string> Shown(AppSettings s, IList<string> ids, System.Drawing.Font f)
+        {
+            return Shown(s, ids, x => LabelLooks.Look(x, f));
+        }
+
+        /// <summary>As Shown, with the labels drawn by look (the overlay draws them as shapes).</summary>
+        public static Dictionary<string, string> Shown(AppSettings s, IList<string> ids, Func<string, string> look)
+        {
+            var labels = Labels(s);
+            var told = LabelLooks.Tell(ids.Select(id => Pick(labels, id)).ToList(), look);
+            var res = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < ids.Count; i++) res[ids[i] ?? ""] = told[i];
             return res;
         }
 

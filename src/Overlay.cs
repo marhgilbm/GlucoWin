@@ -744,7 +744,12 @@ namespace GlucoPC
             if (others.Length > 0)
             {
                 // MP-07 follow-up: the main line carries the same label as the Person: list (also for a blank name)
-                var mn = Txt(PeopleNames.MainShown(S, true), small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
+                // QA-01: the rows' names as the overlay draws them, with an ID where two look the same
+                var fam = Fam(S.OvFontText);
+                int fst = (int)(S.OvBoldText && fam.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold);
+                float fsize = small;
+                var rowNames = PeopleNames.Shown(S, new[] { "" }.Concat(others.Select(p => p.P.Id)).ToList(), t => LabelLooks.PathLook(t, fam, fst, fsize));
+                var mn = Txt(rowNames[""], small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
                 if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small, MarkColour(""));
                 float pv = big * 0.72f;
                 foreach (var pr in others)
@@ -752,7 +757,7 @@ namespace GlucoPC
                     var pc = pr.Engine.Store.Current;
                     bool pold = pc == null || now - pc.Time >= S.ObsoleteMin * 60000L;
                     Color pcol = pc == null || pold ? obs : (S.OvColored ? Draw.OverlayValueColor(S, pc.Mgdl) : txt);
-                    var nameEl = Txt(pr.Name, small, txt, S.OvFontText, S.OvBoldText);
+                    var nameEl = Txt(rowNames[pr.P.Id ?? ""], small, txt, S.OvFontText, S.OvBoldText);
                     if (S.OvShowChart && pr == chartRun) nameEl.Underline = true;
                     var row = new List<El> { nameEl };
                     if (AlarmOwners.Contains(pr.P.Id)) AlarmMark(row, nameEl, small, MarkColour(pr.P.Id));
