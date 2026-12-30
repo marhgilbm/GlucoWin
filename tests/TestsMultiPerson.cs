@@ -463,7 +463,7 @@ namespace GlucoPC.Tests
             Ok(mf.Contains("RelabelPeople();"), "labels follow a change of the main person's name");
             Ok(mf.Contains("new UiItem(pc.Id, PeopleNames.Pick(labels, pc.Id))"), "the Person: list uses the labels");
             Ok(mf.Contains("pr != null ? pr.Name : (people.Count > 0 ? MainLabel : S.MainName ?? \"\")"), "the main person's label is shown (and used in file names) when several people are followed");
-            Ok(mf.Contains("(S.MultiEnabled && people.Count > 0 ? MainLabel : null)"), "the main person's alarms say whose they are");
+            Ok(mf.Contains("(S.MultiEnabled && people.Count > 0 ? ShownName(\"\") : null)"), "the main person's alarms say whose they are"); // QA-01: the label as shown (with its ID when it looks like another)
         }
 
 
@@ -1311,7 +1311,7 @@ namespace GlucoPC.Tests
                 Ok(othersSeen != null && othersSeen.Contains(picker + " · "), w + "the alarm window's 'Also' line names the main person the same way (" + othersSeen + ")");
             }
             string ov = File.ReadAllText(@"src\Overlay.cs"), mf = File.ReadAllText(@"src\MainForm.cs"), pg = File.ReadAllText(@"src\Pages.cs");
-            Ok(ov.Contains("Txt(PeopleNames.MainShown(S, true), small,") && !ov.Contains("S.MainName != \"\""), "MP07-M: the overlay's main line uses the label (also for a blank name)");
+            Ok(ov.Contains("var rowNames = PeopleNames.Shown(S, new[] { \"\" }") && ov.Contains("Txt(rowNames[\"\"], small,") && !ov.Contains("S.MainName != \"\""), "MP07-M: the overlay's main line uses the label (also for a blank name)"); // QA-01: via PeopleNames.Shown (the label, with its ID when needed)
             Ok(mf.Contains("PhoneBox.PushReading(S, r, \"glucosa\", MainSendLabel,") && pg.Contains("PhoneBox.PushReading(S, cur, \"glucosa\", m.MainSendLabel,"), "MP07-M: both main PhoneBox sends use the committed label");
             Ok(mf.Contains("\"GlucoWin: --\" : MainLabel + \" \""), "MP07-M: the tray names the main person with the label");
             Ok(!System.Text.RegularExpressions.Regex.IsMatch(mf + pg + ov, @"S\.MultiEnabled && S\.MainName != """" \? S\.MainName"), "MP07-M: no raw main name is sent or shown with several people");
@@ -1443,6 +1443,7 @@ namespace GlucoPC.Tests
         /// Person: list (built once) with the old labels while every other surface used the new ones.</summary>
         static void Test_MP07_PickerFollowsRename()
         {
+            Theme.Apply(new AppSettings()); // QA-15: the Person: list is a themed control (it crashed when this method ran alone)
             var s = new AppSettings { SaveHook = () => { } }; s.EnsureDefaults(); s.MultiEnabled = true; s.MainName = "Sam";
             s.People = new List<PersonConfig> { new PersonConfig { Id = "mp7p", Name = "Sam", Source = "demo", Enabled = true } };
             var labels = PeopleNames.Labels(s);

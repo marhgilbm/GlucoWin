@@ -42,8 +42,25 @@ namespace GlucoPC
             // QA-01: the ID each label shows when it looks like another one on screen
             var ids = Aliases(s);
             LabelLooks.SetAliases(res.Where(kv => ids.ContainsKey(kv.Key)).ToDictionary(kv => kv.Value.Trim(), kv => ids[kv.Key]));
+            // ... and which of the people shown (the main person and everyone turned on) carry it everywhere: those drawn like
+            // another one in the window font, or on the overlay while it is on (one ID per person in every place)
+            var shown = new List<string> { res[""] };
+            foreach (var p in s.People ?? new List<PersonConfig>()) if (p != null && p.Enabled && res.ContainsKey(p.Id ?? "")) shown.Add(res[p.Id ?? ""]);
+            shown = shown.Distinct().ToList();
+            var font = Theme.Base ?? FallbackFont;
+            var win = LabelLooks.Ambiguous(shown, font);
+            bool[] ov = null;
+            if (s.OvEnabled)
+            {
+                var fam = LabelLooks.Family(s.OvFontText);
+                int st = (int)(s.OvBoldText && fam.IsStyleAvailable(System.Drawing.FontStyle.Bold) ? System.Drawing.FontStyle.Bold : fam.IsStyleAvailable(System.Drawing.FontStyle.Regular) ? System.Drawing.FontStyle.Regular : System.Drawing.FontStyle.Bold);
+                ov = LabelLooks.Ambiguous(shown, x => LabelLooks.PathLook(x, fam, st, 16f));
+            }
+            LabelLooks.SetForced(shown.Where((x, i) => win[i] || (ov != null && ov[i])));
             return res;
         }
+
+        static readonly System.Drawing.Font FallbackFont = new System.Drawing.Font("Segoe UI", 9f);
 
         const string Letters = "ABCDEFGHJKLMNPQRSTUVWXYZ", Chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 

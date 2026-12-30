@@ -15,6 +15,8 @@ namespace GlucoPC
     {
         /// <summary>For the tests: text to draw in place of the text asked about (to make two names look the same on any machine).</summary>
         internal static Func<string, string> RenderMap;
+        /// <summary>For the tests: as RenderMap, for the window font only (Look) or for the overlay's shapes only (PathLook).</summary>
+        internal static Func<string, string> WindowMap, ShapeMap;
 
         /// <summary>Drawings made since the tests last reset it (nothing in the app reads it).</summary>
         internal static long Rendered;
@@ -22,12 +24,42 @@ namespace GlucoPC
         const int CacheEntries = 512;
         static readonly Dictionary<string, string> looks = new Dictionary<string, string>(StringComparer.Ordinal);
         static Dictionary<string, string> aliases = new Dictionary<string, string>(StringComparer.Ordinal);
+        static HashSet<string> forced = new HashSet<string>(StringComparer.Ordinal);
         static readonly object gate = new object();
 
         /// <summary>The IDs of the current labels (label → ID), set whenever the labels are made.</summary>
         internal static void SetAliases(Dictionary<string, string> byLabel)
         {
             lock (gate) aliases = new Dictionary<string, string>(byLabel ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+        }
+
+        /// <summary>The labels that show their ID everywhere: those drawn like another person's in the window font or on the
+        /// overlay (while it is on), so the same person carries the same ID in the window, the sidebar and the overlay rows.</summary>
+        internal static void SetForced(IEnumerable<string> labels)
+        {
+            var h = new HashSet<string>((labels ?? new string[0]).Select(x => (x ?? "").Trim()), StringComparer.Ordinal);
+            lock (gate) forced = h;
+        }
+
+        /// <summary>Whether label shows its ID everywhere (see SetForced).</summary>
+        internal static bool IsForced(string label)
+        {
+            lock (gate) return forced.Contains((label ?? "").Trim());
+        }
+
+        static readonly Dictionary<string, FontFamily> families = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>A font family by name (Segoe UI when it is missing or blank), kept for reuse.</summary>
+        internal static FontFamily Family(string name)
+        {
+            if (string.IsNullOrEmpty(name)) name = "Segoe UI";
+            lock (gate)
+            {
+                FontFamily f;
+                if (families.TryGetValue(name, out f)) return f;
+                try { f = new FontFamily(name); } catch { f = new FontFamily("Segoe UI"); }
+                families[name] = f;
+                return f;
+            }
         }
 
         /// <summary>A label's ID: its person's, or, for a label that isn't one of the current people's, one made from the text.</summary>
@@ -42,6 +74,7 @@ namespace GlucoPC
         internal static string Look(string text, Font f)
         {
             string t = RenderMap != null ? RenderMap(text ?? "") : (text ?? "");
+            if (WindowMap != null) t = WindowMap(t);
             string key = t + "\u0001" + f.Name + "|" + f.SizeInPoints + "|" + f.Style;
             lock (gate)
             {
@@ -79,6 +112,7 @@ namespace GlucoPC
         internal static string PathLook(string text, FontFamily fam, int style, float size)
         {
             string t = RenderMap != null ? RenderMap(text ?? "") : (text ?? "");
+            if (ShapeMap != null) t = ShapeMap(t);
             string key = t + "" + fam.Name + "|" + style + "|" + size;
             lock (gate)
             {
@@ -136,7 +170,7 @@ namespace GlucoPC
         internal static List<string> Tell(IList<string> labels, Func<string, string> look)
         {
             var amb = Ambiguous(labels, look);
-            return labels.Select((x, i) => amb[i] ? (x ?? "").Trim() + " #" + AliasOf(x) : x).ToList();
+            return labels.Select((x, i) => amb[i] || IsForced(x) ? (x ?? "").Trim() + " #" + AliasOf(x) : x).ToList();
         }
     }
 }

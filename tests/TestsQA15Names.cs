@@ -107,9 +107,9 @@ namespace GlucoPC.Tests
                         foreach (var w in new[] { cap.Width, open.Width })
                         {
                             var map = LabelLooks.RenderMap;
-                            LabelLooks.RenderMap = null; SideCard.ClearCache();
+                            LabelLooks.RenderMap = null; PeopleNames.Labels(s); SideCard.ClearCache(); // the labels are made again (as on every relabel)
                             var plain = SideCard.FitAll(g0, set, small, w);
-                            LabelLooks.RenderMap = map; SideCard.ClearCache();
+                            LabelLooks.RenderMap = map; PeopleNames.Labels(s); SideCard.ClearCache();
                             var fit = SideCard.FitAll(g0, set, small, w);
                             string at = "QA15 names " + dpi + "x/" + w + "px [" + string.Join(" | ", fit) + "]: ";
                             Eq(plain[0], fit[0], at + "Ben's label is as without the look-alikes");
@@ -192,6 +192,56 @@ namespace GlucoPC.Tests
                 }
             }
             finally { OverlayForm.Dpi = keepDpi; SideCard.ClearCache(); }
+        }
+
+        /// <summary>Would fail if a person carried an ID in the main window but not on the overlay (or the reverse) when only
+        /// one of the two draws their names the same: in the Sandbox the window font has no Chinese characters (two boxes,
+        /// "#KZ" and "#E3") while the overlay draws 李小龍 and 李小明 properly, so without the ID there the overlay's rows
+        /// could not be matched to the window. The overlay counts only while it is on; names that look different everywhere
+        /// get no ID.</summary>
+        static void Test_QA15_Names03_SameIdOnEverySurface()
+        {
+            var keepWin = LabelLooks.WindowMap; var keepShape = LabelLooks.ShapeMap;
+            Theme.Apply(new AppSettings());
+            try
+            {
+                var s = Qa15NameSettings(false); s.OvEnabled = true; s.OvFontText = "Segoe UI"; s.OvBoldText = true;
+                var ids = new List<string> { "", "qa15-person-a", "qa15-person-b" };
+                var al = PeopleNames.Aliases(s);
+                var fam = new FontFamily("Segoe UI");
+                Func<string, string> shape = x => LabelLooks.PathLook(x, fam, (int)FontStyle.Bold, 14f);
+                Func<Dictionary<string, string>, string> show = d => string.Join(" | ", ids.Select(i => d[i]));
+                Action<string, bool> check = (what, tagged) =>
+                {
+                    var win = PeopleNames.Shown(s, ids, Theme.Base);
+                    var ov = PeopleNames.Shown(s, ids, shape);
+                    foreach (var pair in new[] { new { n = "window", d = win }, new { n = "overlay", d = ov } })
+                    {
+                        if (pair.n == "overlay" && !s.OvEnabled) continue; // no overlay rows are shown
+                    {
+                        Ok(pair.d["qa15-person-a"] == (tagged ? "Mia Lee #" + al["qa15-person-a"] : "Mia Lee") && pair.d["qa15-person-b"] == (tagged ? "Mia Lea #" + al["qa15-person-b"] : "Mia Lea"),
+                            "QA15 names 3: " + what + ": the " + pair.n + " shows " + (tagged ? "each look-alike person's ID" : "the names alone") + " (" + show(pair.d) + ")");
+                        Ok(pair.d[""] == "Ben Cole", "QA15 names 3: " + what + ": the " + pair.n + " shows the distinct main name alone (" + pair.d[""] + ")");
+                    }
+                    }
+                    using (var bmp = new Bitmap(1, 1)) using (var g = Graphics.FromImage(bmp))
+                    {
+                        var labels = PeopleNames.Labels(s); var list = ids.Select(i => labels[i]).ToList();
+                        var fit = SideCard.FitAll(g, list, Theme.Base, 400);
+                        Ok(fit[1].Contains("#" + al["qa15-person-a"]) == tagged && fit[2].Contains("#" + al["qa15-person-b"]) == tagged && !fit[0].Contains("#"),
+                            "QA15 names 3: " + what + ": the sidebar agrees (" + string.Join(" | ", fit) + ")");
+                    }
+                };
+                LabelLooks.WindowMap = null; LabelLooks.ShapeMap = null;
+                check("drawn differently everywhere", false);
+                LabelLooks.WindowMap = x => x.Replace('a', 'e');
+                check("the same in the window font only", true);
+                LabelLooks.WindowMap = null; LabelLooks.ShapeMap = x => x.Replace('a', 'e');
+                check("the same on the overlay only", true);
+                s.OvEnabled = false;
+                check("the same on the overlay only, overlay off", false);
+            }
+            finally { LabelLooks.WindowMap = keepWin; LabelLooks.ShapeMap = keepShape; }
         }
     }
 }

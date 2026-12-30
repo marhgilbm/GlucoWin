@@ -165,7 +165,7 @@ namespace GlucoPC
         /// characters of names), so unchanged repaints do no fitting work; callers get their own copy.</summary>
         internal static List<string> FitAll(Graphics g, IList<string> labels, Font f, int w)
         {
-            string key = string.Join("\u0001", labels) + "\u0003" + string.Join("\u0001", labels.Select(LabelLooks.AliasOf)) + "\u0002" + f.Name + "|" + f.SizeInPoints + "|" + f.Style + "|" + w + "|" + g.DpiX;
+            string key = string.Join("\u0001", labels) + "\u0003" + string.Join("\u0001", labels.Select(LabelLooks.AliasOf)) + "\u0004" + string.Join("", labels.Select(x => LabelLooks.IsForced(x) ? "1" : "0")) + "\u0002" + f.Name + "|" + f.SizeInPoints + "|" + f.Style + "|" + w + "|" + g.DpiX;
             lock (cache)
             {
                 List<string> hit;
@@ -228,7 +228,7 @@ namespace GlucoPC
             }
             // QA-01: forms that are different text but drawn the same (missing characters) each get their person's ID
             var amb = LabelLooks.Ambiguous(res, f);
-            for (int i = 0; i < count; i++) if (amb[i]) res[i] = Tagged(info[i], LabelLooks.AliasOf(labels[i]), fits);
+            for (int i = 0; i < count; i++) if (amb[i] || LabelLooks.IsForced(labels[i])) res[i] = Tagged(info[i], LabelLooks.AliasOf(labels[i]), fits);
             return res;
         }
 
