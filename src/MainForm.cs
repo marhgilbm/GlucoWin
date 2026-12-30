@@ -803,6 +803,9 @@ namespace GlucoPC
             alarmNotice = AlarmNoticeBanner(S, delegate { AckAlarmNotice(); ShowSettings(5); }, delegate { AckAlarmNotice(); });
             if (alarmNotice == null) return;
             Controls.Add(alarmNotice);
+            // the text wraps inside the window, as in the Public Beta strip
+            var body = alarmNotice.Controls.Find("text", true).FirstOrDefault();
+            Resize += delegate { if (alarmNotice != null && body != null) body.MaximumSize = new Size(Math.Max(Theme.S(200), Math.Min(Theme.S(760), ClientSize.Width - Theme.S(60))), 0); };
         }
 
         /// <summary>Both actions acknowledge the notice: it is cleared on this PC and not shown again.</summary>
@@ -823,7 +826,9 @@ namespace GlucoPC
             string title = AlarmMigration.NoticeTitle;
             var bar = new Panel { Name = "alarmNotice", Dock = DockStyle.Top, BackColor = Theme.Card, Padding = new Padding(Theme.S(14), Theme.S(8), Theme.S(14), Theme.S(8)), AutoSize = true,
                 AccessibleName = title, AccessibleDescription = text, AccessibleRole = AccessibleRole.Alert };
-            var row = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = Theme.Card };
+            // title, text and buttons stacked top-down (forced breaks in a wrapping row left an empty band under the title)
+            var stack = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Theme.Card };
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Theme.Card, Margin = new Padding(0, Theme.S(4), 0, 0) };
             var head = new Label { Name = "title", Text = title, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Bold, Margin = new Padding(0, Theme.S(4), Theme.S(12), Theme.S(2)) };
             var body = new Label { Name = "text", Text = text, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, MaximumSize = new Size(Theme.S(760), 0), Margin = new Padding(0, Theme.S(2), Theme.S(12), Theme.S(4)) };
             var rev = TermsDialog.Btn(I18n.T("Review alarm settings"), true);
@@ -832,10 +837,9 @@ namespace GlucoPC
             ok.Name = "gotIt"; ok.AccessibleName = ok.Text; ok.TabIndex = 1;
             rev.Click += delegate { review(); };
             ok.Click += delegate { gotIt(); };
-            row.Controls.Add(head); row.SetFlowBreak(head, true);
-            row.Controls.Add(body); row.SetFlowBreak(body, true);
             row.Controls.Add(rev); row.Controls.Add(ok);
-            bar.Controls.Add(row);
+            stack.Controls.Add(head); stack.Controls.Add(body); stack.Controls.Add(row);
+            bar.Controls.Add(stack);
             return bar;
         }
 

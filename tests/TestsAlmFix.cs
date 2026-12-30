@@ -331,6 +331,13 @@ namespace GlucoPC.Tests
                 var rev = bar.Controls.Find("review", true).FirstOrDefault() as Button; var ok = bar.Controls.Find("gotIt", true).FirstOrDefault() as Button;
                 Ok(rev != null && ok != null && rev.Text == "Review alarm settings" && ok.Text == "Got it" && rev.TabIndex < ok.TabIndex, "ALM05: Review alarm settings, then Got it, in tab order");
                 AlmClick(rev); AlmClick(ok);
+                // laid out as a stack: no empty band between the title, the text and the buttons
+                bar.Width = 1400; bar.PerformLayout();
+                foreach (Control c in bar.Controls) c.PerformLayout();
+                Control hd = bar.Controls.Find("title", true)[0], tx = bar.Controls.Find("text", true)[0];
+                var hdTop = bar.PointToScreen(Point.Empty); Func<Control, int> top = c => c.PointToScreen(Point.Empty).Y - hdTop.Y;
+                int gap1 = top(tx) - (top(hd) + hd.Height), gap2 = top(rev) - (top(tx) + tx.Height);
+                Ok(gap1 >= 0 && gap1 <= Theme.S(16) && gap2 >= 0 && gap2 <= Theme.S(20), "ALM05: title, text and buttons follow each other without a gap (" + gap1 + ", " + gap2 + ")");
                 Ok(reviews == 1 && gots == 1, "ALM05: each button runs its action");
                 bar.Dispose();
                 string mf = File.ReadAllText(@"src\MainForm.cs");
