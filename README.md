@@ -35,7 +35,7 @@ Juggluco and xDrip+ on Android, and Ottai, also use the Nightscout option, and a
 | Feature | What it does |
 |---|---|
 | 🩸 **Always-on overlay** | Your reading, trend arrows, change and time since the last reading, with an optional mini chart, on top of everything. Double-click it to open the Dashboard. |
-| 🔔 **Configurable alarms** | Very low, low, high, very high, rising or falling fast, and no data, with sound, overlay animations or both, plus quiet hours and snooze. |
+| 🔔 **Configurable alarms** | Very low, low, high, very high, rising or falling fast, and no data, with sound, overlay animations or both, plus quiet hours and snooze. New installations start at 54, 70, 180 and 250 mg/dL (3.0, 3.9, 10.0 and 13.9 mmol/L); you can change every limit. |
 | 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. |
 | 📊 **Dashboard and statistics** | History up to a year or all of it, time in range, average, GMI and variability, with exact values when you hover. |
 | 📈 **10 reports** | Readings by day, Readings by date range, GMI by day, Average by hour of day, Glucose profile (AGP), Lows and highs by day, In range by hour of day, In range by day of the week, Daily range and Distribution. |
@@ -74,6 +74,8 @@ See a [sample report](docs/sample-visit-report.pdf) (fictional data, 8 pages) an
 5. **Choose your overlay and alarms** on the **Overlay** and **Alarms** pages.
 
 GlucoWin needs only Windows 10 or 11. The [installation guide](docs/INSTALLATION.md) has every step, with screenshots.
+
+Reading colours follow the same bands as the statistics (very low, low, in range, high and very high), whatever your alarm limits. **Updating from 2.10.13 or earlier?** A *High* or *Very high* alarm still at the old default (250 or 300 mg/dL) is usually moved to the new default (180 or 250), and a notice tells you once. Review your limits on the **Alarms** page; see [Updating](docs/UPDATING.md#alarm-limits-after-updating-to-21014).
 
 ### If Windows or your antivirus warns you
 

@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-How GlucoWin updates itself, how to update by hand, what to know before going back to an older version, and how a GlucoPC installation moves over.
+How GlucoWin updates itself, how to update by hand, what to know before going back to an older version, why your alarm limits may change, and how a GlucoPC installation moves over.
 
 ## Update to a new version
 
@@ -23,6 +23,22 @@ GlucoWin closes the running copy, replaces the installed version and opens the n
 > **Don't run an older version on the same data.** Versions before 2.10.4 don't know about the newer history and patient records, and could show or add readings to the wrong history. If you must go back, first make a history backup (*General → Data*), and run the older version with a separate data folder. GlucoWin can't stop an older program from ignoring these records.
 >
 > **Going back from 2.10.9 to 2.10.8:** settings and histories keep working, but 2.10.8 doesn't know two newer settings. A person still waiting for you to choose their patient after *Use the main person's account* would start reading with the copied account straight away, and the PhoneBox widget keys are numbered by position again, so after removing or reordering people a widget could show someone else. 2.10.8 can also lose a LibreLinkUp or Medtrum patient it picked automatically if **People** is saved at the same moment. Before going back, choose the patient of anyone still waiting. Afterwards, check that each LibreLinkUp or Medtrum person shows their own patient, and check each PhoneBox widget.
+
+## Alarm limits after updating to 2.10.14
+
+From 2.10.14 the default *High* and *Very high* alarm limits follow the default target range: **High 180 mg/dL** (10.0 mmol/L, was 250 mg/dL) and **Very high 250 mg/dL** (13.9 mmol/L, was 300 mg/dL). *Very low* (54 mg/dL, 3.0 mmol/L) and *Low* (70 mg/dL, 3.9 mmol/L) are unchanged.
+
+When you update from 2.10.13 or earlier:
+
+- A *High* alarm still at **250 mg/dL** moves to **180**, and a *Very high* alarm still at **300 mg/dL** moves to **250**.
+- Any other limit is kept. A limit is also kept if moving it would put *High* at or above *Very high*.
+- Earlier versions didn't record whether you had chosen a limit yourself, so a limit you had set to exactly 250 or 300 mg/dL on purpose is moved as well.
+- When a limit moves, a notice at the top of the window shows the old and new values once, with **Review alarm settings** and **Got it**.
+- Importing a settings file exported from an earlier version follows the same rules.
+
+**After updating, open the Alarms page and check that the limits suit you.** You can still change every limit; limits you change from now on are kept by later updates. Going back to an earlier version doesn't restore the old limits: set them on the *Alarms* page if you want them back.
+
+Alarm limits don't change the reading colours or the statistics: those follow your target range and the fixed very low (under 54 mg/dL) and very high (over 250 mg/dL) bands. See [Alarms](FEATURES.md#alarms) in the feature guide.
 
 ## Coming from GlucoPC
 
