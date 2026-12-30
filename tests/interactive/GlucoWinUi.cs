@@ -102,6 +102,7 @@ namespace GlucoPC.Tests
         [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
         [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
         [DllImport("user32.dll")] static extern IntPtr GetCapture();
+        [DllImport("user32.dll")] static extern IntPtr GetFocus();
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out WRECT r);
@@ -169,6 +170,8 @@ namespace GlucoPC.Tests
         }
         /// <summary>The low-level button events recorded from <paramref name="from"/> to <paramref name="to"/> (ms), described.</summary>
         internal static string LowLevelSummary() { int d, u; lock (llEvents) { d = llEvents.Count(e => e.Msg == 0x201); u = llEvents.Count(e => e.Msg == 0x202); } return LLStatus + ", " + d + " presses and " + u + " releases in the last " + (d + u) + " button events kept"; }
+        /// <summary>QA-02: the low-level button events recorded from from to to (ms).</summary>
+        internal static List<LLEvent> LowLevelEvents(double from, double to) { lock (llEvents) return llEvents.Where(e => e.Ms >= from && e.Ms <= to).ToList(); }
         internal static string LowLevelBetween(double from, double to)
         {
             List<LLEvent> got; lock (llEvents) got = llEvents.Where(e => e.Ms >= from && e.Ms <= to).ToList();
@@ -195,6 +198,11 @@ namespace GlucoPC.Tests
             public bool SamePage;
             public bool Delivered { get { return Down >= 0 && Clicked >= 0; } }
             public string UnderPointer, Foreground, Capture, Inputs; public Point Target; public Action Unhook;
+            // QA-02: what the press and the release met (for ClickCheck): SendInput's answers, the window under the pointer and
+            // the target's screen bounds at each, the focused control at the press, and the verdict once the click is finished
+            public bool SentDownOk, SentUpOk, CoveredAtPress, CoveredAtRelease, Moved;
+            public Rectangle BoundsAtPress, BoundsAtRelease;
+            public string UnderAtRelease, Focus, Verdict;
             public override string ToString()
             {
                 Func<double, string> f = x => x < 0 ? "-" : (x - Sent).ToString("0");
@@ -216,6 +224,9 @@ namespace GlucoPC.Tests
             var under = WindowFromPoint(p);
             ck.UnderPointer = Describe(under); ck.Foreground = Describe(GetForegroundWindow()); ck.Capture = Describe(UI(() => GetCapture()));
             bool onTarget = under == th;
+            ck.CoveredAtPress = !onTarget;
+            ck.BoundsAtPress = UI(() => target.RectangleToScreen(target.ClientRectangle));
+            ck.Focus = Describe(UI(() => GetFocus()));
             if (!onTarget) Note("pointer target " + what + " at " + p + " is covered by " + ck.UnderPointer + " (foreground " + ck.Foreground + ")");
             EventHandler click = (s, e) => { if (ck.Clicked < 0) ck.Clicked = Ms(); };
             MouseEventHandler down = (s, e) => { if (ck.Down < 0) ck.Down = Ms(); }, up = (s, e) => { if (ck.Up < 0) ck.Up = Ms(); };
@@ -226,6 +237,11 @@ namespace GlucoPC.Tests
             ck.Sent = Ms(); uint s1 = Send(d); int e1 = Marshal.GetLastWin32Error(); Thread.Sleep(60); uint s2 = Send(u); int e2 = Marshal.GetLastWin32Error();
             if (s1 != 1 || s2 != 1) Note("SendInput refused the " + what + " click: down " + s1 + " (error " + e1 + "), up " + s2 + " (error " + e2 + ")");
             ck.Inputs = s1 + "/" + s2;
+            ck.SentDownOk = s1 == 1; ck.SentUpOk = s2 == 1;
+            var ur = WindowFromPoint(p);
+            ck.UnderAtRelease = Describe(ur); ck.CoveredAtRelease = ur != th;
+            ck.BoundsAtRelease = UI(() => target.IsDisposed ? Rectangle.Empty : target.RectangleToScreen(target.ClientRectangle));
+            ck.Moved = ck.BoundsAtRelease != ck.BoundsAtPress;
             ck.Target = p;
             return ck;
         }

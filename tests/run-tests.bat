@@ -14,7 +14,7 @@ if not exist tests\bin mkdir tests\bin
 "%CSC%" /nologo /codepage:65001 /target:exe /main:GlucoPC.Tests.Runner /out:tests\bin\GlucoWinTests.exe !RES! ^
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
   /r:System.Web.Extensions.dll /r:System.Security.dll ^
-  src\*.cs tests\Tests*.cs tests\interactive\CaptureCheck.cs
+  src\*.cs tests\Tests*.cs tests\interactive\CaptureCheck.cs tests\interactive\ClickCheck.cs
 if errorlevel 1 (echo. & echo ERROR compiling tests & exit /b 1)
 tests\bin\GlucoWinTests.exe
 exit /b %errorlevel%

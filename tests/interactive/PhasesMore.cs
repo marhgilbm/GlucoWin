@@ -91,6 +91,16 @@ namespace GlucoPC.Tests
             commits = Version - v0; writes = Ui.writeAttempts - w0;
             rebuilt = !ReferenceEquals(page, PeoplePage) || Ui.UI(() => save.IsDisposed);
             Func<double, string> f = x => x < 0 ? "never" : (x - ck.Sent).ToString("0") + " ms";
+            // QA-02: where the click went, from the low-level hook and the facts recorded at the press and the release
+            var ll = Ui.LowLevelEvents(ck.Sent - 20, ck.Sent + 15000);
+            var facts = new ClickCheck.Facts { SentDown = ck.SentDownOk, SentUp = ck.SentUpOk, CoveredAtPress = ck.CoveredAtPress, CoveredAtRelease = ck.CoveredAtRelease, Moved = ck.Moved,
+                LowRecording = Ui.LLStatus == "recording", LowDown = ll.Count(e => e.Msg == 0x201), LowUp = ll.Count(e => e.Msg == 0x202),
+                LowDownOnTarget = ll.Count(e => e.Msg == 0x201 && ck.BoundsAtPress.Contains(e.Pt)),
+                AppDown = ck.Down >= 0, AppUp = ck.Up >= 0, AppClick = ck.Clicked >= 0, Commits = commits, Writes = writes, StillDirty = Ui.PeopleDirty };
+            ck.Verdict = ClickCheck.Classify(facts);
+            Ui.Note(what + " input: SendInput " + ck.Inputs + "; " + Ui.LowLevelBetween(ck.Sent - 20, ck.Sent + 15000) + "; bounds at press " + ck.BoundsAtPress + ", at release " + ck.BoundsAtRelease +
+                "; under the pointer at press " + ck.UnderPointer + ", at release " + ck.UnderAtRelease + "; focus " + ck.Focus + "; capture " + ck.Capture);
+            Ui.Note(what + " verdict: " + ck.Verdict);
             Ui.Note(what + " trace: input sent \u2192 mouse down " + f(ck.Down) + " \u2192 mouse up " + f(ck.Up) + " \u2192 Click " + f(ck.Clicked) + " \u2192 saved and not dirty " + f(ck.Done) +
                 "; commits " + commits + ", settings writes " + writes + ", People page rebuilt " + rebuilt);
             return ck;
@@ -126,6 +136,11 @@ namespace GlucoPC.Tests
             var ck = ClickSave("C save " + kind + (folded ? " (sidebar folded)" : "") + (Ui.opts.ContainsKey("rebuild") ? " (after a rebuild)" : ""), out commits, out writes, out rebuilt);
             if (ck == null) return;
             bool pointer = ck.Down >= 0 && ck.Up >= 0 && ck.Clicked >= 0;
+            if (!pointer)
+            {
+                // QA-02: a missed click is reported as such (no retry, no direct call); the typed name must still be waiting
+                Ui.Ok(DraftName("anna") == name && Ui.PeopleDirty, "C: after the missed click the unsaved draft still holds the exact new name");
+            }
             Ui.Ok(pointer, "C: the real pointer click reached Save and connect (mouse down, mouse up and Click on the button itself)");
             Ui.Ok(commits == 1, "C: exactly one commit (" + commits + ")");
             Ui.Ok(writes >= 1, "C: the settings file was written (" + writes + " write" + (writes == 1 ? "" : "s") + ")");
@@ -139,7 +154,7 @@ namespace GlucoPC.Tests
             Ui.Checkpoint("C/saved-" + kind, "Save and connect clicked", Ui.Expect0(7, "", folded), Ui.Observe, 7, true, false);
             File.WriteAllText(Path.Combine(Ui.outDir, "expected-name-" + Ui.tag + ".txt"), name, new UTF8Encoding(false));
             File.AppendAllText(Path.Combine(Ui.outDir, "click-trace.tsv"), string.Join("\t", new[] { Ui.runId, Ui.tag, kind, folded ? "folded" : "open", pointer ? "pointer" : "NOT DELIVERED",
-                commits.ToString(), writes.ToString(), ck.UnderPointer, ck.Foreground }) + Environment.NewLine);
+                commits.ToString(), writes.ToString(), ck.UnderPointer, ck.Foreground, ck.Verdict ?? "" }) + Environment.NewLine);
         }
         static string Json(string s)
         {

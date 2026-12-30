@@ -41,7 +41,7 @@ Everything goes to `C:\GlucoWinTest\evidence\<RunId>`, which stays after the San
 | `environment.txt` | Windows version and display scale inside the Sandbox |
 | `log-<tag>.txt` | Every step, check (PASS / FAIL / BLOCKED), click trace and resource sample |
 | `timings.tsv` | One row per navigation click (ms after the press): mouse down, Click, page shown, first paint of any kind, idle, animation done, worst UI-thread delay, timed out, gaps over 250 ms, first transition frame, first correct paint |
-| `click-trace.tsv` | Every Save and connect click: delivered or not, commits, writes, window under the pointer |
+| `click-trace.tsv` | Every Save and connect click: delivered or not, commits, writes, window under the pointer, foreground, and (QA-02) a verdict from ClickCheck: pass, undelivered input (where it was lost) or an app result |
 | `live.tsv` | Readings and alarm requests during navigation: each person's reading delay after the poll, click handled, worst UI delay, sounds, balloons, alarm windows, PhoneBox requests, overlay updates, first correct paint, first alarm presented and first PhoneBox request (ms after the poll), alarms in progress |
 | `soak-<tag>.tsv` | Memory and GDI/USER samples every 10 soak cycles |
 | `manifest-<tag>.tsv`, `index.html` | Each screenshot: time, expected and observed state, window handle, DPI, method, SHA-256, change from the previous picture, result. `index.html` is the gallery. |
