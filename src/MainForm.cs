@@ -2137,11 +2137,11 @@ namespace GlucoPC
             RectangleF rd, rl, rb, rf;
             StatsLayout(statsCard.Width, statsCard.Height, out rd, out rl, out rb, out rf);
             var parts = new[] {
-                new Tuple<double, Color, string>(st.VeryLow, Color.FromArgb(183, 28, 28), I18n.T("Very low")),
+                new Tuple<double, Color, string>(st.VeryLow, Draw.VeryLowColor, I18n.T("Very low")),
                 new Tuple<double, Color, string>(st.Low, Draw.C(S.ColorAlarm), I18n.T("Low")),
                 new Tuple<double, Color, string>(st.InRange, Draw.C(S.ColorOk), I18n.T("In range")),
                 new Tuple<double, Color, string>(st.High, Draw.C(S.ColorOut), I18n.T("High")),
-                new Tuple<double, Color, string>(st.VeryHigh, Color.FromArgb(230, 126, 34), I18n.T("Very high")) };
+                new Tuple<double, Color, string>(st.VeryHigh, Draw.VeryHighColor, I18n.T("Very high")) };
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             // time in range: donut, in-range percentage in the middle

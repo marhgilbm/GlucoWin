@@ -107,17 +107,39 @@ namespace GlucoPC
             g.SmoothingMode = oldMode;
         }
 
-        /// <summary>The Statistics card's orange for "Very high", used for the live reading too.</summary>
-        public static readonly Color VeryHighColor = Color.FromArgb(230, 126, 34);
+        /// <summary>The Statistics card's dark red for "Very low" and orange for "Very high", used for readings too.</summary>
+        public static readonly Color VeryLowColor = Color.FromArgb(183, 28, 28), VeryHighColor = Color.FromArgb(230, 126, 34);
 
-        /// <summary>The live reading's colour, in the same bands as the Statistics card: below the target the Alarm colour
-        /// (red), in range the In range colour, above the target the Out of range colour, and at or above the Very high
-        /// alarm orange. Until 2.10.13 any reading at the Low or High alarm was red, so a high looked like a low.</summary>
-        public static Color ValueColor(AppSettings s, int mg)
+        /// <summary>ALM-02: a reading's colour, in exactly the Statistics card's bands (Stats.Band, from the target range;
+        /// alarm limits never change it): very low (under 54 mg/dL) dark red, low the Alarm colour, in range the In range
+        /// colour, high the Out of range colour, very high (over 250 mg/dL) orange. Until 2.10.13 any reading at the Low or
+        /// High alarm was the Alarm colour, so a high looked like a low.</summary>
+        public static Color ValueColor(AppSettings s, int mg) { return BandColor(s, Stats.Band(mg, s.TargetMin, s.TargetMax)); }
+
+        /// <summary>The colour of a Statistics band (-2 very low ... 2 very high).</summary>
+        public static Color BandColor(AppSettings s, int band)
         {
-            if (mg < s.TargetMin) return C(s.ColorAlarm);
-            if (mg <= s.TargetMax) return C(s.ColorOk);
-            return mg >= s.Alarm(AlarmTypes.VeryHigh).Threshold ? VeryHighColor : C(s.ColorOut);
+            switch (band)
+            {
+                case -2: return VeryLowColor;
+                case -1: return C(s.ColorAlarm);
+                case 0: return C(s.ColorOk);
+                case 1: return C(s.ColorOut);
+                default: return VeryHighColor;
+            }
+        }
+
+        /// <summary>ALM-02: the glucose values between a and b where the band changes (in order from a to b), so a line or a
+        /// range crossing several bands is drawn piece by piece in each band's colour, never wholly in one end's.</summary>
+        public static List<float> BandCuts(AppSettings s, float a, float b)
+        {
+            float lo = Math.Min(a, b), hi = Math.Max(a, b);
+            // half-way between the last whole value of one band and the first of the next (Stats.Band: below the target
+            // minimum, below 54, above the target maximum, above 250)
+            var edges = new[] { s.TargetMin - 0.5f, Stats.VeryLowBelow - 0.5f, s.TargetMax + 0.5f, Stats.VeryHighAbove + 0.5f };
+            var cuts = edges.Where(e => e > lo && e < hi).Distinct().OrderBy(e => e).ToList();
+            if (a > b) cuts.Reverse();
+            return cuts;
         }
 
         /// <summary>The overlay's number colour: it follows the overlay's own "Animations by glucose level" settings. At or
@@ -193,6 +215,7 @@ namespace GlucoPC
             }
             Func<long, float> X = t => left + (float)((t - from) / (double)(to - from)) * w;
             Func<int, float> Y = v => bottom - (v - yMin) / (float)(yMax - yMin) * hgt;
+            Func<float, float> YF = v => bottom - (v - yMin) / (float)(yMax - yMin) * hgt;
             Func<int, float> PY = k => means != null ? bottom - (float)((means[k] - yMin) / (yMax - yMin)) * hgt : Y(vals[k].Mgdl);
             if (map != null)
             {
@@ -264,19 +287,31 @@ namespace GlucoPC
                         int lo = spanLo[k].Mgdl, hi = spanHi[k].Mgdl;
                         if (hi <= lo) continue;
                         float x = X(spanLo[k].Time);
-                        // below, inside and above the target range, each in its own colour
-                        Action<int, int, Color> seg = (a, b, c) => { if (b > a) { sp.Color = Color.FromArgb(80, c); g.DrawLine(sp, x, Y(a), x, Y(b)); } };
-                        seg(lo, Math.Min(hi, s.TargetMin), ValueColor(s, lo));
-                        seg(Math.Max(lo, s.TargetMin), Math.Min(hi, s.TargetMax), C(s.ColorOk));
-                        seg(Math.Max(lo, s.TargetMax), hi, ValueColor(s, hi));
+                        // each band the range crosses in its own colour (ALM-02)
+                        float from0 = lo;
+                        foreach (var cut in BandCuts(s, lo, hi).Concat(new[] { (float)hi }))
+                        {
+                            sp.Color = Color.FromArgb(80, ValueColor(s, (int)Math.Round((from0 + cut) / 2)));
+                            g.DrawLine(sp, x, YF(from0), x, YF(cut));
+                            from0 = cut;
+                        }
                     }
             using (var lp = new Pen(Color.FromArgb(110, C(s.ColorOk)), Math.Max(1.2f, r * 0.7f)))
                 for (int i = 1; i < vals.Count; i++)
                 {
                     var a = vals[i - 1]; var bb = vals[i];
                     if (bb.Time - a.Time > gapMs || a.Time < from) continue;
-                    lp.Color = Color.FromArgb(120, ValueColor(s, bb.Mgdl));
-                    g.DrawLine(lp, X(a.Time), PY(i - 1), X(bb.Time), PY(i));
+                    // a line crossing bands is drawn piece by piece in each band's colour (ALM-02), never wholly in one end's
+                    float x0 = X(a.Time), x1 = X(bb.Time), y0 = PY(i - 1), y1 = PY(i);
+                    float v0 = a.Mgdl, v1 = bb.Mgdl, fromV = v0, fromX = x0, fromY = y0;
+                    foreach (var cut in BandCuts(s, v0, v1).Concat(new[] { v1 }))
+                    {
+                        float f = v1 == v0 ? 1 : (cut - v0) / (v1 - v0);
+                        float cx = x0 + (x1 - x0) * f, cy = y0 + (y1 - y0) * f;
+                        lp.Color = Color.FromArgb(120, ValueColor(s, (int)Math.Round((fromV + cut) / 2)));
+                        g.DrawLine(lp, fromX, fromY, cx, cy);
+                        fromV = cut; fromX = cx; fromY = cy;
+                    }
                 }
             for (int k = 0; k < vals.Count; k++)
             {

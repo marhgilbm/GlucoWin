@@ -39,7 +39,7 @@ namespace GlucoPC
     {
         public static readonly Color Ink = Color.FromArgb(17, 24, 39), Dim = Color.FromArgb(71, 85, 105), Accent = Color.FromArgb(21, 94, 168),
             Rule = Color.FromArgb(203, 213, 225), Tile = Color.FromArgb(239, 243, 248), Head = Color.FromArgb(219, 230, 243), Stripe = Color.FromArgb(243, 246, 250),
-            VeryLow = Color.FromArgb(183, 28, 28), VeryHigh = Color.FromArgb(230, 126, 34);
+            VeryLow = Draw.VeryLowColor, VeryHigh = Draw.VeryHighColor;
         public const string FontName = "Segoe UI";
         public static Font F(float pt, bool bold = false) { return new Font(FontName, pt, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Point); }
         public static readonly StringFormat Typo = StringFormat.GenericTypographic;
