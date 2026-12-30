@@ -169,8 +169,55 @@ namespace GlucoPC
         /// <summary>As Tell, with the labels drawn by look.</summary>
         internal static List<string> Tell(IList<string> labels, Func<string, string> look)
         {
-            var amb = Ambiguous(labels, look);
-            return labels.Select((x, i) => amb[i] || IsForced(x) ? (x ?? "").Trim() + " #" + AliasOf(x) : x).ToList();
+            return TellParts(labels, look).Select(p => p.Full).ToList();
         }
+
+        /// <summary>Longest start of a name tried when fitting it before its ID (in text elements): longer never fits a screen.</summary>
+        internal const int MaxFitElements = 512;
+
+        /// <summary>Measurements made by FitTagged since the tests last reset it (nothing in the app reads it).</summary>
+        internal static long FitMeasured;
+
+        /// <summary>QA-06: a name and its generated ID as they fit width, measured by measure as they are drawn: the whole
+        /// "name #ID" when it fits, otherwise the longest start of the name that fits before it ("Very long na… #ID",
+        /// cut between whole text elements), otherwise the ID alone. The ID is never shortened. At most a few measurements
+        /// (a binary search over at most MaxFitElements elements), whatever the name's length.</summary>
+        internal static string FitTagged(string name, string tag, Func<string, int> measure, int width)
+        {
+            string full = (name ?? "").Trim(), sep = " " + tag;
+            Func<string, int> m = s => { FitMeasured++; return measure(s); };
+            var starts = System.Globalization.StringInfo.ParseCombiningCharacters(full);
+            // each element is at least a pixel wide: a name with more elements than pixels can't fit whole
+            if (starts.Length <= Math.Max(0, width) && m(full + sep) <= width) return full + sep;
+            int lo = 1, hi = Math.Min(starts.Length - 1, MaxFitElements);
+            string best = null;
+            while (lo <= hi)
+            {
+                int n = (lo + hi) / 2;
+                string pre = full.Substring(0, starts[n]).TrimEnd();
+                string s = pre + "\u2026" + sep;
+                if (pre != "" && m(s) <= width) { best = s; lo = n + 1; }
+                else hi = n - 1;
+            }
+            return best ?? tag;
+        }
+
+        /// <summary>QA-06: as Tell, with each generated ID kept apart from the label (Tag "#K7", or null when none is shown), so
+        /// what draws the label can keep the ID whole and shorten only the name. A person's own text is never read as an ID.</summary>
+        internal static List<ShownLabel> TellParts(IList<string> labels, Func<string, string> look)
+        {
+            var amb = Ambiguous(labels, look);
+            return labels.Select((x, i) => amb[i] || IsForced(x) ? new ShownLabel((x ?? "").Trim(), "#" + AliasOf(x)) : new ShownLabel(x, null)).ToList();
+        }
+    }
+
+    /// <summary>QA-06: a person's label as shown on screen: the label itself and, apart from it, the generated ID that tells it
+    /// from another one drawn the same (null when none is needed). Full is the whole text (tooltips, accessible names).</summary>
+    sealed class ShownLabel
+    {
+        public readonly string Name, Tag;
+        public ShownLabel(string name, string tag) { Name = name ?? ""; Tag = tag; }
+        public string Full { get { return Tag == null ? Name : Name + " " + Tag; } }
+        public override string ToString() { return Full; }
     }
 }

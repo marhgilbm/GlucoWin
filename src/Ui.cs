@@ -721,6 +721,15 @@ namespace GlucoPC
                 var it = item as UiItem;
                 f = ItemFont(it != null ? it.Key : text);
             }
+            var person = item as PersonItem;
+            if (person != null && person.Tag != null)
+            {
+                // QA-06: a person whose label looks like another one's: the name is shortened before the arrow so that the
+                // generated ID stays whole and visible; & is shown as it is; the item's text and accessible text are unchanged
+                var area = TextArea(e.Bounds, (e.State & DrawItemState.ComboBoxEdit) != 0);
+                TextRenderer.DrawText(e.Graphics, PersonText(person, f, area.Width), f, area, sel ? Theme.OnAccent : Theme.Fg, MiddleFlags);
+                return;
+            }
             if (MiddleEllipsis)
             {
                 // EP-09: measured middle shortening inside the area the arrow leaves free, so a distinguishing end (a queue
@@ -769,6 +778,14 @@ namespace GlucoPC
         {
             return TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), MiddleFlags).Width;
         }
+
+        /// <summary>QA-06: what a person's item shows in width: the name shortened before its whole generated ID (see
+        /// LabelLooks.FitTagged); an item without an ID is its text.</summary>
+        internal static string PersonText(PersonItem it, Font f, int width)
+        {
+            if (it.Tag == null) return it.Text;
+            return LabelLooks.FitTagged(it.Name, it.Tag, s => Measure(s, f), width);
+        }
     }
 
     class UiItem
@@ -776,6 +793,14 @@ namespace GlucoPC
         public string Key, Text;
         public UiItem(string k, string t) { Key = k; Text = t; }
         public override string ToString() { return Text; }
+    }
+
+    /// <summary>QA-06: a person in a list (the Dashboard's Person:), with the generated ID kept apart from the name. Text (and
+    /// so the accessible text) is the whole label with its ID.</summary>
+    class PersonItem : UiItem
+    {
+        public readonly string Name, Tag;
+        public PersonItem(string k, ShownLabel l) : base(k, l.Full) { Name = l.Name; Tag = l.Tag; }
     }
 
     /// <summary>Colour swatch that opens the colour picker.</summary>

@@ -101,9 +101,21 @@ namespace GlucoPC
         /// <summary>As Shown, with the labels drawn by look (the overlay draws them as shapes).</summary>
         public static Dictionary<string, string> Shown(AppSettings s, IList<string> ids, Func<string, string> look)
         {
+            return ShownParts(s, ids, look).ToDictionary(kv => kv.Key, kv => kv.Value.Full, StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>QA-06: as Shown, with each generated ID kept apart from the label (see ShownLabel).</summary>
+        public static Dictionary<string, ShownLabel> ShownParts(AppSettings s, IList<string> ids, System.Drawing.Font f)
+        {
+            return ShownParts(s, ids, x => LabelLooks.Look(x, f));
+        }
+
+        /// <summary>As ShownParts, with the labels drawn by look.</summary>
+        public static Dictionary<string, ShownLabel> ShownParts(AppSettings s, IList<string> ids, Func<string, string> look)
+        {
             var labels = Labels(s);
-            var told = LabelLooks.Tell(ids.Select(id => Pick(labels, id)).ToList(), look);
-            var res = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var told = LabelLooks.TellParts(ids.Select(id => Pick(labels, id)).ToList(), look);
+            var res = new Dictionary<string, ShownLabel>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < ids.Count; i++) res[ids[i] ?? ""] = told[i];
             return res;
         }

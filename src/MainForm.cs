@@ -1507,6 +1507,29 @@ namespace GlucoPC
             return PeopleNames.Shown(S, ids, f).TryGetValue(pr != null ? pr.P.Id : "", out v) ? v : ViewName;
         }
 
+        /// <summary>QA-06: as ViewShown, with the generated ID kept apart from the name.</summary>
+        ShownLabel ViewShownParts(Font f)
+        {
+            var dash = DashPeople();
+            if (dash.Count == 0) return new ShownLabel(ViewName, null);
+            var ids = new List<string> { "" };
+            ids.AddRange(dash.Select(p => p.Id));
+            var pr = ViewRunner;
+            ShownLabel v;
+            return PeopleNames.ShownParts(S, ids, f).TryGetValue(pr != null ? pr.P.Id : "", out v) ? v : new ShownLabel(ViewName, null);
+        }
+
+        /// <summary>How the heading's name is drawn when it carries an ID (& shown as it is).</summary>
+        internal const TextFormatFlags HeadingFlags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+
+        /// <summary>QA-06: the heading's text in width: a label with an ID is shortened before its whole ID (see
+        /// LabelLooks.FitTagged); one without an ID is unchanged.</summary>
+        internal static string HeadingText(ShownLabel l, Font f, int width)
+        {
+            if (l.Tag == null) return l.Full;
+            return LabelLooks.FitTagged(l.Name, l.Tag, s => TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), HeadingFlags).Width, width);
+        }
+
         /// <summary>MP-07: the main person's label (their name, told apart from the others, or "Main person").</summary>
         internal string MainLabel { get { return PeopleNames.Pick(PeopleNames.Labels(S), ""); } }
 
@@ -1526,15 +1549,18 @@ namespace GlucoPC
             if (pick == null || pick.IsDisposed) return;
             // QA-01: the labels as drawn with the list's own font (an ID where two look the same)
             var keys = pick.Items.Cast<object>().Select(x => x as UiItem).Where(x => x != null).Select(x => x.Key ?? "").ToList();
-            var labels = PeopleNames.Shown(s, keys, pick.Font);
+            var labels = PeopleNames.ShownParts(s, keys, pick.Font);
             int sel = pick.SelectedIndex;
             pick.BeginUpdate();
             for (int i = 0; i < pick.Items.Count; i++)
             {
                 var it = pick.Items[i] as UiItem;
                 if (it == null) continue;
-                string t = labels[it.Key ?? ""];
-                if (t != it.Text) pick.Items[i] = new UiItem(it.Key, t);
+                var l = labels[it.Key ?? ""];
+                // QA-06: a label with an ID becomes a person item (the ID kept apart, so it is never cut off); others stay as they were
+                var had = it as PersonItem;
+                string hadTag = had != null ? had.Tag : null;
+                if (l.Full != it.Text || l.Tag != hadTag) pick.Items[i] = l.Tag != null ? new PersonItem(it.Key, l) : new UiItem(it.Key, l.Full);
             }
             pick.EndUpdate();
             if (pick.SelectedIndex != sel) pick.SelectedIndex = sel;
@@ -1948,7 +1974,6 @@ namespace GlucoPC
 
             bool named = DashPeople().Count > 0 && ViewName != "";
             float x = Theme.S(30), y = named ? Theme.S(50) : Theme.S(26), blockRight = x, leftBottom = 0;
-            if (named) using (var nf = Theme.Semi(14f)) Txt(g, ViewShown(nf), nf, Theme.Accent, x + Theme.S(4), Theme.S(12));
             using (var f = new Font(Theme.Semi(10f).FontFamily, Theme.S(76), Theme.UiFont == "Segoe UI" ? FontStyle.Regular : FontStyle.Bold, GraphicsUnit.Pixel))
             using (var b = new SolidBrush(vc))
             {
@@ -1973,6 +1998,19 @@ namespace GlucoPC
             // details column; when the card is narrow (Dashboard with the Statistics column) each label goes above its value
             float labelW = Math.Max(Theme.S(130), new[] { "Reading time", "Source", "Sensor", "IOB / COB", "Status", "Alarms" }.Max(k => TextW(I18n.T(k), Theme.Base)) + Theme.S(18));
             float dx = Math.Max(blockRight + Theme.S(48), Math.Min(Math.Max(Theme.S(420), hero.Width * 0.48f), hero.Width - Theme.S(20) - labelW - Theme.S(260)));
+            if (named) using (var nf = Theme.Semi(14f))
+            {
+                var vl = ViewShownParts(nf);
+                float nx = x + Theme.S(4);
+                if (vl.Tag == null) Txt(g, vl.Full, nf, Theme.Accent, nx, Theme.S(12));
+                else
+                {
+                    // QA-06: a label with an ID is shortened before the details column, the ID always whole
+                    string ht = HeadingText(vl, nf, Math.Max(0, (int)(dx - Theme.S(36) - nx)));
+                    if (Printing) Txt(g, ht, nf, Theme.Accent, nx, Theme.S(12));
+                    else TextRenderer.DrawText(g, ht, nf, new Point((int)nx, Theme.S(12)), Theme.Accent, HeadingFlags);
+                }
+            }
             bool stack = hero.Width - dx - labelW - Theme.S(20) < Theme.S(220);
             float dy = stack ? Theme.S(20) : Theme.S(28), lh = stack ? Theme.S(42) : Theme.S(28);
             using (var div = new Pen(Theme.Border)) g.DrawLine(div, dx - Theme.S(28), Theme.S(24), dx - Theme.S(28), hero.Height - Theme.S(24));
@@ -3136,6 +3174,24 @@ namespace GlucoPC
 
         AlarmCenter center;
 
+        /// <summary>QA-06: the alarm's person as shown (name and generated ID apart), when it still matches the name the alarm
+        /// carries; null otherwise (the window then shows that name as before).</summary>
+        ShownLabel WhoParts(AlarmEntry e)
+        {
+            if (e == null || e.Name == null) return null;
+            var ids = new List<string> { "" };
+            ids.AddRange(people.Select(p => p.P.Id));
+            ShownLabel l;
+            return PeopleNames.ShownParts(S, ids, Theme.Base).TryGetValue(e.Owner ?? "", out l) && l.Full == e.Name ? l : null;
+        }
+
+        AlarmForm Who(AlarmForm f, AlarmEntry e)
+        {
+            var l = WhoParts(e);
+            if (l != null) f.SetWho(l);
+            return f;
+        }
+
         /// <summary>MP-02/MP-03: every alarm in progress, for every person, and how it is shown.</summary>
         internal AlarmCenter Center
         {
@@ -3153,16 +3209,17 @@ namespace GlucoPC
                         overlay.Alarms = center.OverlayState; // ALM-01: the alarm types themselves, not guessed from readings
                         overlay.Render();
                     },
-                    MakePopup = (e, others, sound) => new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, null, others),
+                    MakePopup = (e, others, sound) => Who(new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, null, others), e),
                     MakeWindow = (e, others) =>
                     {
                         // D04-c and MP-03: the overlay is off, or doesn't show this person's line
                         bool shown = OverlayShowing;
                         Log.I("Alert " + e.Type + ": window, because " + (shown ? "the overlay does not show this person" : "the overlay is hidden"));
-                        return new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, shown
+                        return Who(new AlarmForm(S, Snooze, e.Type, e.Reading, S.Alarm(e.Type), e.Name, shown
                             ? I18n.T("This window appears because the overlay doesn't show this person and this alarm is only shown as an animation.")
-                            : I18n.T("This window appears because the overlay is hidden and this alarm is only shown as an animation."), others);
+                            : I18n.T("This window appears because the overlay is hidden and this alarm is only shown as an animation."), others), e);
                     },
+                    RenameForm = (f, e) => { var a = f as AlarmForm; if (a == null) return; var l = WhoParts(e); if (l != null) a.SetWho(l); else a.SetName(e.Name); },
                     Balloon = e => tray.ShowBalloonTip(5000, (e.Name != null ? e.Name + " · " : "") + I18n.T("Alarm: {0}", AlarmTypes.Name(e.Type)),
                         Gl.Fmt(e.Reading.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + " " + Gl.ArrowChar(e.Reading.Rate), ToolTipIcon.Warning),
                 };
@@ -3272,6 +3329,20 @@ namespace GlucoPC
             if (IsDisposed || whoLabel == null || string.IsNullOrEmpty(name)) return;
             whoLabel.Text = name;
         }
+
+        /// <summary>QA-06: the person's label with its generated ID: shortened to the window's text width before the whole ID
+        /// (& shown as it is); the accessible name is the whole label. A label without an ID is shown as before.</summary>
+        public void SetWho(ShownLabel who)
+        {
+            if (IsDisposed || whoLabel == null || who == null) return;
+            if (who.Tag == null) { whoLabel.Text = who.Full; return; }
+            var f = whoLabel.Font;
+            whoLabel.UseMnemonic = false;
+            whoLabel.AccessibleName = who.Full;
+            whoLabel.Text = LabelLooks.FitTagged(who.Name, who.Tag,
+                s => TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, Theme.S(420));
+        }
+        internal Label WhoLabel { get { return whoLabel; } }
 
         /// <summary>The other alarms in progress changed (MP-02).</summary>
         public void SetOthers(string text)
