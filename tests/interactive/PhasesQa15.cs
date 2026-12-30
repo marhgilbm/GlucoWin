@@ -23,6 +23,7 @@ namespace GlucoPC.Tests
                 case "qa15-names": Names(); return true;
                 case "qa15-names-restart": NamesRestart(); return true;
                 case "qa15-notices": Notices(); return true;
+                case "qa15f-long": LongNames(); return true;
             }
             return false;
         }
@@ -41,6 +42,19 @@ namespace GlucoPC.Tests
                 }
                 // the overlay in the bottom-right corner, so it does not cover the folded sidebar's toggle (a covered click is refused)
                 Ui.Set(Ui.S, "OvX", 1240); Ui.Set(Ui.S, "OvY", 600);
+            }
+            if (what == "qa15long")
+            {
+                // harness-set (QA-06): Anna and Ben keep their profiles (and readings 280 and 60) and get the same long prefix
+                // with the two Chinese endings a font without CJK characters draws the same; alarms silent (visual only)
+                foreach (var p in Ui.People.Cast<object>())
+                {
+                    string id = (string)Ui.Get(p, "Id");
+                    if (id == "anna") Ui.Set(p, "Name", LongPrefix + "\u674E\u5C0F\u9F8D");
+                    if (id == "ben") Ui.Set(p, "Name", LongPrefix + "\u674E\u5C0F\u660E");
+                }
+                Ui.Set(Ui.S, "OvX", 1240); Ui.Set(Ui.S, "OvY", 600);
+                Ui.Set(Ui.S, "AlarmSilent", true);
             }
             if (what == "qa15notices")
             {
@@ -265,6 +279,111 @@ namespace GlucoPC.Tests
                 Ui.Checkpoint("QA04/one-" + (fold ? "folded" : "open"), "one notice, minimum size", Ui.Expect0(0, "main", fold), Ui.Observe, 0, true, false);
                 if (fold) Ui.ToggleSide();
             }
+        }
+
+        // ------------------------------------------------------------ QA-06: long look-alike names keep their whole ID
+        internal const string LongPrefix = "Dr. A&B Very long patient name for the clinic visit ";
+
+        static object PickItem(int i) { return Ui.UI(() => ((ComboBox)Ui.Get(Ui.form, "personPick")).Items[i]); }
+
+        /// <summary>What the closed Person: list draws for its chosen item (the app's own fitting, at the box's real size).</summary>
+        static string ClosedText()
+        {
+            return Ui.UI(() =>
+            {
+                var pick = (ComboBox)Ui.Get(Ui.form, "personPick");
+                var it = pick.SelectedItem;
+                if (it == null || it.GetType().Name != "PersonItem" || Ui.Get(it, "Tag") == null) return (string)Ui.Get(it, "Text");
+                var area = (Rectangle)Ui.Call(pick, "TextArea", new Rectangle(3, 3, pick.ClientSize.Width - 6, pick.ItemHeight), true);
+                return (string)Ui.Call(pick.GetType(), "PersonText", it, pick.Font, area.Width);
+            });
+        }
+
+        static void LongNames()
+        {
+            Ui.Front();
+            Ui.UI(() => { Ui.form.WindowState = FormWindowState.Normal; Ui.form.Size = Ui.form.MinimumSize; }); // harness-set: the minimum window size
+            Thread.Sleep(600);
+            Ui.Note("QA06: dpi " + Ui.UI(() => { using (var g = Ui.form.CreateGraphics()) return g.DpiX; }) + "; window " + Ui.UI(() => Ui.form.Size) + " (minimum " + Ui.UI(() => Ui.form.MinimumSize) + ")");
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 280 && Ui.CurMg("ben") == 60, 20000), "QA06: Anna's 280 and Ben's 60 mg/dL arrived");
+            Mapping("long names");
+            var al = Aliases();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa15f-aliases.txt"), al.Select(kv => (kv.Key == "" ? "main" : kv.Key) + "=" + kv.Value), new UTF8Encoding(false));
+            string na = Ui.NameOf("anna"), nb = Ui.NameOf("ben");
+            bool same = Ui.UI(() => (bool)Ui.Call(Ui.T("LabelLooks"), "Same", na, nb, Ui.Get(Ui.T("Theme"), "Base")));
+            Ui.Note("QA06: this Windows draws the two long names the same in the app's font: " + same + " (real font, not simulated)");
+            Ui.Ok(same, "QA06: the long names are drawn alike here, so IDs are needed (real missing-font case)");
+            var widths = Ui.UI(() =>
+            {
+                var pick = (ComboBox)Ui.Get(Ui.form, "personPick");
+                var area = (Rectangle)Ui.Call(pick, "TextArea", new Rectangle(3, 3, pick.ClientSize.Width - 6, pick.ItemHeight), true);
+                return new[] { TextRenderer.MeasureText(na, pick.Font).Width, area.Width, pick.Width };
+            });
+            Ui.Note("QA06: full name " + widths[0] + " px wide; closed list text area " + widths[1] + " px; list " + widths[2] + " px");
+            Ui.Ok(widths[0] > widths[1], "QA06: the original names are wider than the list");
+            foreach (var who in new[] { "anna", "ben" })
+            {
+                int idx = who == "anna" ? 1 : 2;
+                var it = PickItem(idx);
+                string tag = Ui.UI(() => (string)Ui.Get(it, "Tag"));
+                Ui.Ok(Ui.UI(() => it.GetType().Name) == "PersonItem" && tag == "#" + al[who], "QA06: the list's item for " + who + " carries its own ID apart from the name (" + tag + ")");
+                Ui.ChoosePerson(idx);
+                string vis = ClosedText();
+                Ui.Note("QA06: " + who + " chosen: the closed list draws '" + vis + "'; heading person " + Ui.UI(() => (string)Ui.Get(Ui.form, "ViewName")).Length + " characters");
+                Ui.Ok(vis.EndsWith(" #" + al[who]) || vis == "#" + al[who], "QA06: the closed list shows " + who + "'s whole ID (" + vis + ")");
+                Ui.Checkpoint("QA06/" + who + "-closed", "Person: " + vis, Ui.Expect0(0, who, false), Ui.Observe, 0, true, false);
+            }
+            // the list open
+            var pk = Ui.UI(() => (Control)Ui.Get(Ui.form, "personPick"));
+            var ck = Ui.PointerClick(pk, "Person list"); Ui.Finish(ck, pk, null, 5000);
+            Thread.Sleep(400);
+            Capture("long-list-open");
+            Ui.Press(0x1B); Thread.Sleep(300);
+            // the folded sidebar for both
+            Ui.ToggleSide();
+            Ui.ChoosePerson(1);
+            Ui.Checkpoint("QA06/anna-folded", "sidebar folded, Anna", Ui.Expect0(0, "anna", true), Ui.Observe, 0, true, false);
+            Ui.ChoosePerson(2);
+            Ui.Checkpoint("QA06/ben-folded", "sidebar folded, Ben", Ui.Expect0(0, "ben", true), Ui.Observe, 0, true, false);
+            Ui.ToggleSide();
+            // People
+            Go(7);
+            var titles = Ui.UI(() => Ui.Walk(Ui.Pages[7]).OfType<Label>().Where(l => l.Visible && l.Text.Contains("#")).Select(l => l.Text + " [" + l.Width + " of " + l.Parent.ClientSize.Width + " px]").ToList());
+            Ui.Note("QA06: People page labels with an ID: " + string.Join(" | ", titles));
+            Ui.Ok(titles.Any(x => x.Contains("#" + al["anna"])) && titles.Any(x => x.Contains("#" + al["ben"])), "QA06: the People page shows both IDs");
+            Ui.Checkpoint("QA06/people", "People page", Ui.Expect0(7, "", false), Ui.Observe, 7, true, false);
+            Go(0);
+            // the overlay
+            Ui.Ok(WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "OverlayForm" && f.Visible)), 5000), "QA06: the overlay is shown");
+            Ui.UI(() => { var ov = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.GetType().Name == "OverlayForm"); if (ov != null) { ov.Left = 20; ov.Top = 420; Ui.Note("QA06: overlay moved into view (harness-set) at " + ov.Bounds); } });
+            Thread.Sleep(400);
+            Capture("long-overlay");
+            // one silent synthetic alarm (visual only): Ben's line is not on the overlay, so the alarm opens its window
+            Ui.UI(() =>
+            {
+                Ui.Set(Ui.S, "AlarmsEnabled", true); Ui.Set(Ui.S, "MultiOverlay", false);
+                foreach (var r in Ui.Runners.Cast<object>()) Ui.Set(Ui.Get(r, "P"), "UseAlarms", true);
+            }); // harness-set
+            Thread.Sleep(31000);
+            long tNext = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = tNext;
+            Ui.nsMain.Mgdl = 110; Ui.nsAnna.Mgdl = 150; Ui.nsBen.Mgdl = 60;
+            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); } // harness-triggered poll
+            bool alarm = WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 15000);
+            Ui.Ok(alarm, "QA06: a silent alarm window is shown for Ben");
+            Thread.Sleep(600);
+            var whoInfo = Ui.UI(() =>
+            {
+                var af = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.GetType().Name == "AlarmForm");
+                var wl = af == null ? null : Ui.Walk(af).OfType<Label>().FirstOrDefault(l => l.Name == "who");
+                return wl == null ? null : new[] { wl.Text, wl.AccessibleName ?? "", wl.Width.ToString(), af.Width.ToString(), wl.UseMnemonic.ToString() };
+            });
+            Ui.Note("QA06: alarm owner line '" + (whoInfo == null ? "-" : whoInfo[0]) + "', accessible '" + (whoInfo == null ? "-" : whoInfo[1]) + "', " + (whoInfo == null ? "" : whoInfo[2] + " px in a " + whoInfo[3] + " px window, mnemonic " + whoInfo[4]));
+            Ui.Ok(whoInfo != null && whoInfo[0].EndsWith(" #" + al["ben"]) && whoInfo[0].Contains("&"), "QA06: the alarm names Ben with his whole ID and the literal &");
+            List<string> sinks; lock (Ui.sink) sinks = Ui.sink.ToList();
+            Ui.Note("QA06: notifications recorded (contained, not shown): " + string.Join(" || ", sinks.Skip(Math.Max(0, sinks.Count - 4))));
+            Capture("long-alarm");
+            Mapping("long names, alarm");
         }
     }
 }
