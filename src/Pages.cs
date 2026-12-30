@@ -657,7 +657,7 @@ namespace GlucoPC
                 var pc = person;
                 n++;
                 string title = (string.IsNullOrEmpty(pc.Name) ? I18n.T("Person {0}", n) : pc.Name) + tagOf(pc.Id);
-                var c = p.Section(title);
+                var c = p.Section(title, true); // QA-06: the name as typed, its ID whole (the title wraps)
                 Action dirty = () => { peopleDirty = true; med.Edited(); };
                 c.Row(I18n.T("Name"), null, Inp(pc.Name, false, v => { pc.Name = v.Trim(); dirty(); }));
                 c.Row(I18n.T("Enabled"), null, T(pc.Enabled, v => { pc.Enabled = v; dirty(); }));

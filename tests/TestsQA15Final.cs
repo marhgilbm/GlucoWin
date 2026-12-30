@@ -265,6 +265,25 @@ namespace GlucoPC.Tests
                         }
                     }
 
+                // the People page: each person's section title shows the name as typed (a literal "&") with its whole ID; the title wraps
+                using (var page = new Page("People", null))
+                {
+                    page.Width = Theme.S(600);
+                    var sec = typeof(Page).GetMethods().Where(m => m.Name == "Section").OrderByDescending(m => m.GetParameters().Length).First();
+                    object[] args = sec.GetParameters().Length == 2 ? new object[] { parts["qa06-person-a"].Full, true } : new object[] { parts["qa06-person-a"].Full };
+                    sec.Invoke(page, args);
+                    var title = page.Controls.OfType<Label>().LastOrDefault();
+                    Ok(title != null && !title.UseMnemonic && title.Text == parts["qa06-person-a"].Full, "QA06 People: the section title is the whole label with its ID, its & shown as typed");
+                    string src = System.IO.File.ReadAllText(@"src\Pages.cs");
+                    Ok(src.Contains("var c = p.Section(title, true);"), "QA06 People: each person's section uses the literal title");
+                    if (title != null)
+                    {
+                        title.UseCompatibleTextRendering = false;
+                        var wrapped = title.GetPreferredSize(new Size(Theme.S(300), 0));
+                        Ok(wrapped.Width <= Theme.S(300) && wrapped.Height > title.Font.Height + 2, "QA06 People: a long title wraps within the page rather than being cut (" + wrapped + ")");
+                    }
+                }
+
                 // bounded work for a very long name
                 var huge = new PersonItem("qa06-huge", new ShownLabel(string.Concat(Enumerable.Repeat("Name ", 2000)), "#KZ"));
                 var sw = Stopwatch.StartNew();

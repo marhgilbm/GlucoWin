@@ -1411,10 +1411,13 @@ namespace GlucoPC
         protected override void OnScroll(ScrollEventArgs se) { base.OnScroll(se); if (Theme.BgImage != null || Theme.Mecha) Invalidate(true); }
         protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); if (Theme.BgImage != null || Theme.Mecha) Invalidate(true); }
 
-        public Card Section(string title)
+        public Card Section(string title) { return Section(title, false); }
+
+        /// <summary>literal: the title is shown as typed (QA-06: a person's name, where "&" is not a shortcut marker).</summary>
+        public Card Section(string title, bool literal)
         {
             if (title != null)
-                Controls.Add(new Label { Text = Theme.Mecha ? "▌ " + title.ToUpperInvariant() : title, AutoSize = true, Font = Theme.Section,
+                Controls.Add(new Label { Text = Theme.Mecha ? "▌ " + title.ToUpperInvariant() : title, AutoSize = true, Font = Theme.Section, UseMnemonic = !literal,
                     ForeColor = Theme.Mecha ? Theme.Orange : Theme.Fg, BackColor = Color.Transparent, Margin = new Padding(Theme.S(2), Theme.S(4), 0, Theme.S(8)) });
             var c = new Card();
             Controls.Add(c);
