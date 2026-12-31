@@ -83,8 +83,15 @@ namespace GlucoPC
         void WorkAreaChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) { if (e.Category == Microsoft.Win32.UserPreferenceCategory.Desktop) RedrawSoon(); }
         void RedrawSoon() { try { if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)Render); } catch (InvalidOperationException) { } }
 
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) FittedTags.Set("overlay", null); // QA-11: a hidden overlay shows no IDs
+        }
+
         protected override void Dispose(bool disposing)
         {
+            FittedTags.Set("overlay", null);
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplayChanged;
             Microsoft.Win32.SystemEvents.UserPreferenceChanged -= WorkAreaChanged;
             base.Dispose(disposing);
@@ -485,6 +492,18 @@ namespace GlucoPC
         /// <summary>Fits every row's name to its room, then compares what will be drawn (look: same key = drawn the same). When
         /// shortening made different people look the same, each of them without an ID gets their own stable ID (aliasOf) and
         /// is fitted again with the whole ID kept; repeated until no two people look the same (at most one pass per row).</summary>
+        /// <summary>QA-11: lists the IDs the group fit added (each person's own) for the People page.</summary>
+        internal static void PublishFitted(IList<NameSlot> slots, IDictionary<string, ShownLabel> before)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var x in slots)
+            {
+                ShownLabel b;
+                if (x.Label != null && x.Label.Tag != null && (!before.TryGetValue(x.Id ?? "", out b) || b.Tag == null)) map[x.Id ?? ""] = x.Label.Tag;
+            }
+            FittedTags.Set("overlay", map);
+        }
+
         internal static void FitGroup(IList<NameSlot> slots, Func<string, int> measure, Func<string, string> look, Func<string, string> aliasOf)
         {
             foreach (var x in slots) x.Shown = FitRowName(x.Label, measure, x.Room);
@@ -1072,6 +1091,7 @@ namespace GlucoPC
             var al = PeopleNames.Aliases(S);
             FitGroup(slots, s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), look, id => al.ContainsKey(id) ? al[id] : id);
             LastNames = slots;
+            PublishFitted(slots, parts);
             for (int i = 0; i < named.Count; i++)
             {
                 if (slots[i].Shown == parts[named[i].Item3].Full) continue;

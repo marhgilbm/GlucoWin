@@ -275,7 +275,7 @@ namespace GlucoPC.Tests
                     var title = page.Controls.OfType<Label>().LastOrDefault();
                     Ok(title != null && !title.UseMnemonic && title.Text == parts["qa06-person-a"].Full, "QA06 People: the section title is the whole label with its ID, its & shown as typed");
                     string src = System.IO.File.ReadAllText(@"src\Pages.cs");
-                    Ok(src.Contains("var c = p.Section(title, true);"), "QA06 People: each person's section uses the literal title");
+                    Ok(src.Contains("var c = tags.Section(p, pc.Id, title);") && System.IO.File.ReadAllText(@"src\PeopleTagView.cs").Contains("p.Section(title + Tag(id), true)"), "QA06 People: each person's section uses the literal title"); // QA-11: built through PeopleTagView
                     if (title != null)
                     {
                         title.UseCompatibleTextRendering = false;

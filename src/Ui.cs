@@ -876,11 +876,13 @@ namespace GlucoPC
                     e.Graphics.DrawLine(pen, e.CellBounds.Left, e.CellBounds.Top, e.CellBounds.Right, e.CellBounds.Top);
         }
 
-        public void Row(string title, string desc, Control c)
+        /// <summary>A row: the title (returned, so its text can change later), an optional description and the control.</summary>
+        public Label Row(string title, string desc, Control c)
         {
             var left = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Color.Transparent,
                 Margin = new Padding(0, Theme.S(12), Theme.S(16), Theme.S(12)), Anchor = AnchorStyles.Left };
-            left.Controls.Add(new Label { Text = title, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, Margin = new Padding(0), BackColor = Color.Transparent });
+            var head = new Label { Text = title, AutoSize = true, ForeColor = Theme.Fg, Font = Theme.Base, Margin = new Padding(0), BackColor = Color.Transparent };
+            left.Controls.Add(head);
             if (!string.IsNullOrEmpty(desc))
                 left.Controls.Add(new Label { Text = desc, AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Small, MaximumSize = new Size(Theme.S(440), 0), Margin = new Padding(0, Theme.S(2), 0, 0), BackColor = Color.Transparent });
             Controls.Add(left, 0, RowCount);
@@ -888,6 +890,7 @@ namespace GlucoPC
             c.Margin = new Padding(0, Theme.S(8), 0, Theme.S(8));
             Controls.Add(c, 1, RowCount);
             RowCount++;
+            return head;
         }
 
         public void Full(Control c)
@@ -1413,11 +1416,18 @@ namespace GlucoPC
 
         public Card Section(string title) { return Section(title, false); }
 
+        /// <summary>The heading of the last section added (null when it had none).</summary>
+        public Label LastTitle;
+
+        /// <summary>How a section heading shows its title (the Mecha theme writes it in capitals after a bar).</summary>
+        public static string TitleText(string title) { return Theme.Mecha ? "▌ " + title.ToUpperInvariant() : title; }
+
         /// <summary>literal: the title is shown as typed (QA-06: a person's name, where "&" is not a shortcut marker).</summary>
         public Card Section(string title, bool literal)
         {
+            LastTitle = null;
             if (title != null)
-                Controls.Add(new Label { Text = Theme.Mecha ? "▌ " + title.ToUpperInvariant() : title, AutoSize = true, Font = Theme.Section, UseMnemonic = !literal,
+                Controls.Add(LastTitle = new Label { Text = TitleText(title), AutoSize = true, Font = Theme.Section, UseMnemonic = !literal,
                     ForeColor = Theme.Mecha ? Theme.Orange : Theme.Fg, BackColor = Color.Transparent, Margin = new Padding(Theme.S(2), Theme.S(4), 0, Theme.S(8)) });
             var c = new Card();
             Controls.Add(c);
