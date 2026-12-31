@@ -3395,6 +3395,7 @@ namespace GlucoPC
             if (IsDisposed || whoLabel == null || who == null) return;
             owner = who; ownerId = id; this.peers = peers; this.aliasOf = aliasOf;
             RefitOwner();
+            if (othersBox != null) ShowOthers(othersFull);
             if (IsHandleCreated) FitToArea();
         }
 
@@ -3469,7 +3470,8 @@ namespace GlucoPC
         {
             othersFull = text ?? "";
             int width = others.MaximumSize.Width > 0 ? others.MaximumSize.Width : Theme.S(420);
-            string shown = CompactOthers(othersFull, s => TextRenderer.MeasureText(s, others.Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, width);
+            string shown = CompactOthers(othersFull, s => TextRenderer.MeasureText(s, others.Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, width,
+                owner == null ? null : new[] { owner.Name });
             others.Text = shown;
             others.AccessibleName = othersFull;
             othersBox.AccessibleName = othersFull;
@@ -3484,7 +3486,7 @@ namespace GlucoPC
 
         /// <summary>The "Also: ..." text as a heading line and one line per alarm, each name shortened to fit width with the rest
         /// of its line (type and reading). Text in another shape is shown as it is.</summary>
-        internal static string CompactOthers(string text, Func<string, int> measure, int width)
+        internal static string CompactOthers(string text, Func<string, int> measure, int width, IEnumerable<string> shownElsewhere = null)
         {
             string fmt = I18n.T("Also: {0}");
             int at = fmt.IndexOf("{0}", StringComparison.Ordinal);
@@ -3492,13 +3494,17 @@ namespace GlucoPC
             string pre = fmt.Substring(0, at), post = fmt.Substring(at + 3);
             if (text.Length < pre.Length + post.Length || !text.StartsWith(pre, StringComparison.Ordinal) || !text.EndsWith(post, StringComparison.Ordinal)) return text;
             string body = text.Substring(pre.Length, text.Length - pre.Length - post.Length);
-            var lines = body.Split(new[] { "; " }, StringSplitOptions.None).Select(entry =>
+            var rows = body.Split(new[] { "; " }, StringSplitOptions.None).Select(entry =>
             {
                 int d = entry.IndexOf(" \u00B7 ", StringComparison.Ordinal);
                 string name = d < 0 ? entry : entry.Substring(0, d), rest = d < 0 ? "" : entry.Substring(d);
                 int room = Math.Max(Theme.S(80), width - measure(rest));
-                return OwnerFit.Fit(name, null, measure, room, 1) + rest;
-            });
+                return new[] { name, OwnerFit.Fit(name, null, measure, room, 1), rest };
+            }).ToList();
+            // names shown elsewhere in the window (the owner), shortened the same way, to compare with
+            var elsewhere = (shownElsewhere ?? new string[0]).Where(n => !string.IsNullOrEmpty(n)).Select(n => new[] { n, OwnerFit.Fit(n, null, measure, Math.Max(Theme.S(80), width - measure(rows.Count > 0 ? rows[0][2] : "")), 1) }).ToList();
+            // names that shorten the same as another (alike at both ends) keep their whole name, wrapped, so they stay told apart
+            var lines = rows.Select(r => (rows.Concat(elsewhere).Any(o => o[1] == r[1] && o[0] != r[0]) ? r[0] : r[1]) + r[2]);
             return (pre.TrimEnd() + "\n" + string.Join("\n", lines) + post).TrimEnd();
         }
 

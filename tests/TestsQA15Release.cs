@@ -98,6 +98,16 @@ namespace GlucoPC.Tests
                     if (area.Height < 500) Ok(clipped && box.AutoScroll && box.VerticalScroll.Maximum >= lbl.PreferredSize.Height - 1, w + "the other alarms scroll inside the space left (" + box.ClientSize.Height + " of " + lbl.PreferredSize.Height + ")");
                     else Ok(!clipped, w + "with room, the other alarms are shown whole without scrolling");
                 }
+            // two others alike at both ends shorten to the same line: those keep their whole names, so they stay told apart
+            string mid = Qa10Prefix + "Morning group, " + Qa10Prefix + "end", mid2 = Qa10Prefix + "Evening group, " + Qa10Prefix + "end";
+            string alike = I18n.T("Also: {0}", mid + " \u00B7 Low \u00B7 60 mg/dL; " + mid2 + " \u00B7 Low \u00B7 60 mg/dL");
+            Func<string, int> m2 = t => TextRenderer.MeasureText(t, Theme.Base, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+            var al2 = AlarmForm.CompactOthers(alike, m2, Theme.S(420)).Split('\n');
+            Ok(al2.Length == 3 && al2[1] != al2[2] && al2[1].StartsWith(mid) && al2[2].StartsWith(mid2), "QA10A: two others alike at both ends keep their whole names (told apart)");
+            string one = I18n.T("Also: {0}", mid2 + " \u00B7 Low \u00B7 60 mg/dL");
+            var al3 = AlarmForm.CompactOthers(one, m2, Theme.S(420), new[] { mid }).Split('\n');
+            Ok(al3.Length == 2 && al3[1].StartsWith(mid2), "QA10A: another alarm alike at both ends with the window's owner keeps its whole name");
+            Ok(AlarmForm.CompactOthers(one, m2, Theme.S(420)).Split('\n')[1].Length < mid2.Length, "QA10A: on its own it is shortened");
             FittedTags.Reset();
         }
 
