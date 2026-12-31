@@ -29,6 +29,7 @@ namespace GlucoPC.Tests
                 case "qa15e-edge": Edge(); return true;
                 case "qa15o-overlap": Overlap(); return true;
                 case "qa15i-identity": Identity(); return true;
+                case "qa15r-release": Release(); return true;
             }
             return false;
         }
@@ -74,6 +75,35 @@ namespace GlucoPC.Tests
                 }
                 Ui.Set(Ui.S, "OvX", 275); Ui.Set(Ui.S, "OvY", 281);
                 Ui.Set(Ui.S, "OvShowChart", true); Ui.Set(Ui.S, "MultiOverlay", what == "qa15identity"); Ui.Set(Ui.S, "AlarmSilent", true);
+            }
+            if (what == "qa15release")
+            {
+                // harness-set (QA-10A/QA-11A): Anna and Ben alike at both ends (only the middle differs), so a shortened name
+                // needs its ID on the overlay and in an alarm window; 15 more people with the same long start and their own last
+                // word; everyone on the overlay (no mini chart); alarms with sound (the harness's sound player only records them),
+                // so each alarm opens its window even though the overlay shows its person; each window kept 10 minutes
+                foreach (var p in Ui.People.Cast<object>())
+                {
+                    string id = (string)Ui.Get(p, "Id");
+                    if (id == "anna") Ui.Set(p, "Name", OverlapPrefix + "Morning group, " + OverlapPrefix + "end");
+                    if (id == "ben") Ui.Set(p, "Name", OverlapPrefix + "Evening group, " + OverlapPrefix + "end");
+                }
+                Ui.nsAnna.Mgdl = 110; Ui.nsBen.Mgdl = 110; // the same start for both, so their overlay rows (value and change) match
+                extra = new FakeNs[ExtraWords.Length];
+                for (int i = 0; i < extra.Length; i++)
+                {
+                    extra[i] = new FakeNs(17590 + i, 110, Ui.Ms);
+                    var pc = Activator.CreateInstance(Ui.T("PersonConfig"));
+                    Ui.Set(pc, "Id", "x" + i); Ui.Set(pc, "Name", OverlapPrefix + ExtraWords[i]); Ui.Set(pc, "Source", "nightscout");
+                    Ui.Set(pc, "NsUrl", extra[i].Url); Ui.Set(pc, "Enabled", true); Ui.Set(pc, "UseAlarms", false);
+                    Ui.People.Add(pc);
+                }
+                Ui.Set(Ui.S, "OvX", 20); Ui.Set(Ui.S, "OvY", 20);
+                Ui.Set(Ui.S, "OvShowChart", false); Ui.Set(Ui.S, "MultiOverlay", true); Ui.Set(Ui.S, "AlarmSilent", false);
+                // 18 long rows cover most of the screen: the overlay's own "let clicks pass through" setting, so pointer clicks
+                // reach the sidebar and the alarm window under it
+                Ui.Set(Ui.S, "OvClickThrough", true);
+                foreach (var a in ((IEnumerable)Ui.Get(Ui.S, "Alarms")).Cast<object>()) Ui.Set(a, "SoundSec", 600);
             }
             if (what == "qa15notices")
             {
@@ -752,6 +782,208 @@ namespace GlucoPC.Tests
         static string I18nT(string s) { return Ui.UI(() => (string)Ui.Call(Ui.T("I18n"), "T", s)); }
         // ------------------------------------------------------------ QA-10 and QA-11 (v2.10.15 identity)
         static Rectangle Scr(Control c) { return Ui.UI(() => c.RectangleToScreen(c.ClientRectangle)); }
+
+        static FakeNs[] extra = new FakeNs[0];
+        static readonly string[] ExtraWords = { "Night", "Dawn", "Noon", "Dusk", "Sunrise", "Sunset", "Midday", "Twilight", "Afternoon", "Lunchtime", "Daybreak", "Nightfall", "Weekday", "Weekend", "Holiday" };
+
+        static IEnumerable<string> AllIds() { return new[] { "", "anna", "ben" }.Concat(Enumerable.Range(0, extra.Length).Select(i => "x" + i)); }
+
+        /// <summary>A new reading for everyone (the extra people all get xmg), then a harness-triggered poll of each.</summary>
+        static void FreshAll(int main, int anna, int ben, int xmg)
+        {
+            long tn = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }.Concat(extra)) s.ValueTime = tn;
+            Ui.nsMain.Mgdl = main; Ui.nsAnna.Mgdl = anna; Ui.nsBen.Mgdl = ben; foreach (var s in extra) s.Mgdl = xmg;
+            foreach (var id in AllIds()) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); }
+        }
+
+        static string TagOf(string id) { return Ui.UI(() => (string)Ui.Call(Ui.T("FittedTags"), "Of", id)); }
+
+        /// <summary>The People page headings of Anna, Ben and the extra people (the label controls and their text).</summary>
+        static Dictionary<string, Label> Heads()
+        {
+            var r = new Dictionary<string, Label>();
+            var labels = Ui.UI(() => Ui.Walk(Ui.form).OfType<Label>().Where(l => l.Text.StartsWith(OverlapPrefix) && l.Parent != null && l.Parent.GetType().Name == "Page").ToList());
+            foreach (var id in AllIds().Where(x => x != ""))
+            {
+                string full = Ui.NameOf(id);
+                var l = labels.FirstOrDefault(x => Ui.UI(() => x.Text) == full || Ui.UI(() => x.Text).StartsWith(full + "  #"));
+                if (l != null) r[id] = l;
+            }
+            return r;
+        }
+
+        static void HeadsTo(string file, string when, Dictionary<string, Label> h)
+        {
+            var lines = h.Select(kv => when + "	" + kv.Key + "	" + Ui.NameOf(kv.Key) + "	" + (TagOf(kv.Key) ?? "") + "	" + Ui.UI(() => kv.Value.Text)).ToList();
+            File.AppendAllLines(Path.Combine(Ui.outDir, file), lines, new UTF8Encoding(false));
+        }
+
+        /// <summary>QA-10A and QA-11A together: 17 people with long names alarm at once (one window, the others in a part that
+        /// scrolls inside the work area), and the overlay's IDs leave and return on the People page with "Show everyone in the
+        /// overlay" switched off and on, while the ID the open alarm window shows stays.</summary>
+        static void Release()
+        {
+            Ui.Front();
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 110 && Ui.CurMg("ben") == 110 && Ui.CurMg("x14") == 110, 30000), "QA11A: the synthetic readings arrived for all 18");
+            var al = Aliases();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa15r-aliases.txt"), al.Select(kv => (kv.Key == "" ? "main" : kv.Key) + "=" + kv.Value), new UTF8Encoding(false));
+            string tagA = "#" + al["anna"], tagB = "#" + al["ben"];
+            // 1. everyone on the overlay with the same +10 step, so Anna's and Ben's rows are alike
+            Thread.Sleep(31000);
+            FreshAll(110, 100, 100, 100);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 100 && Ui.CurMg("ben") == 100 && Ui.CurMg("x14") == 100, 15000), "QA11A: everyone at 100 mg/dL first");
+            Thread.Sleep(31000);
+            FreshAll(110, 110, 110, 110);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 110 && Ui.CurMg("ben") == 110 && Ui.CurMg("x14") == 110, 15000), "QA11A: everyone at 110 mg/dL");
+            Thread.Sleep(2000);
+            var rows = Fitted();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa11a-overlay-on.tsv"), rows.Select(r => string.Join("	", r)), new UTF8Encoding(false));
+            Ui.Ok(TagOf("anna") == tagA && TagOf("ben") == tagB, "QA11A: the overlay added Anna's and Ben's IDs (" + TagOf("anna") + ", " + TagOf("ben") + ")");
+            Ui.Ok(rows.Count >= 18, "QA11A: the overlay draws everyone (" + rows.Count + " names)");
+            var tags1 = AllIds().ToDictionary(id => id, id => TagOf(id));
+            Capture("qa11a-overlay-on");
+            Go(7);
+            Thread.Sleep(1500);
+            var heads = Heads();
+            Ui.Ok(heads.Count == 17, "QA11A: People shows a heading for each of the 17 people (" + heads.Count + ")");
+            HeadsTo("qa11a-people.tsv", "1 overlay on", heads);
+            Func<string, string> head = id => heads.ContainsKey(id) ? Ui.UI(() => heads[id].Text) : "";
+            Ui.Ok(head("anna") == Ui.NameOf("anna") + "  " + tagA && head("ben") == Ui.NameOf("ben") + "  " + tagB, "QA11A: People shows both overlay IDs");
+            if (heads.ContainsKey("anna")) Ui.UI(() => { var pg = heads["anna"].Parent as ScrollableControl; if (pg != null) pg.ScrollControlIntoView(heads["anna"]); }); // harness scroll
+            Thread.Sleep(700);
+            Capture("qa11a-people-on");
+
+            // 2. alarms: Ben and the 15 others low (60), then Anna very low (50) last, so her window is the one shown; readings
+            // first, alarms on after
+            Thread.Sleep(31000);
+            FreshAll(110, 110, 60, 60);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 110 && Ui.CurMg("ben") == 60 && Ui.CurMg("x14") == 60, 15000), "QA10A: Anna 110, everyone else 60 mg/dL with alarms off");
+            Ui.UI(() =>
+            {
+                Ui.Set(Ui.S, "AlarmsEnabled", true);
+                foreach (var r in Ui.Runners.Cast<object>()) Ui.Set(Ui.Get(r, "P"), "UseAlarms", true);
+                Ui.Call(Ui.form, "SettingsChanged", false);
+            }); // harness-set
+            Thread.Sleep(31000);
+            FreshAll(110, 110, 60, 60);
+            Ui.Ok(WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 20000), "QA10A: an alarm window is shown for the low alarms");
+            Thread.Sleep(4000);
+            Thread.Sleep(27000);
+            long ta = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
+            Ui.nsAnna.ValueTime = ta; Ui.nsAnna.Mgdl = 50; Ui.Poll("anna"); // harness-triggered poll of Anna only
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 50 && Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible
+                && Ui.Walk(f).Any(c => c.Name == "who" && c.Text.Replace("\n", " ").Contains(" #" + al["anna"])))), 20000), "QA10A: Anna's very low alarm (the last) has the window");
+            Thread.Sleep(3000); // the other alarms join the window's list
+            IntPtr alarm = Ui.UI(() => Application.OpenForms.Cast<Form>().Last(f => f.GetType().Name == "AlarmForm" && f.Visible).Handle);
+            int windows = Ui.UI(() => Application.OpenForms.Cast<Form>().Count(f => f.GetType().Name == "AlarmForm" && f.Visible));
+            Ui.Ok(windows == 1, "QA10A: one alarm window for the 17 alarms (" + windows + ")");
+            var info = Ui.UI(() =>
+            {
+                var af = (Form)Control.FromHandle(alarm);
+                return Tuple.Create(Screen.FromHandle(alarm).WorkingArea, Ui.Walk(af).Where(c => c.Visible).ToList());
+            });
+            var area = info.Item1; var win = WinRect(alarm);
+            var geo = new List<string> { "part	text	screen rectangle", "work area		" + area, "window (native)		" + win };
+            Label who = null, oth = null; Panel box = null;
+            foreach (var c in info.Item2)
+            {
+                geo.Add(c.GetType().Name + (c.Name != "" ? " " + c.Name : "") + "	" + Ui.UI(() => c.Text).Replace("\n", " | ") + "	" + Scr(c));
+                if (c.Name == "who") who = (Label)c;
+                if (c.Name == "others") oth = (Label)c;
+                if (c.Name == "othersBox") box = (Panel)c;
+            }
+            Ui.Ok(box != null && oth != null, "QA10A: the other alarms have their own part");
+            if (box == null || oth == null) { File.WriteAllLines(Path.Combine(Ui.outDir, "qa10a-geometry.tsv"), geo, new UTF8Encoding(false)); return; }
+            var sc = Ui.UI(() => Tuple.Create(box.VerticalScroll.Visible, box.ClientSize, oth.PreferredSize, box.AccessibleName, oth.AccessibleName));
+            geo.Add("others part: scroll bar " + sc.Item1 + ", visible " + sc.Item2 + ", list " + sc.Item3);
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa10a-geometry.tsv"), geo, new UTF8Encoding(false));
+            Ui.Note("QA10A work area " + area + "; alarm window " + win + "; others part " + Scr(box) + " showing " + sc.Item2.Height + " of " + sc.Item3.Height + " px, scroll bar " + sc.Item1);
+            Capture("qa10a-alarm-top");
+            Ui.Ok(area.Contains(win), "QA10A: the alarm window " + win + " is inside the work area " + area);
+            var boxR = Scr(box);
+            foreach (var c in info.Item2.Where(c => c != oth && c.Parent != box && !(c is Panel && c != box)))
+            {
+                var rr = Scr(c);
+                Ui.Ok(win.Contains(rr), "QA10A: " + c.GetType().Name + " '" + Ui.UI(() => c.Text).Replace("\n", " | ") + "' " + rr + " is inside the window");
+                if (c != box) Ui.Ok(!rr.IntersectsWith(boxR), "QA10A: '" + Ui.UI(() => c.Text).Replace("\n", " | ") + "' is not covered by the other alarms");
+            }
+            Ui.Ok(sc.Item1 && sc.Item3.Height > sc.Item2.Height, "QA10A: the 16 other alarms are more than the space left, so their part scrolls (" + sc.Item2.Height + " of " + sc.Item3.Height + " px)");
+            string full = Ui.UI(() => oth.Text);
+            var lines = full.Split('\n');
+            foreach (var id in AllIds().Where(x => x != "" && x != "anna"))
+            {
+                string nm = Ui.NameOf(id), word = id == "ben" ? null : ExtraWords[int.Parse(id.Substring(1))];
+                Ui.Ok(word == null ? lines.Any(l => l.StartsWith(nm)) : lines.Count(l => l.Contains(word + " · ")) == 1, "QA10A: one line for " + (word ?? "Ben (his whole name: it shortens like Anna's)"));
+            }
+            Ui.Ok(sc.Item4 != null && sc.Item4.Contains(Ui.NameOf("ben")) && AllIds().Skip(3).All(id => sc.Item4.Contains(Ui.NameOf(id))), "QA10A: the part's accessible name lists every other alarm in full");
+            string shown = who == null ? "" : Ui.UI(() => who.Text);
+            Ui.Ok(shown.Replace("\n", " ").TrimEnd().EndsWith(" " + tagA), "QA10A: the window's owner is Anna with her ID ('" + shown.Replace("\n", " | ") + "')");
+            foreach (var b in new[] { "Stop", "Snooze 30 min", "1 h", "2 h" })
+            {
+                var bt = info.Item2.FirstOrDefault(c => c.GetType().Name == "FlatBtn" && Ui.UI(() => c.Text) == (b.EndsWith(" h") ? b : (string)Ui.Call(Ui.T("I18n"), "T", b)));
+                Ui.Ok(bt != null && win.Contains(Scr(bt)), "QA10A: the " + b + " button is whole in the window" + (bt == null ? "" : " " + Scr(bt)));
+            }
+            // scroll the list to its end with the real mouse wheel over it
+            var mid = new Point(boxR.X + boxR.Width / 2, boxR.Y + boxR.Height / 2);
+            Ui.MoveTo(mid); Thread.Sleep(150);
+            Mouse(2); Thread.Sleep(80); Mouse(4); Thread.Sleep(300); // a plain click on the list first (it does nothing), so the window takes the wheel
+            for (int i = 0; i < 12; i++) { var w = new Ui.INPUT { type = 0 }; w.u.mi.dwFlags = 0x0800; w.u.mi.mouseData = unchecked((uint)-120); Ui.Send(w); Thread.Sleep(60); }
+            Thread.Sleep(400);
+            int sv = Ui.UI(() => box.VerticalScroll.Value);
+            var last = Ui.UI(() => { var r = box.RectangleToScreen(box.ClientRectangle); var lr = oth.RectangleToScreen(oth.ClientRectangle); return Tuple.Create(r, lr); });
+            Ui.Ok(sv > 0 && last.Item2.Bottom <= last.Item1.Bottom + 2, "QA10A: the mouse wheel scrolls the list to its last alarm (scroll " + sv + ", list bottom " + last.Item2.Bottom + ", part bottom " + last.Item1.Bottom + ")");
+            Capture("qa10a-alarm-scrolled");
+
+            // 3. "Show everyone in the overlay" off: one row; Ben's overlay ID goes, Anna's stays (her alarm window shows it)
+            var before = Heads();
+            Ui.UI(() => { Ui.Set(Ui.S, "MultiOverlay", false); Ui.Call(Ui.form, "SettingsChanged", false); }); // harness-set
+            Thread.Sleep(2500);
+            var after = Heads();
+            HeadsTo("qa11a-people.tsv", "2 overlay off, alarm open", after);
+            Ui.Ok(Fitted().Count <= 1, "QA11A: the overlay draws no other people (" + Fitted().Count + " fitted names)");
+            Ui.Ok(TagOf("ben") == null && !head("ben").Contains("#"), "QA11A: Ben's overlay ID left the People page ('" + head("ben").Substring(Math.Max(0, head("ben").Length - 10)) + "')");
+            Ui.Ok(TagOf("anna") == tagA && head("anna").EndsWith("  " + tagA), "QA11A: Anna keeps her ID while her alarm window shows it");
+            Ui.Ok(after.Count == before.Count && after.All(kv => before.ContainsKey(kv.Key) && ReferenceEquals(before[kv.Key], kv.Value)), "QA11A: the People page was updated in place (same heading controls)");
+            Ui.Ok(AllIds().Skip(3).All(id => TagOf(id) == null), "QA11A: none of the 15 others has an ID");
+            if (heads.ContainsKey("ben")) Ui.UI(() => { var pg = heads["ben"].Parent as ScrollableControl; if (pg != null) pg.ScrollControlIntoView(heads["ben"]); }); // harness scroll
+            Thread.Sleep(700);
+            Capture("qa11a-people-off");
+
+            // 4. back on: both overlay IDs return
+            Ui.UI(() => { Ui.Set(Ui.S, "MultiOverlay", true); Ui.Call(Ui.form, "SettingsChanged", false); }); // harness-set
+            Thread.Sleep(2500);
+            HeadsTo("qa11a-people.tsv", "3 overlay on again", Heads());
+            // the overlay adds an ID only where its shortened names now look alike (the rows changed with the alarms): People must
+            // show exactly those, plus Anna's from her open alarm window
+            var rows4 = Fitted();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa11a-overlay-on-again.tsv"), rows4.Select(r => string.Join("\t", r)), new UTF8Encoding(false));
+            int back = 0, same = 0; var wrong = new List<string>();
+            foreach (var r in rows4.Where(r => r[0] != ""))
+            {
+                string id = r[0], ov = string.IsNullOrEmpty(r[3]) ? null : r[3], want = ov ?? (id == "anna" ? tagA : null), h = head(id);
+                if (TagOf(id) != want || (want != null ? !h.EndsWith("  " + want) : h.Contains("  #"))) wrong.Add(id + " overlay '" + ov + "' People '" + h.Substring(Math.Max(0, h.Length - 8)) + "'");
+                if (ov != null) { back++; if (tags1.ContainsKey(id) && tags1[id] == ov) same++; }
+            }
+            Ui.Ok(wrong.Count == 0 && back >= 10, "QA11A: turned back on, People shows every ID the overlay adds again (" + back + " people) and Anna's alarm ID" + (wrong.Count > 0 ? "; wrong: " + string.Join("; ", wrong) : ""));
+            Ui.Ok(same == back, "QA11A: each returning ID is the one the person had before (" + same + " of " + back + ")");
+            Ui.Note("QA11A after turning back on: Anna " + TagOf("anna") + ", Ben '" + TagOf("ben") + "' (their rows now differ: alarm values)");
+            Capture("qa11a-people-on-again");
+
+            // 5. one real pointer click on Stop
+            var sb = Ui.UI(() =>
+            {
+                var bt = Ui.Walk(Control.FromHandle(alarm)).First(c => c.GetType().Name == "FlatBtn" && c.Text == (string)Ui.Call(Ui.T("I18n"), "T", "Stop"));
+                var r = bt.RectangleToScreen(bt.ClientRectangle);
+                return Tuple.Create(bt.Handle, new Point(r.X + r.Width / 2, r.Y + r.Height / 2));
+            });
+            Ui.MoveTo(sb.Item2); Thread.Sleep(150);
+            Ui.Ok(WindowFromPoint(sb.Item2) == sb.Item1, "QA10A: the Stop button is under the pointer at " + sb.Item2);
+            Mouse(2); Thread.Sleep(80); Mouse(4);
+            Thread.Sleep(1500);
+            Ui.Ok(Ui.UI(() => { try { return !Control.FromHandle(alarm).Visible; } catch { return true; } }), "QA10A: Stop closed that alarm window");
+            Mapping("release end");
+        }
 
         static void Identity()
         {
