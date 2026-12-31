@@ -444,7 +444,7 @@ namespace GlucoPC
         {
             if (started) return;
             started = true;
-            if (S.OvEnabled) { overlay.Show(); overlay.Render(); }
+            if (S.OvEnabled) { overlay.Show(); overlay.KeepOnTop(); overlay.Render(); }
             tick.Start();
             UpdateMechaTimer();
             RebuildPeople();
@@ -887,7 +887,7 @@ namespace GlucoPC
             RelabelPeople(); // MP-07: e.g. the main person was renamed
             if (S.OvEnabled)
             {
-                if (!overlay.Visible) overlay.Show();
+                if (!overlay.Visible) { overlay.Show(); overlay.KeepOnTop(); }
                 overlay.ApplyClickThrough();
                 overlay.Render();
             }

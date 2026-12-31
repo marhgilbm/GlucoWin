@@ -71,10 +71,11 @@ namespace GlucoPC
             Native.SetWindowLong(Handle, -20, ex);
         }
 
+        /// <summary>Topmost again (every 10 s and when shown), but under any open GlucoWin alarm window (QA-08).</summary>
         public void KeepOnTop()
         {
             if (IsHandleCreated && Visible)
-                Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                Order(WindowOrder.Real, Handle, AlarmHandles());
         }
 
         // QA-07: a monitor, scale or taskbar change: the next redraw places the overlay again
@@ -436,6 +437,73 @@ namespace GlucoPC
             S.OvX = 20; S.OvY = 20;
             S.Save();
             Render();
+        }
+
+        // ------------------------------------------------------------------ QA-08: alarm windows above the overlay
+        /// <summary>The order of top-level windows (top first) and moving one: Windows itself (WindowOrder.Real) or, in tests,
+        /// an order kept in memory.</summary>
+        internal interface IWindowOrder { IList<IntPtr> TopDown(IList<IntPtr> among); void PutAfter(IntPtr w, IntPtr after); }
+        internal static readonly IntPtr TopMostSlot = new IntPtr(-1);
+
+        /// <summary>Keeps the overlay on top of other windows, but right under every open GlucoWin alarm window (an alarm must
+        /// stay readable and its buttons usable). Only the overlay moves: the alarm windows keep their own order.</summary>
+        internal static void Order(IWindowOrder z, IntPtr overlay, IList<IntPtr> alarms)
+        {
+            var open = alarms.Where(h => h != IntPtr.Zero).ToList();
+            var order = open.Count == 0 ? new List<IntPtr>() : z.TopDown(open);
+            z.PutAfter(overlay, order.Count == 0 ? TopMostSlot : order[order.Count - 1]);
+        }
+
+        internal sealed class WindowOrder : IWindowOrder
+        {
+            internal static readonly WindowOrder Real = new WindowOrder();
+            const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
+            delegate bool EnumProc(IntPtr h, IntPtr l);
+            [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+            public IList<IntPtr> TopDown(IList<IntPtr> among)
+            {
+                var set = new HashSet<IntPtr>(among); var r = new List<IntPtr>();
+                EnumProc cb = (h, l) => { if (set.Contains(h)) r.Add(h); return true; };
+                EnumWindows(cb, IntPtr.Zero);
+                GC.KeepAlive(cb);
+                return r;
+            }
+            // after a topmost window, the overlay stays topmost; nothing is activated or focused
+            public void PutAfter(IntPtr w, IntPtr after) { Native.SetWindowPos(w, after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
+        }
+
+        // every GlucoWin alarm window shown now (popup or stand-in); a window not shown yet gets no handle created for it
+        static IList<IntPtr> AlarmHandles()
+        {
+            return Application.OpenForms.OfType<AlarmForm>().Where(f => !f.IsDisposed && f.IsHandleCreated && f.Visible).Select(f => f.Handle).ToList();
+        }
+
+        // ------------------------------------------------------------------ QA-09: names still told apart once shortened
+        /// <summary>One person's name on the overlay: their label, the room their row leaves for it, and what is shown.</summary>
+        internal sealed class NameSlot { public string Id; public ShownLabel Label; public int Room; public string Shown; }
+
+        /// <summary>Fits every row's name to its room, then compares what will be drawn (look: same key = drawn the same). When
+        /// shortening made different people look the same, each of them without an ID gets their own stable ID (aliasOf) and
+        /// is fitted again with the whole ID kept; repeated until no two people look the same (at most one pass per row).</summary>
+        internal static void FitGroup(IList<NameSlot> slots, Func<string, int> measure, Func<string, string> look, Func<string, string> aliasOf)
+        {
+            foreach (var x in slots) x.Shown = FitRowName(x.Label, measure, x.Room);
+            for (int pass = 0; pass <= slots.Count; pass++)
+            {
+                bool changed = false;
+                var keys = slots.Select(x => look(x.Shown)).ToList();
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    if (slots[i].Label.Tag != null) continue;
+                    bool clash = false;
+                    for (int j = 0; j < slots.Count && !clash; j++) clash = j != i && keys[j] == keys[i] && slots[j].Id != slots[i].Id;
+                    if (!clash) continue;
+                    slots[i].Label = new ShownLabel(slots[i].Label.Name, "#" + aliasOf(slots[i].Id));
+                    slots[i].Shown = FitRowName(slots[i].Label, measure, slots[i].Room);
+                    changed = true;
+                }
+                if (!changed) return;
+            }
         }
 
         // ------------------------------------------------------------------ QA-07: where the overlay is shown
@@ -865,7 +933,7 @@ namespace GlucoPC
                 float limit = OverlayArea(new Point(S.OvX, S.OvY), WorkAreas()).Width - 2 * pad - 2 * (S.OvOutline ? Math.Max(2f, big * 0.09f) : 0);
                 var mn = Txt(rowNames[""], small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
                 if (AlarmOwners.Contains("")) AlarmMark(row1, mn, small, MarkColour(""));
-                FitNameEl(row1, mn, rowParts[""], limit, gap, small);
+                var named = new List<Tuple<List<El>, El, string>> { Tuple.Create(row1, mn, "") };
                 float pv = big * 0.72f;
                 foreach (var pr in others)
                 {
@@ -883,9 +951,10 @@ namespace GlucoPC
                         row.Add(new El { IsArrow = true, Rate = pc.Rate, Color = pcol, W = pv * 0.8f, H = pv * 0.8f, Ref = new RectangleF(0, 0, pv * 0.8f, pv * 0.8f) });
                     if (pc != null && S.OvShowDelta) row.Add(Txt(Gl.FmtDelta(pc.Delta, mmol), small, txt, S.OvFontText, S.OvBoldText));
                     if (pc != null && S.OvShowTime) row.Add(Txt(S.RelativeTime ? Gl.Ago(pc.Time, now) : Gl.T(pc.Time), small, txt, S.OvFontText, S.OvBoldText));
-                    FitNameEl(row, nameEl, rowParts[pr.P.Id ?? ""], limit, gap, small);
+                    named.Add(Tuple.Create(row, nameEl, pr.P.Id ?? ""));
                     rows.Add(row);
                 }
+                FitNames(named, rowParts, limit, gap, small, t => LabelLooks.PathLook(t, fam, fst, fsize));
             }
 
             float contentW = 0, contentH = 0;
@@ -985,19 +1054,31 @@ namespace GlucoPC
 
         /// <summary>MP-03: marks a person's line as the one alarming: their name in the alarm colour and a "!" before it (at
         /// the start of the line when the main person has no name).</summary>
-        /// <summary>QA-07: when a row is wider than limit, its name element is replaced by one fitted to the room left.</summary>
-        void FitNameEl(List<El> row, El nameEl, ShownLabel label, float limit, float gap, float size)
+        /// <summary>QA-07 and QA-09: every row's name fitted to the room its row leaves on the monitor (the other parts of
+        /// the row stay whole), all together, so two people never end up looking the same; changed names are redrawn.</summary>
+        void FitNames(List<Tuple<List<El>, El, string>> named, Dictionary<string, ShownLabel> parts, float limit, float gap, float size, Func<string, string> look)
         {
-            float w = row.Sum(e => e.W) + gap * (row.Count - 1);
-            if (w <= limit) return;
-            int room = Math.Max(0, (int)Math.Floor(limit - (w - nameEl.W)));
-            string fitted = FitRowName(label, s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), room);
-            var el = Txt(fitted, size, nameEl.Color, S.OvFontText, S.OvBoldText);
-            el.Underline = nameEl.Underline;
-            int i = row.IndexOf(nameEl);
-            if (i < 0) { el.Path.Dispose(); return; }
-            row[i] = el;
-            nameEl.Path.Dispose();
+            var slots = new List<NameSlot>();
+            foreach (var n in named)
+            {
+                float w = n.Item1.Sum(e => e.W) + gap * (n.Item1.Count - 1);
+                int room = Math.Max(0, (int)Math.Floor(limit - (w - n.Item2.W)));
+                if (w <= limit) room = Math.Max(room, (int)Math.Ceiling(n.Item2.W) + 1); // a row that fits keeps its name
+                slots.Add(new NameSlot { Id = n.Item3, Label = parts[n.Item3], Room = room });
+            }
+            var al = PeopleNames.Aliases(S);
+            FitGroup(slots, s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), look, id => al.ContainsKey(id) ? al[id] : id);
+            for (int i = 0; i < named.Count; i++)
+            {
+                if (slots[i].Shown == parts[named[i].Item3].Full) continue;
+                var row = named[i].Item1; var old = named[i].Item2;
+                var el = Txt(slots[i].Shown, size, old.Color, S.OvFontText, S.OvBoldText);
+                el.Underline = old.Underline;
+                int at = row.IndexOf(old);
+                if (at < 0) { el.Path.Dispose(); continue; }
+                row[at] = el;
+                old.Path.Dispose();
+            }
         }
 
         void AlarmMark(List<El> row, El name, float size, Color ac)
