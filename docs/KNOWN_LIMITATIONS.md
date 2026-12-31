@@ -13,6 +13,7 @@ GlucoWin is still in development and is maintained in the maintainer's spare tim
 - **Alerts can fail.** They depend on Windows sound, notification, sleep and power settings. Keep your official app's or receiver's alarms on, especially at night.
 - **Check your alarm limits after an update.** Version 2.10.14 moved *High* and *Very high* limits that were still at the old defaults (250 and 300 mg/dL) to 180 and 250 mg/dL, including limits set to those values on purpose. See [Updating](UPDATING.md#alarm-limits-after-updating-to-21014).
 - **Reports are estimates,** not laboratory results.
+- **The General and People pages can take a moment to open** the first time after GlucoWin starts, especially with several people.
 - **Printing** has been checked with Windows' built-in *Microsoft Print to PDF*, not with every printer. Check the preview, and the first printed page.
 - **Support is best effort,** with no response times and no emergency service. In an emergency, contact your local emergency services.
 - **Before using it,** GlucoWin asks you to read and accept its [Terms and Conditions](https://glucowin.macuha.com/terms/) (see also the [Privacy Policy](https://glucowin.macuha.com/privacy/)). Nothing starts until you accept.

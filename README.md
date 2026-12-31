@@ -36,7 +36,7 @@ Juggluco and xDrip+ on Android, and Ottai, also use the Nightscout option, and a
 |---|---|
 | 🩸 **Always-on overlay** | Your reading, trend arrows, change and time since the last reading, with an optional mini chart, on top of everything. Double-click it to open the Dashboard. |
 | 🔔 **Configurable alarms** | Very low, low, high, very high, rising or falling fast, and no data, with sound, overlay animations or both, plus quiet hours and snooze. New installations start at 54, 70, 180 and 250 mg/dL (3.0, 3.9, 10.0 and 13.9 mmol/L); you can change every limit. |
-| 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. |
+| 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. People whose names look alike get a short ID, the same on the overlay, in alarm windows and on the People page. |
 | 📊 **Dashboard and statistics** | History up to a year or all of it, time in range, average, GMI and variability, with exact values when you hover. |
 | 📈 **10 reports** | Readings by day, Readings by date range, GMI by day, Average by hour of day, Glucose profile (AGP), Lows and highs by day, In range by hour of day, In range by day of the week, Daily range and Distribution. |
 | 🩺 **Doctor Visit Report** | A few printed pages for your appointment, previewed page by page. |
@@ -56,14 +56,14 @@ The **Doctor Visit Report** puts the figures your care team usually asks about o
 1. On the Dashboard, choose the person in **Person:** if you follow several people, then click **Doctor Visit Report**.
 2. In **Report period**, choose 7, 14, 30 or 90 days, or **Custom dates**.
 3. **Statistics summary**, **Compare previous period**, **History graph** and **Daily patterns (AGP)** start ticked: about 3 pages.
-4. For a fuller report, tick any of the seven optional charts. **Include data** under a chart adds its figures as a table, such as one row per day, while **Raw readings** lists every single reading. The optional charts, their data, **Raw readings** and the **Glossary of terms** start unticked, and each adds pages: the preview shows the page count.
+4. For a fuller report, tick any of the seven optional charts. **Include data** under a chart, including **Daily patterns (AGP)**, adds its figures as a table, such as one row per day, while **Raw readings** lists every single reading. The **Glossary of terms** explains only the terms that report uses. The optional charts, their data, **Raw readings** and the **Glossary of terms** start unticked, and each adds pages: the preview shows the page count.
 5. Add a name or leave it empty; with several people, you can hide it. Choose **Letter** or **A4**, check the preview, then click **Print…** or **Save PDF…**. Reports always print in landscape.
 
 A report contains health information, and a saved PDF is **not encrypted**: keep it somewhere private. Its figures are estimates to support the conversation with your care team, not medical advice.
 
-<p align="center"><img src="docs/readme/shot-visit-report.png" width="820" alt="Doctor Visit Report: the report sections on the left, with two of the seven optional charts and their Include data boxes ticked, and a preview of the In range by hour of day data table on the right, with Print and Save PDF buttons"></p>
+<p align="center"><img src="docs/readme/shot-visit-report.png" width="820" alt="Doctor Visit Report: report period, name and report sections on the left, with Daily patterns (AGP) and its Include data box, and a preview of the Statistics page on the right, with Print and Save PDF buttons"></p>
 
-See a [sample report](docs/sample-visit-report.pdf) (fictional data, 8 pages) and the [full walkthrough](docs/FEATURES.md#-preparing-for-a-doctors-appointment).
+See a [sample report](docs/sample-visit-report.pdf) (fictional data, 11 pages) and the [full walkthrough](docs/FEATURES.md#-preparing-for-a-doctors-appointment).
 
 ## 🚀 Getting started
 
