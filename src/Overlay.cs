@@ -42,9 +42,9 @@ namespace GlucoPC
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
             Text = "GlucoWin Overlay";
-            var p = new Point(S.OvX, S.OvY);
-            if (!Screen.AllScreens.Any(sc => sc.WorkingArea.Contains(p.X + 5, p.Y + 5))) p = new Point(20, 20);
-            Location = p;
+            Location = PlaceOverlay(new Point(S.OvX, S.OvY), new Size(10, 10), 0, WorkAreas()); // QA-07: inside a monitor, nothing saved
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplayChanged;
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += WorkAreaChanged;
             Size = new Size(10, 10);
             menu = CreateMenu(false);
             fxTimer.Tick += delegate { Render(); };
@@ -75,6 +75,18 @@ namespace GlucoPC
         {
             if (IsHandleCreated && Visible)
                 Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+        }
+
+        // QA-07: a monitor, scale or taskbar change: the next redraw places the overlay again
+        void DisplayChanged(object sender, EventArgs e) { RedrawSoon(); }
+        void WorkAreaChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) { if (e.Category == Microsoft.Win32.UserPreferenceCategory.Desktop) RedrawSoon(); }
+        void RedrawSoon() { try { if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)Render); } catch (InvalidOperationException) { } }
+
+        protected override void Dispose(bool disposing)
+        {
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplayChanged;
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= WorkAreaChanged;
+            base.Dispose(disposing);
         }
 
         Image ovImg;
@@ -426,6 +438,93 @@ namespace GlucoPC
             Render();
         }
 
+        // ------------------------------------------------------------------ QA-07: where the overlay is shown
+        /// <summary>The usable area of the monitor the saved spot is on; when that monitor is gone, the nearest one. A
+        /// name growing never moves the overlay to another monitor: only the saved spot chooses it.</summary>
+        internal static Rectangle OverlayArea(Point preferred, IList<Rectangle> areas)
+        {
+            foreach (var a in areas) if (a.Contains(preferred)) return a;
+            Rectangle best = areas[0]; long bestD = long.MaxValue;
+            foreach (var a in areas)
+            {
+                long dx = preferred.X < a.Left ? a.Left - preferred.X : preferred.X >= a.Right ? preferred.X - a.Right + 1 : 0;
+                long dy = preferred.Y < a.Top ? a.Top - preferred.Y : preferred.Y >= a.Bottom ? preferred.Y - a.Bottom + 1 : 0;
+                if (dx * dx + dy * dy < bestD) { bestD = dx * dx + dy * dy; best = a; }
+            }
+            return best;
+        }
+
+        /// <summary>Where the overlay window goes: the saved content spot (preferred), moved the least needed to keep the
+        /// visible box (bitmap less the transparent effect margin on each side) inside its monitor's usable area. A box wider
+        /// or taller than the area starts at its left or top edge. Nothing is saved: the saved spot comes back when the
+        /// content shrinks, and the margin never moves the content (no jitter while an alarm animates).</summary>
+        internal static Point PlaceOverlay(Point preferred, Size bitmap, int margin, IList<Rectangle> areas)
+        {
+            var a = OverlayArea(preferred, areas);
+            int w = Math.Max(0, bitmap.Width - 2 * margin), h = Math.Max(0, bitmap.Height - 2 * margin);
+            int x = preferred.X, y = preferred.Y;
+            if (x + w > a.Right) x = a.Right - w;
+            if (x < a.Left) x = a.Left;
+            if (y + h > a.Bottom) y = a.Bottom - h;
+            if (y < a.Top) y = a.Top;
+            return new Point(x - margin, y - margin);
+        }
+
+        static Rectangle[] WorkAreas() { return Screen.AllScreens.Select(sc => sc.WorkingArea).ToArray(); }
+
+        static readonly Dictionary<string, FontFamily> nameFamilies = new Dictionary<string, FontFamily>();
+        /// <summary>A text's width as the overlay draws it (Txt: the outline path's right edge).</summary>
+        internal static float NameWidth(string s, string font, bool bold, float size)
+        {
+            if (string.IsNullOrEmpty(font)) font = "Segoe UI";
+            FontFamily fam;
+            lock (nameFamilies)
+                if (!nameFamilies.TryGetValue(font, out fam))
+                {
+                    try { fam = new FontFamily(font); } catch { fam = new FontFamily("Segoe UI"); }
+                    nameFamilies[font] = fam;
+                }
+            var st = bold ? FontStyle.Bold : FontStyle.Regular;
+            if (!fam.IsStyleAvailable(st)) st = fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold;
+            using (var p = new GraphicsPath())
+            {
+                p.AddString(s ?? "", fam, (int)st, size, PointF.Empty, StringFormat.GenericTypographic);
+                var b = p.GetBounds();
+                return b.Width <= 0 ? size * 0.3f : b.Right;
+            }
+        }
+
+        /// <summary>A row's name fitted to width pixels: with a generated ID, only the name is shortened and the ID stays
+        /// whole (QA-06); without one, the name is shortened with an ellipsis like any text (a person's own "#.." is
+        /// never treated as an ID).</summary>
+        internal static string FitRowName(ShownLabel l, Func<string, int> measure, int width)
+        {
+            if (l.Tag != null) return LabelLooks.FitTagged(l.Name, l.Tag, measure, width);
+            string full = (l.Name ?? "").Trim();
+            if (measure(full) <= width) return full;
+            var starts = System.Globalization.StringInfo.ParseCombiningCharacters(full);
+            int lo = 1, hi = Math.Min(starts.Length - 1, LabelLooks.MaxFitElements);
+            string best = null;
+            while (lo <= hi)
+            {
+                int n = (lo + hi) / 2;
+                string pre = full.Substring(0, starts[n]).TrimEnd(), s = pre + "\u2026";
+                if (pre != "" && measure(s) <= width) { best = s; lo = n + 1; } else hi = n - 1;
+            }
+            return best ?? (starts.Length > 0 ? full.Substring(0, starts.Length > 1 ? starts[1] : full.Length) + "\u2026" : "");
+        }
+
+        /// <summary>The end of a press on the overlay, from where it was shown before to where it is after: unmoved, a click
+        /// (nothing saved); moved, a drag: the new spot is saved. Compared with the shown spot, so a click on an overlay
+        /// moved in from the edge is still a click and doesn't overwrite the saved spot.</summary>
+        internal static bool EndPress(AppSettings s, Point before, Point after)
+        {
+            if (before == after) return false;
+            s.OvX = after.X; s.OvY = after.Y;
+            s.Save();
+            return true;
+        }
+
         // ------------------------------------------------------------------ input
         // each line of the overlay (window coordinates) and whose it is: "" the main person, else a person's id
         List<KeyValuePair<RectangleF, string>> rowHits = new List<KeyValuePair<RectangleF, string>>();
@@ -473,13 +572,13 @@ namespace GlucoPC
             }
             if (e.Button == MouseButtons.Left && (!S.OvLocked || AdjustMode))
             {
+                var before = new Point(Left + fxMargin, Top + fxMargin); // QA-07: where it is shown, maybe moved in from an edge
                 Native.ReleaseCapture();
                 dragging = true;
                 Native.SendMessage(Handle, 0xA1, new IntPtr(2), IntPtr.Zero); // drag like a caption
                 dragging = false;
-                if (Left + fxMargin == S.OvX && Top + fxMargin == S.OvY) PickChartPerson(e.Location); // not moved: a click
-                S.OvX = Left + fxMargin; S.OvY = Top + fxMargin;
-                S.Save();
+                if (EndPress(S, before, new Point(Left + fxMargin, Top + fxMargin))) Render(); // a drag: saved, then kept inside
+                else PickChartPerson(e.Location); // not moved: a click
             }
             else if (e.Button == MouseButtons.Left) PickChartPerson(e.Location); // locked: every click is a click
             else if (e.Button == MouseButtons.Right)
@@ -749,8 +848,13 @@ namespace GlucoPC
                 int fst = (int)(S.OvBoldText && fam.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold);
                 float fsize = small;
                 var rowNames = PeopleNames.Shown(S, new[] { "" }.Concat(others.Select(p => p.P.Id)).ToList(), t => LabelLooks.PathLook(t, fam, fst, fsize));
+                // QA-07: the same labels with each generated ID kept apart, so a fitted name never shortens the ID
+                var rowParts = PeopleNames.ShownParts(S, new[] { "" }.Concat(others.Select(p => p.P.Id)).ToList(), t => LabelLooks.PathLook(t, fam, fst, fsize));
+                // QA-07: a row wider than its monitor shortens only its name (never the ID, reading, arrow, change or age)
+                float limit = OverlayArea(new Point(S.OvX, S.OvY), WorkAreas()).Width - 2 * pad - 2 * (S.OvOutline ? Math.Max(2f, big * 0.09f) : 0);
                 var mn = Txt(rowNames[""], small, txt, S.OvFontText, S.OvBoldText); if (S.OvShowChart && chartRun == null) mn.Underline = true; row1.Insert(0, mn);
-                if (AlarmOwners.Contains("")) AlarmMark(row1, row1[0], small, MarkColour(""));
+                if (AlarmOwners.Contains("")) AlarmMark(row1, mn, small, MarkColour(""));
+                FitNameEl(row1, mn, rowParts[""], limit, gap, small);
                 float pv = big * 0.72f;
                 foreach (var pr in others)
                 {
@@ -768,6 +872,7 @@ namespace GlucoPC
                         row.Add(new El { IsArrow = true, Rate = pc.Rate, Color = pcol, W = pv * 0.8f, H = pv * 0.8f, Ref = new RectangleF(0, 0, pv * 0.8f, pv * 0.8f) });
                     if (pc != null && S.OvShowDelta) row.Add(Txt(Gl.FmtDelta(pc.Delta, mmol), small, txt, S.OvFontText, S.OvBoldText));
                     if (pc != null && S.OvShowTime) row.Add(Txt(S.RelativeTime ? Gl.Ago(pc.Time, now) : Gl.T(pc.Time), small, txt, S.OvFontText, S.OvBoldText));
+                    FitNameEl(row, nameEl, rowParts[pr.P.Id ?? ""], limit, gap, small);
                     rows.Add(row);
                 }
             }
@@ -869,6 +974,21 @@ namespace GlucoPC
 
         /// <summary>MP-03: marks a person's line as the one alarming: their name in the alarm colour and a "!" before it (at
         /// the start of the line when the main person has no name).</summary>
+        /// <summary>QA-07: when a row is wider than limit, its name element is replaced by one fitted to the room left.</summary>
+        void FitNameEl(List<El> row, El nameEl, ShownLabel label, float limit, float gap, float size)
+        {
+            float w = row.Sum(e => e.W) + gap * (row.Count - 1);
+            if (w <= limit) return;
+            int room = Math.Max(0, (int)Math.Floor(limit - (w - nameEl.W)));
+            string fitted = FitRowName(label, s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), room);
+            var el = Txt(fitted, size, nameEl.Color, S.OvFontText, S.OvBoldText);
+            el.Underline = nameEl.Underline;
+            int i = row.IndexOf(nameEl);
+            if (i < 0) { el.Path.Dispose(); return; }
+            row[i] = el;
+            nameEl.Path.Dispose();
+        }
+
         void AlarmMark(List<El> row, El name, float size, Color ac)
         {
             if (name != null) name.Color = ac;
@@ -993,7 +1113,9 @@ namespace GlucoPC
                 old = Native.SelectObject(memDc, hBmp);
                 var size = new Native.SIZE(bmp.Width, bmp.Height);
                 var src = new Native.POINT(0, 0);
-                var top = dragging ? new Native.POINT(Left, Top) : new Native.POINT(S.OvX - fxMargin, S.OvY - fxMargin);
+                // QA-07: the saved spot, moved in as little as needed to keep the visible box on its monitor (not saved)
+                var at = dragging ? new Point(Left, Top) : PlaceOverlay(new Point(S.OvX, S.OvY), bmp.Size, fxMargin, WorkAreas());
+                var top = new Native.POINT(at.X, at.Y);
                 var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = opacity, AlphaFormat = 1 };
                 Native.UpdateLayeredWindow(Handle, screenDc, ref top, ref size, memDc, ref src, 0, ref blend, 2);
             }
