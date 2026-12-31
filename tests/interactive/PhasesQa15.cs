@@ -427,7 +427,10 @@ namespace GlucoPC.Tests
                 {
                     var rect = (RectangleF)o.GetType().GetProperty("Key").GetValue(o, null);
                     if ((string)o.GetType().GetProperty("Value").GetValue(o, null) == id)
-                        return new Point(ov.Left + (int)(rect.Left + rect.Width / 2), ov.Top + (int)(rect.Top + rect.Height / 2));
+                    {
+                        Ui.WRECT w; GetWindowRect(ov.Handle, out w); // where Windows has the window (WinForms' Left can be stale)
+                        return new Point(w.L + (int)(rect.Left + rect.Width / 2), w.T + (int)(rect.Top + rect.Height / 2));
+                    }
                 }
                 return Point.Empty;
             });
