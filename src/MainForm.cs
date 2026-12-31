@@ -3187,9 +3187,19 @@ namespace GlucoPC
 
         AlarmForm Who(AlarmForm f, AlarmEntry e)
         {
-            var l = WhoParts(e);
-            if (l != null) f.SetWho(l);
+            Owner(f, e);
             return f;
+        }
+
+        /// <summary>QA-10: the alarm window's owner, with everyone's labels so a shortened name can be told apart.</summary>
+        void Owner(AlarmForm f, AlarmEntry e)
+        {
+            if (f == null || e == null || e.Name == null) return;
+            var ids = new List<string> { "" };
+            ids.AddRange(people.Select(p => p.P.Id));
+            var parts = PeopleNames.ShownParts(S, ids, Theme.Base);
+            var al = PeopleNames.Aliases(S);
+            f.SetOwner(WhoParts(e) ?? new ShownLabel(e.Name, null), e.Owner ?? "", parts.ToList(), id => al.ContainsKey(id) ? al[id] : id);
         }
 
         /// <summary>MP-02/MP-03: every alarm in progress, for every person, and how it is shown.</summary>
@@ -3219,7 +3229,7 @@ namespace GlucoPC
                             ? I18n.T("This window appears because the overlay doesn't show this person and this alarm is only shown as an animation.")
                             : I18n.T("This window appears because the overlay is hidden and this alarm is only shown as an animation."), others), e);
                     },
-                    RenameForm = (f, e) => { var a = f as AlarmForm; if (a == null) return; var l = WhoParts(e); if (l != null) a.SetWho(l); else a.SetName(e.Name); },
+                    RenameForm = (f, e) => { var a = f as AlarmForm; if (a != null) Owner(a, e); },
                     Balloon = e => tray.ShowBalloonTip(5000, (e.Name != null ? e.Name + " · " : "") + I18n.T("Alarm: {0}", AlarmTypes.Name(e.Type)),
                         Gl.Fmt(e.Reading.Mgdl, S.UseMmol) + " " + Gl.Unit(S.UseMmol) + " " + Gl.ArrowChar(e.Reading.Rate), ToolTipIcon.Warning),
                 };
@@ -3274,7 +3284,14 @@ namespace GlucoPC
         /// The window itself never plays a sound.</summary>
         public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note) : this(s, snooze, type, r, cfg, who, note, null) { }
 
-        Label others;
+        Label others, valueLabel, noteLabel;
+        FlowLayoutPanel lay, btns;
+        ShownLabel owner;
+        string ownerId;
+        IList<KeyValuePair<string, ShownLabel>> peers;
+        Func<string, string> aliasOf;
+        int nameWidth = Theme.S(420), nameLines = 2;
+        readonly string tagKey = "alarm:" + Guid.NewGuid().ToString("N");
 
         /// <summary>others: the other alarms in progress (MP-02), shown under the reading; "" or null = none.</summary>
         public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note, string others)
@@ -3285,32 +3302,33 @@ namespace GlucoPC
             TopMost = true;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.Manual; // QA-10: placed by FitToArea inside the work area
             BackColor = Theme.Card;
             ForeColor = Theme.Fg;
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
             Padding = new Padding(Theme.S(22));
             Anim.FadeIn(this);
-            var lay = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
+            lay = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
             lay.Controls.Add(new Label { Text = "", Font = Theme.Icon(26f), ForeColor = Theme.Danger, AutoSize = true });
             if (!string.IsNullOrEmpty(who))
             {
                 lay.Controls.Add(whoLabel = new WhoText { Name = "who", Font = Theme.Semi(13f), ForeColor = Theme.Accent, AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
+                owner = new ShownLabel(who, null);
                 ShowWho(who, who);
             }
             lay.Controls.Add(new Label { Text = I18n.T("Alarm: {0}", AlarmTypes.Name(type)), Font = Theme.Semi(18f), AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
             string v = Gl.Fmt(r.Mgdl, s.UseMmol) + " " + Gl.Unit(s.UseMmol) + "  " + Gl.ArrowChar(r.Rate) + "   " + Gl.FmtDelta(r.Delta, s.UseMmol);
             if (type == AlarmTypes.Obsolete) v = I18n.T("No new data since {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
             bool hasNote = !string.IsNullOrEmpty(note);
-            lay.Controls.Add(new Label { Text = v, Font = Theme.Semi(15f), AutoSize = true, ForeColor = Draw.ValueColor(s, r.Mgdl), Margin = new Padding(3, Theme.S(6), 3, Theme.S(hasNote ? 8 : 16)) });
+            lay.Controls.Add(valueLabel = new Label { Text = v, Font = Theme.Semi(15f), AutoSize = true, ForeColor = Draw.ValueColor(s, r.Mgdl), Margin = new Padding(3, Theme.S(6), 3, Theme.S(hasNote ? 8 : 16)) });
             this.others = new Label { Name = "others", Text = others ?? "", Font = Theme.Base, ForeColor = Theme.Warn, AutoSize = true, Visible = !string.IsNullOrEmpty(others),
                 MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(12)) };
             lay.Controls.Add(this.others);
             if (hasNote)
-                lay.Controls.Add(new Label { Name = "note", Text = note, Font = Theme.Small, ForeColor = Theme.Dim, AutoSize = true,
+                lay.Controls.Add(noteLabel = new Label { Name = "note", Text = note, Font = Theme.Small, ForeColor = Theme.Dim, AutoSize = true,
                     MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(16)) });
-            var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            btns = new FlowLayoutPanel { AutoSize = true, WrapContents = true };
             btns.Controls.Add(new FlatBtn(I18n.T("Stop"), true, delegate { Close(); }));
             btns.Controls.Add(new FlatBtn(I18n.T("Snooze 30 min"), false, delegate { snooze(30); Close(); }));
             btns.Controls.Add(new FlatBtn("1 h", false, delegate { snooze(60); Close(); }));
@@ -3324,6 +3342,8 @@ namespace GlucoPC
         }
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
+
+        protected override void OnLoad(EventArgs e) { FitToArea(); base.OnLoad(e); }
 
         /// <summary>The alarm's person label: tells accessibility clients (Narrator...) when its name changes.</summary>
         sealed class WhoText : Label
@@ -3346,7 +3366,7 @@ namespace GlucoPC
         public void SetName(string name)
         {
             if (IsDisposed || whoLabel == null || string.IsNullOrEmpty(name)) return;
-            ShowWho(name, name);
+            SetOwner(new ShownLabel(name, null), null, null, null);
         }
 
         /// <summary>QA-06: the person's label with its generated ID: shortened to the window's text width before the whole ID
@@ -3354,12 +3374,69 @@ namespace GlucoPC
         public void SetWho(ShownLabel who)
         {
             if (IsDisposed || whoLabel == null || who == null) return;
-            if (who.Tag == null) { ShowWho(who.Full, who.Full); return; }
-            var f = whoLabel.Font;
-            ShowWho(LabelLooks.FitTagged(who.Name, who.Tag,
-                s => TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, Theme.S(420)), who.Full);
+            SetOwner(who, null, null, null);
         }
         internal Label WhoLabel { get { return whoLabel; } }
+
+        /// <summary>QA-10: the work area to fit (tests); empty = the monitor the window opens on.</summary>
+        internal Rectangle AreaOverride;
+        internal readonly ToolTip WhoTip = new ToolTip();
+
+        /// <summary>QA-10: the owner's label, their person ID, everyone's labels (to tell them apart) and the ID maker.</summary>
+        public void SetOwner(ShownLabel who, string id, IList<KeyValuePair<string, ShownLabel>> peers, Func<string, string> aliasOf)
+        {
+            if (IsDisposed || whoLabel == null || who == null) return;
+            owner = who; ownerId = id; this.peers = peers; this.aliasOf = aliasOf;
+            RefitOwner();
+            if (IsHandleCreated) FitToArea();
+        }
+
+        /// <summary>The owner's line in the current name width: shortened in the middle when needed, the owner's own ID added
+        /// when it would look like someone else's; the whole label (with that ID) for screen readers and on hover.</summary>
+        void RefitOwner()
+        {
+            if (owner == null || whoLabel == null) return;
+            var f = whoLabel.Font;
+            string added;
+            string text = OwnerFit.ForOwner(owner, ownerId, peers, aliasOf,
+                s => TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width,
+                nameWidth, nameLines, out added);
+            string full = added != null ? owner.Name + " " + added : owner.Full;
+            ShowWho(text, full);
+            WhoTip.SetToolTip(whoLabel, text == full ? null : full);
+            FittedTags.Set(tagKey, added != null ? new Dictionary<string, string> { { ownerId ?? "", added } } : null);
+        }
+
+        /// <summary>QA-10: fits the window to the usable area of its monitor (the work area): text widths from the area less the
+        /// frame and padding, the owner line refitted, the buttons wrapped when narrow, one name line when two don't fit the
+        /// height; then centred and kept inside the area.</summary>
+        internal void FitToArea()
+        {
+            if (IsDisposed || lay == null) return;
+            var area = AreaOverride.IsEmpty ? Screen.FromPoint(Cursor.Position).WorkingArea : AreaOverride;
+            var frame = SizeFromClientSize(Size.Empty);
+            int content = Math.Max(Theme.S(160), area.Width - frame.Width - Padding.Horizontal - lay.Margin.Horizontal - 6);
+            int text = Math.Min(Theme.S(420), content);
+            if (others != null) others.MaximumSize = new Size(text, 0);
+            if (noteLabel != null) noteLabel.MaximumSize = new Size(text, 0);
+            if (valueLabel != null) valueLabel.MaximumSize = new Size(content, 0);
+            btns.MaximumSize = new Size(content, 0);
+            nameWidth = Math.Min(Theme.S(420), content); nameLines = 2;
+            RefitOwner();
+            var size = Outer();
+            if (size.Height > area.Height && owner != null) { nameLines = 1; RefitOwner(); size = Outer(); }
+            int w = Math.Min(size.Width, area.Width), h = Math.Min(size.Height, area.Height);
+            Bounds = new Rectangle(area.Left + (area.Width - w) / 2, area.Top + (area.Height - h) / 2, w, h);
+            PerformLayout();
+        }
+
+        /// <summary>The whole window's size for the current content.</summary>
+        Size Outer()
+        {
+            lay.PerformLayout();
+            var p = lay.GetPreferredSize(Size.Empty);
+            return SizeFromClientSize(new Size(p.Width + lay.Margin.Horizontal + Padding.Horizontal, p.Height + lay.Margin.Vertical + Padding.Vertical));
+        }
 
         /// <summary>The other alarms in progress changed (MP-02).</summary>
         public void SetOthers(string text)
@@ -3367,6 +3444,7 @@ namespace GlucoPC
             if (IsDisposed || others == null) return;
             others.Text = text ?? "";
             others.Visible = !string.IsNullOrEmpty(text);
+            if (IsHandleCreated) FitToArea();
         }
 
         public void StartSilent(Action done)
@@ -3377,12 +3455,15 @@ namespace GlucoPC
         protected override void Dispose(bool disposing)
         {
             if (stopTimer != null) stopTimer.Stop();
+            FittedTags.Set(tagKey, null);
+            if (disposing) WhoTip.Dispose();
             base.Dispose(disposing);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             stopTimer.Stop();
+            FittedTags.Set(tagKey, null);
             base.OnFormClosed(e);
         }
     }
