@@ -188,7 +188,7 @@ namespace GlucoPC.Tests
             }
             FittedTags.Reset();
             string ov = System.IO.File.ReadAllText(@"src\Overlay.cs");
-            Ok(ov.Contains("ShownPeople(S, main.People.Select(") && ov.Contains("else FitPeopleNames(S, new List<string>(),"), "QA11A: the overlay's frame uses these same steps, also for one row");
+            Ok(ov.Contains("ShownPeople(S, main.People.Select(") && ov.Contains("else LastNames = FitPeopleNames(S, new List<string>(),"), "QA11A: the overlay's frame uses these same steps, also for one row");
         }
     }
 }

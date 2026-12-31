@@ -996,7 +996,7 @@ namespace GlucoPC
                 }
                 FitNames(named, rowParts, limit, gap, small, t => LabelLooks.PathLook(t, fam, fst, fsize));
             }
-            else FitPeopleNames(S, new List<string>(), null, null, null, null); // QA-11A: one row: no overlay IDs
+            else LastNames = FitPeopleNames(S, new List<string>(), null, null, null, null); // QA-11A: one row: no overlay IDs
 
             float contentW = 0, contentH = 0;
             var rowH = new List<float>();
