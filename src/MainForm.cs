@@ -3285,6 +3285,9 @@ namespace GlucoPC
         public AlarmForm(AppSettings s, Action<int> snooze, string type, Reading r, AlarmConfig cfg, string who, string note) : this(s, snooze, type, r, cfg, who, note, null) { }
 
         Label others, valueLabel, noteLabel;
+        Panel othersBox;
+        string othersFull = "";
+        int othersHeight = int.MaxValue;
         FlowLayoutPanel lay, btns;
         ShownLabel owner;
         string ownerId;
@@ -3322,9 +3325,13 @@ namespace GlucoPC
             if (type == AlarmTypes.Obsolete) v = I18n.T("No new data since {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
             bool hasNote = !string.IsNullOrEmpty(note);
             lay.Controls.Add(valueLabel = new Label { Text = v, Font = Theme.Semi(15f), AutoSize = true, ForeColor = Draw.ValueColor(s, r.Mgdl), Margin = new Padding(3, Theme.S(6), 3, Theme.S(hasNote ? 8 : 16)) });
-            this.others = new Label { Name = "others", Text = others ?? "", Font = Theme.Base, ForeColor = Theme.Warn, AutoSize = true, Visible = !string.IsNullOrEmpty(others),
-                MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(12)) };
-            lay.Controls.Add(this.others);
+            // QA-10A: the other alarms in a part of their own: one compact line each, scrolling when the window has no more room
+            this.others = new Label { Name = "others", Text = "", Font = Theme.Base, ForeColor = Theme.Warn, AutoSize = true, UseMnemonic = false,
+                MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(0) };
+            othersBox = new Panel { Name = "othersBox", AutoScroll = true, BackColor = Theme.Card, Margin = new Padding(3, 0, 3, Theme.S(12)), Visible = false };
+            othersBox.Controls.Add(this.others);
+            lay.Controls.Add(othersBox);
+            ShowOthers(others);
             if (hasNote)
                 lay.Controls.Add(noteLabel = new Label { Name = "note", Text = note, Font = Theme.Small, ForeColor = Theme.Dim, AutoSize = true,
                     MaximumSize = new Size(Theme.S(420), 0), Margin = new Padding(3, 0, 3, Theme.S(16)) });
@@ -3418,6 +3425,8 @@ namespace GlucoPC
             int content = Math.Max(Theme.S(160), area.Width - frame.Width - Padding.Horizontal - lay.Margin.Horizontal - 6);
             int text = Math.Min(Theme.S(420), content);
             if (others != null) others.MaximumSize = new Size(text, 0);
+            othersHeight = int.MaxValue;
+            if (othersBox != null) ShowOthers(othersFull);
             if (noteLabel != null) noteLabel.MaximumSize = new Size(text, 0);
             if (valueLabel != null) valueLabel.MaximumSize = new Size(content, 0);
             btns.MaximumSize = new Size(content, 0);
@@ -3425,6 +3434,13 @@ namespace GlucoPC
             RefitOwner();
             var size = Outer();
             if (size.Height > area.Height && owner != null) { nameLines = 1; RefitOwner(); size = Outer(); }
+            // QA-10A: the other alarms get only the height left; the rest scrolls (owner, type, reading, note and buttons keep theirs)
+            if (size.Height > area.Height && othersBox != null && othersFull != "")
+            {
+                othersHeight = Math.Max(0, othersBox.Height - (size.Height - area.Height));
+                ShowOthers(othersFull);
+                size = Outer();
+            }
             int w = Math.Min(size.Width, area.Width), h = Math.Min(size.Height, area.Height);
             Bounds = new Rectangle(area.Left + (area.Width - w) / 2, area.Top + (area.Height - h) / 2, w, h);
             PerformLayout();
@@ -3442,9 +3458,48 @@ namespace GlucoPC
         public void SetOthers(string text)
         {
             if (IsDisposed || others == null) return;
-            others.Text = text ?? "";
-            others.Visible = !string.IsNullOrEmpty(text);
+            ShowOthers(text);
             if (IsHandleCreated) FitToArea();
+        }
+
+        /// <summary>QA-10A: the other alarms: each on its own line with its name shortened in the middle (start, last word and any
+        /// ID kept) to the part's width; the whole text for screen readers and on hover; the part as tall as its lines, or the
+        /// height left (othersHeight) with a scroll bar.</summary>
+        void ShowOthers(string text)
+        {
+            othersFull = text ?? "";
+            int width = others.MaximumSize.Width > 0 ? others.MaximumSize.Width : Theme.S(420);
+            string shown = CompactOthers(othersFull, s => TextRenderer.MeasureText(s, others.Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, width);
+            others.Text = shown;
+            others.AccessibleName = othersFull;
+            othersBox.AccessibleName = othersFull;
+            othersBox.AccessibleRole = AccessibleRole.Grouping;
+            WhoTip.SetToolTip(others, shown.Replace("\n", " ") == othersFull ? null : othersFull);
+            othersBox.Visible = othersFull != "";
+            var pref = others.GetPreferredSize(new Size(width, 0));
+            bool scroll = pref.Height > othersHeight;
+            int h = scroll ? Math.Max(others.Font.Height * 2, othersHeight) : pref.Height;
+            othersBox.Size = new Size(pref.Width + (scroll ? SystemInformation.VerticalScrollBarWidth : 0), h);
+        }
+
+        /// <summary>The "Also: ..." text as a heading line and one line per alarm, each name shortened to fit width with the rest
+        /// of its line (type and reading). Text in another shape is shown as it is.</summary>
+        internal static string CompactOthers(string text, Func<string, int> measure, int width)
+        {
+            string fmt = I18n.T("Also: {0}");
+            int at = fmt.IndexOf("{0}", StringComparison.Ordinal);
+            if (string.IsNullOrEmpty(text) || at < 0) return text ?? "";
+            string pre = fmt.Substring(0, at), post = fmt.Substring(at + 3);
+            if (text.Length < pre.Length + post.Length || !text.StartsWith(pre, StringComparison.Ordinal) || !text.EndsWith(post, StringComparison.Ordinal)) return text;
+            string body = text.Substring(pre.Length, text.Length - pre.Length - post.Length);
+            var lines = body.Split(new[] { "; " }, StringSplitOptions.None).Select(entry =>
+            {
+                int d = entry.IndexOf(" \u00B7 ", StringComparison.Ordinal);
+                string name = d < 0 ? entry : entry.Substring(0, d), rest = d < 0 ? "" : entry.Substring(d);
+                int room = Math.Max(Theme.S(80), width - measure(rest));
+                return OwnerFit.Fit(name, null, measure, room, 1) + rest;
+            });
+            return (pre.TrimEnd() + "\n" + string.Join("\n", lines) + post).TrimEnd();
         }
 
         public void StartSilent(Action done)
