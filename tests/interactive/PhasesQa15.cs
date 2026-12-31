@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -24,6 +26,7 @@ namespace GlucoPC.Tests
                 case "qa15-names-restart": NamesRestart(); return true;
                 case "qa15-notices": Notices(); return true;
                 case "qa15f-long": LongNames(); return true;
+                case "qa15e-edge": Edge(); return true;
             }
             return false;
         }
@@ -43,7 +46,7 @@ namespace GlucoPC.Tests
                 // the overlay in the bottom-right corner, so it does not cover the folded sidebar's toggle (a covered click is refused)
                 Ui.Set(Ui.S, "OvX", 1240); Ui.Set(Ui.S, "OvY", 600);
             }
-            if (what == "qa15long")
+            if (what == "qa15long" || what == "qa15edge")
             {
                 // harness-set (QA-06): Anna and Ben keep their profiles (and readings 280 and 60) and get the same long prefix
                 // with the two Chinese endings a font without CJK characters draws the same; alarms silent (visual only)
@@ -55,6 +58,7 @@ namespace GlucoPC.Tests
                 }
                 Ui.Set(Ui.S, "OvX", 1240); Ui.Set(Ui.S, "OvY", 600);
                 Ui.Set(Ui.S, "AlarmSilent", true);
+                if (what == "qa15edge") Ui.Set(Ui.S, "OvShowChart", true); // QA-07: the mini chart on, to click a row
             }
             if (what == "qa15notices")
             {
@@ -384,6 +388,168 @@ namespace GlucoPC.Tests
             Ui.Note("QA06: notifications recorded (contained, not shown): " + string.Join(" || ", sinks.Skip(Math.Max(0, sinks.Count - 4))));
             Capture("long-alarm");
             Mapping("long names, alarm");
+        }
+        // ------------------------------------------------------------ QA-07 and the alarm accessible name (v2.10.15 edge)
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Ui.WRECT r);
+        [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr h, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object o);
+
+        static Form Ov() { return Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.GetType().Name == "OverlayForm"); }
+
+        /// <summary>The overlay as Windows has it (GetWindowRect), its transparent effect margin, the visible box inside it, the
+        /// usable area of its monitor and the saved spot, in memory and in settings.json: logged and returned.</summary>
+        static Rectangle Geo(string when, out Rectangle area)
+        {
+            var h = Ui.UI(() => Ov().Handle);
+            Ui.WRECT r; GetWindowRect(h, out r);
+            int m = Ui.UI(() => (int)Ui.Get(Ov(), "fxMargin"));
+            int sx = Ui.UI(() => (int)Ui.Get(Ui.S, "OvX")), sy = Ui.UI(() => (int)Ui.Get(Ui.S, "OvY"));
+            var wa = Screen.FromPoint(new Point(sx, sy)).WorkingArea;
+            string js = File.ReadAllText(Path.Combine(Ui.dataDir, "settings.json"));
+            string fx = System.Text.RegularExpressions.Regex.Match(js, "\"OvX\":\\s*(-?\\d+)").Groups[1].Value, fy = System.Text.RegularExpressions.Regex.Match(js, "\"OvY\":\\s*(-?\\d+)").Groups[1].Value;
+            var win = Rectangle.FromLTRB(r.L, r.T, r.R, r.B);
+            var box = Rectangle.FromLTRB(r.L + m, r.T + m, r.R - m, r.B - m);
+            string row = when + "\t" + win + "\t" + m + "\t" + box + "\t" + wa + "\t" + sx + "," + sy + "\t" + fx + "," + fy;
+            File.AppendAllText(Path.Combine(Ui.outDir, "qa07-geometry.tsv"), row + Environment.NewLine, new UTF8Encoding(false));
+            Ui.Note("QA07 " + when + ": window " + win + ", effect margin " + m + ", visible box " + box + ", work area " + wa + ", saved spot " + sx + "," + sy + " (settings.json " + fx + "," + fy + ")");
+            area = wa;
+            return box;
+        }
+
+        static void Mouse(uint flags) { var i = new Ui.INPUT { type = 0 }; i.u.mi.dwFlags = flags; Ui.Send(i); }
+
+        /// <summary>The centre of a person's line on the overlay, on the screen ("" the main line).</summary>
+        static Point RowPoint(string id)
+        {
+            return Ui.UI(() =>
+            {
+                var ov = Ov();
+                foreach (var o in (IEnumerable)Ui.Get(ov, "rowHits"))
+                {
+                    var rect = (RectangleF)o.GetType().GetProperty("Key").GetValue(o, null);
+                    if ((string)o.GetType().GetProperty("Value").GetValue(o, null) == id)
+                        return new Point(ov.Left + (int)(rect.Left + rect.Width / 2), ov.Top + (int)(rect.Top + rect.Height / 2));
+                }
+                return Point.Empty;
+            });
+        }
+
+        /// <summary>The name screen readers get for a window, read through Windows: MSAA (oleacc) and UI Automation.</summary>
+        static string[] Spoken(IntPtr h)
+        {
+            string msaa, uia;
+            try
+            {
+                var iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71"); object o;
+                int hr = AccessibleObjectFromWindow(h, 0xFFFFFFFC, ref iid, out o);
+                msaa = hr != 0 || o == null ? "(hr " + hr + ")" : (string)o.GetType().InvokeMember("accName", BindingFlags.GetProperty, null, o, new object[] { 0 });
+            }
+            catch (Exception ex) { msaa = "(" + ex.GetType().Name + ")"; }
+            try
+            {
+                var ua = Assembly.Load("UIAutomationClient, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35");
+                var at = ua.GetType("System.Windows.Automation.AutomationElement");
+                var el = at.GetMethod("FromHandle").Invoke(null, new object[] { h });
+                var cur = at.GetProperty("Current").GetValue(el, null);
+                uia = (string)cur.GetType().GetProperty("Name").GetValue(cur, null);
+            }
+            catch (Exception ex) { uia = "(" + ex.GetType().Name + ")"; }
+            return new[] { msaa ?? "(null)", uia ?? "(null)" };
+        }
+
+        static void Edge()
+        {
+            Ui.Front();
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 280 && Ui.CurMg("ben") == 60, 20000), "QA07: Anna's 280 and Ben's 60 mg/dL arrived");
+            Mapping("edge start");
+            var al = Aliases();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa15e-aliases.txt"), al.Select(kv => (kv.Key == "" ? "main" : kv.Key) + "=" + kv.Value), new UTF8Encoding(false));
+            Ui.Note("QA07: dpi " + Ui.UI(() => { using (var g = Ui.form.CreateGraphics()) return g.DpiX; }) + "; screen " + Screen.PrimaryScreen.Bounds + "; work area " + Screen.PrimaryScreen.WorkingArea);
+            Ui.Ok(WaitFor(() => Ui.UI(() => Ov() != null && Ov().Visible), 5000), "QA07: the overlay is shown");
+            Thread.Sleep(1500);
+            // A. at the edge: nothing moves the overlay but the app (no harness positioning anywhere in this phase)
+            Rectangle wa;
+            var b0 = Geo("first display", out wa);
+            Capture("edge-start");
+            Ui.Ok(wa.Contains(b0), "QA07: on first display the visible overlay " + b0 + " is inside the work area " + wa);
+            Ui.Ok(b0.Width > 1518 - 1240, "QA07: the overlay is wider than the room right of the saved spot (" + b0.Width + " px), so it had to move in");
+            Ui.Ok(Ui.UI(() => (int)Ui.Get(Ui.S, "OvX")) == 1240 && Ui.UI(() => (int)Ui.Get(Ui.S, "OvY")) == 600, "QA07: the saved spot is still 1240,600");
+            Ui.UI(() => Ui.Call(Ov(), "Render")); Thread.Sleep(800); // harness-triggered redraw (the app redraws the same way every 30 s)
+            var b1 = Geo("after a redraw", out wa);
+            Capture("edge-redraw");
+            Ui.Ok(b1 == b0, "QA07: the next redraw keeps it in the same place");
+            // content change: Show everyone off (one line), then on again (harness-set settings, the app places it)
+            Ui.UI(() => { Ui.Set(Ui.S, "MultiOverlay", false); Ui.Call(Ui.form, "SettingsChanged", false); }); Thread.Sleep(1000);
+            var b2 = Geo("everyone off (harness-set)", out wa);
+            Capture("edge-one-line");
+            Ui.Ok(b2.Location == new Point(1240, 600) && wa.Contains(b2), "QA07: smaller again, it returns to the saved spot (" + b2.Location + ")");
+            Ui.UI(() => { Ui.Set(Ui.S, "MultiOverlay", true); Ui.Call(Ui.form, "SettingsChanged", false); }); Thread.Sleep(1000);
+            var b3 = Geo("everyone on again (harness-set)", out wa);
+            Capture("edge-everyone-again");
+            Ui.Ok(b3 == b0 && wa.Contains(b3), "QA07: wider again, it moves in the same way (" + b3 + ")");
+            // a real click on Ben's shifted line chooses his chart and writes no position
+            var pb = RowPoint("ben");
+            Ui.Note("QA07: Ben's line on the overlay is at " + pb);
+            Ui.MoveTo(pb); Thread.Sleep(150); Mouse(2); Thread.Sleep(80); Mouse(4); Thread.Sleep(1200);
+            var b4 = Geo("after a click on Ben's line", out wa);
+            Capture("edge-chart-ben");
+            Ui.Ok(Ui.UI(() => (string)Ui.Get(Ui.S, "OvChartPerson")) == "ben", "QA07: the click chose Ben's mini chart");
+            Ui.Ok(b4 == b0 && Ui.UI(() => (int)Ui.Get(Ui.S, "OvX")) == 1240 && Ui.UI(() => (int)Ui.Get(Ui.S, "OvY")) == 600, "QA07: the click moved nothing and wrote no position");
+            // one deliberate drag by the main line
+            var pm = RowPoint("");
+            var to = new Point(pm.X - 500, pm.Y - 300);
+            Ui.MoveTo(pm); Thread.Sleep(150); Mouse(2); Thread.Sleep(150);
+            for (int i = 1; i <= 10; i++) { Ui.MoveTo(new Point(pm.X + (to.X - pm.X) * i / 10, pm.Y + (to.Y - pm.Y) * i / 10)); Thread.Sleep(40); }
+            Thread.Sleep(150); Mouse(4); Thread.Sleep(1200);
+            var b5 = Geo("after a drag by (-500, -300)", out wa);
+            int nx = Ui.UI(() => (int)Ui.Get(Ui.S, "OvX")), ny = Ui.UI(() => (int)Ui.Get(Ui.S, "OvY"));
+            Ui.Ok(nx == b5.X && ny == b5.Y && nx < 1240, "QA07: the drag saved the new spot " + nx + "," + ny + " where it was dropped");
+            Ui.UI(() => Ui.Call(Ov(), "Render")); Thread.Sleep(800);
+            var b6 = Geo("dragged, after a redraw", out wa);
+            Capture("edge-dragged");
+            Ui.Ok(b6 == b5 && wa.Contains(b6), "QA07: the dragged spot survives a redraw");
+            // B. a live alarm window's person label, read through Windows before and after a rename
+            Ui.UI(() =>
+            {
+                Ui.Set(Ui.S, "AlarmsEnabled", true); Ui.Set(Ui.S, "MultiOverlay", false);
+                foreach (var r in Ui.Runners.Cast<object>()) Ui.Set(Ui.Get(r, "P"), "UseAlarms", true);
+                Ui.Call(Ui.form, "SettingsChanged", false);
+            }); // harness-set
+            Thread.Sleep(31000);
+            long tNext = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = tNext;
+            Ui.nsMain.Mgdl = 110; Ui.nsAnna.Mgdl = 150; Ui.nsBen.Mgdl = 60;
+            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); } // harness-triggered poll
+            Ui.Ok(WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 15000), "AX: a silent alarm window is shown for Ben");
+            Thread.Sleep(800);
+            var hs = Ui.UI(() =>
+            {
+                var af = Application.OpenForms.Cast<Form>().First(f => f.GetType().Name == "AlarmForm");
+                var wl = Ui.Walk(af).OfType<Label>().First(l => l.Name == "who");
+                return new[] { af.Handle, wl.Handle };
+            });
+            Func<string> shownText = () => Ui.UI(() => Control.FromHandle(hs[1]).Text);
+            string t0 = shownText(); var s0 = Spoken(hs[1]);
+            Ui.Note("AX before: alarm window 0x" + hs[0].ToString("X") + ", label 0x" + hs[1].ToString("X") + ": shown '" + t0 + "', MSAA '" + s0[0] + "', UI Automation '" + s0[1] + "'");
+            Capture("edge-alarm-before");
+            string full0 = Ui.NameOf("ben") + " #" + al["ben"];
+            Ui.Ok(s0[0] == full0 && s0[1] == full0, "AX: before, Windows gives the whole name with Ben's ID (" + s0[0] + ")");
+            // assisted rename: the person's name set by the harness, then the app's own settings path (People page Save does the same)
+            Ui.UI(() =>
+            {
+                foreach (var p in Ui.People.Cast<object>()) if ((string)Ui.Get(p, "Id") == "ben") Ui.Set(p, "Name", "Ben & Co");
+                Ui.Call(Ui.form, "SettingsChanged", false);
+            });
+            Ui.Ok(WaitFor(() => shownText() == "Ben & Co", 8000), "AX: the open alarm now shows the new name (" + shownText() + ")");
+            var s1 = Spoken(hs[1]);
+            var still = Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Handle == hs[0] && f.Visible));
+            Ui.Note("AX after: alarm window 0x" + hs[0].ToString("X") + " still open " + still + ": shown '" + shownText() + "', MSAA '" + s1[0] + "', UI Automation '" + s1[1] + "'");
+            Capture("edge-alarm-after");
+            Ui.Ok(still, "AX: the same alarm window stayed open");
+            Ui.Ok(s1[0] == "Ben & Co" && s1[1] == "Ben & Co", "AX: after, Windows gives only the new name, & as typed, no old ID");
+            File.WriteAllLines(Path.Combine(Ui.outDir, "ax-readings.tsv"), new[] { "when\twindow\tlabel\tshown\tmsaa\tuia",
+                "before\t0x" + hs[0].ToString("X") + "\t0x" + hs[1].ToString("X") + "\t" + t0 + "\t" + s0[0] + "\t" + s0[1],
+                "after\t0x" + hs[0].ToString("X") + "\t0x" + hs[1].ToString("X") + "\t" + shownText() + "\t" + s1[0] + "\t" + s1[1] }, new UTF8Encoding(false));
+            Mapping("edge end");
         }
     }
 }
