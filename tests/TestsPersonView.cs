@@ -131,7 +131,7 @@ namespace GlucoPC.Tests
             string pick = MethodBody(mf, "Control PersonPicker()");
             Ok(pick != null && pick.Contains("if (dayPop != null) dayPop.Text = DayPopTitle(DayView);"), "PVIEW: switching person renames an open enlarged window");
             string hero = MethodBody(mf, "void PaintHero(");
-            Ok(hero.Contains("using (var nf = Theme.Semi(14f)) Txt(g, ViewName, nf, Theme.Accent,"), "PVIEW: the person's name on the current reading is a heading size");
+            Ok(hero.Contains("if (named) using (var nf = Theme.Semi(14f))") && hero.Contains("Txt(g, vl.Full, nf, Theme.Accent,") && hero.Contains("Txt(g, ht, nf, Theme.Accent,") && hero.Contains("TextRenderer.DrawText(g, ht, nf,"), "PVIEW: the person's name on the current reading is a heading size (with or without its ID)");
             Ok(hero.Contains("float x = Theme.S(30), y = named ? Theme.S(50) : Theme.S(26)"), "PVIEW: the value moves down to make room for the name");
             Ok(hero.Contains("int need = Math.Max(stack ? (int)(dy + Theme.S(12)) : 0, (int)Math.Ceiling(leftBottom));"), "PVIEW: the card grows if the value needs it");
         }
