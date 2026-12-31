@@ -28,6 +28,7 @@ namespace GlucoPC.Tests
                 case "qa15f-long": LongNames(); return true;
                 case "qa15e-edge": Edge(); return true;
                 case "qa15o-overlap": Overlap(); return true;
+                case "qa15i-identity": Identity(); return true;
             }
             return false;
         }
@@ -61,7 +62,7 @@ namespace GlucoPC.Tests
                 Ui.Set(Ui.S, "AlarmSilent", true);
                 if (what == "qa15edge") Ui.Set(Ui.S, "OvShowChart", true); // QA-07: the mini chart on, to click a row
             }
-            if (what == "qa15overlap")
+            if (what == "qa15overlap" || what == "qa15identity")
             {
                 // harness-set (QA-08/QA-09): two readable names with the same long ASCII prefix and different last words; the
                 // overlay at (275, 281) with the mini chart; only the main line on it at first; alarms silent (visual only)
@@ -72,7 +73,7 @@ namespace GlucoPC.Tests
                     if (id == "ben") Ui.Set(p, "Name", OverlapPrefix + "Evening");
                 }
                 Ui.Set(Ui.S, "OvX", 275); Ui.Set(Ui.S, "OvY", 281);
-                Ui.Set(Ui.S, "OvShowChart", true); Ui.Set(Ui.S, "MultiOverlay", false); Ui.Set(Ui.S, "AlarmSilent", true);
+                Ui.Set(Ui.S, "OvShowChart", true); Ui.Set(Ui.S, "MultiOverlay", what == "qa15identity"); Ui.Set(Ui.S, "AlarmSilent", true);
             }
             if (what == "qa15notices")
             {
@@ -749,5 +750,119 @@ namespace GlucoPC.Tests
         }
 
         static string I18nT(string s) { return Ui.UI(() => (string)Ui.Call(Ui.T("I18n"), "T", s)); }
+        // ------------------------------------------------------------ QA-10 and QA-11 (v2.10.15 identity)
+        static Rectangle Scr(Control c) { return Ui.UI(() => c.RectangleToScreen(c.ClientRectangle)); }
+
+        static void Identity()
+        {
+            Ui.Front();
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 280 && Ui.CurMg("ben") == 60, 20000), "QA11: the synthetic readings arrived");
+            var al = Aliases();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa15i-aliases.txt"), al.Select(kv => (kv.Key == "" ? "main" : kv.Key) + "=" + kv.Value), new UTF8Encoding(false));
+            // 1. everyone on the overlay, the same +10 step for both so their rows are alike
+            Thread.Sleep(31000);
+            Fresh(110, 100, 110);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 100 && Ui.CurMg("ben") == 110, 15000), "QA11: Anna 100 and Ben 110 mg/dL first");
+            Thread.Sleep(31000);
+            Fresh(110, 110, 120);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 110 && Ui.CurMg("ben") == 120, 15000), "QA11: Anna 110 and Ben 120 mg/dL");
+            Thread.Sleep(1500);
+            var rows = Fitted();
+            var fa = rows.FirstOrDefault(r => r[0] == "anna"); var fb = rows.FirstOrDefault(r => r[0] == "ben");
+            string tagA = "#" + al["anna"], tagB = "#" + al["ben"];
+            Ui.Ok(fa != null && fb != null && fa[3] == tagA && fb[3] == tagB && fa[4].EndsWith(" " + tagA) && fb[4].EndsWith(" " + tagB),
+                "QA11: the overlay shortened both names and added their own IDs ('" + (fa == null ? "" : fa[4]) + "' | '" + (fb == null ? "" : fb[4]) + "')");
+            var fitted = Ui.UI(() => new[] { "", "anna", "ben" }.Select(id => (string)Ui.Call(Ui.T("FittedTags"), "Of", id)).ToArray());
+            Ui.Note("QA11 FittedTags: main '" + fitted[0] + "', anna '" + fitted[1] + "', ben '" + fitted[2] + "'");
+            Capture("qa11-overlay");
+            // 2. the People page through the sidebar
+            Go(7);
+            Thread.Sleep(1500);
+            string fullA = Ui.NameOf("anna"), fullB = Ui.NameOf("ben");
+            var heads = Ui.UI(() => Ui.Walk(Ui.form).OfType<Label>().Where(l => l.Text.StartsWith(OverlapPrefix) && l.Parent != null && l.Parent.GetType().Name == "Page" && l.Visible).ToList());
+            var hA = heads.FirstOrDefault(l => Ui.UI(() => l.Text).StartsWith(fullA)); var hB = heads.FirstOrDefault(l => Ui.UI(() => l.Text).StartsWith(fullB));
+            string tA = hA == null ? "" : Ui.UI(() => hA.Text), tB = hB == null ? "" : Ui.UI(() => hB.Text);
+            Ui.Ok(tA == fullA + "  " + tagA, "QA11: People shows Anna's heading with her overlay ID ('" + tA + "')");
+            Ui.Ok(tB == fullB + "  " + tagB, "QA11: People shows Ben's heading with his overlay ID ('" + tB + "')");
+            var boxes = Ui.UI(() => Ui.Walk(Ui.form).OfType<TextBox>().Where(x => x.Text.StartsWith(OverlapPrefix)).Select(x => x.Text).ToList());
+            Ui.Ok(boxes.Count == 2 && boxes.Contains(fullA) && boxes.Contains(fullB) && boxes.All(x => !x.Contains("#")), "QA11: the editable names are the full names, no ID in them (" + boxes.Count + ")");
+            var mainHead = Ui.UI(() => Ui.Walk(Ui.form).OfType<Label>().Where(l => l.Text.StartsWith((string)Ui.Call(Ui.T("I18n"), "T", "Name of the main person"))).Select(l => l.Text).FirstOrDefault());
+            Ui.Ok(mainHead != null && !mainHead.Contains("#"), "QA11: the main person (not shortened) has no ID ('" + mainHead + "')");
+            var map = new List<string> { "id\tprofile name\talias\toverlay shown\toverlay tag\tPeople heading\teditable name" };
+            map.Add("anna\t" + fullA + "\t" + al["anna"] + "\t" + (fa == null ? "" : fa[4]) + "\t" + (fa == null ? "" : fa[3]) + "\t" + tA + "\t" + boxes.FirstOrDefault(x => x == fullA));
+            map.Add("ben\t" + fullB + "\t" + al["ben"] + "\t" + (fb == null ? "" : fb[4]) + "\t" + (fb == null ? "" : fb[3]) + "\t" + tB + "\t" + boxes.FirstOrDefault(x => x == fullB));
+            map.Add("main\t" + Ui.NameOf("") + "\t" + al[""] + "\tMain\t\t" + mainHead + "\t");
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa11-mapping.tsv"), map, new UTF8Encoding(false));
+            foreach (var h in new[] { hA, hB }.Where(x => x != null))
+            {
+                var hh = h;
+                Ui.UI(() => { var pg = hh.Parent as ScrollableControl; if (pg != null) pg.ScrollControlIntoView(hh); }); // harness scroll
+                Thread.Sleep(700);
+                Capture(hh == hA ? "qa11-people-anna" : "qa11-people-ben");
+            }
+            // 3. one line on the overlay again, then only Ben's silent Low (Anna 150 first, alarms still off)
+            Ui.UI(() => { Ui.Set(Ui.S, "MultiOverlay", false); Ui.Call(Ui.form, "SettingsChanged", false); }); // harness-set
+            Thread.Sleep(31000);
+            Fresh(110, 150, 60);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 150 && Ui.CurMg("ben") == 60 && Ui.CurMg("") == 110, 15000), "QA10: main 110, Anna 150, Ben 60 with alarms off");
+            Ui.UI(() =>
+            {
+                Ui.Set(Ui.S, "AlarmsEnabled", true);
+                foreach (var r in Ui.Runners.Cast<object>()) Ui.Set(Ui.Get(r, "P"), "UseAlarms", true);
+                Ui.Call(Ui.form, "SettingsChanged", false);
+            }); // harness-set
+            Thread.Sleep(31000);
+            Fresh(110, 150, 60);
+            Ui.Ok(WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 15000), "QA10: a silent alarm window is shown for Ben");
+            Thread.Sleep(900);
+            IntPtr alarm = Ui.UI(() => Application.OpenForms.Cast<Form>().First(f => f.GetType().Name == "AlarmForm" && f.Visible).Handle);
+            var info = Ui.UI(() =>
+            {
+                var af = (Form)Control.FromHandle(alarm);
+                var all = Ui.Walk(af).Where(c => c.Visible && !(c is Panel)).ToList();
+                return Tuple.Create(Screen.FromHandle(alarm).WorkingArea, all);
+            });
+            var area = info.Item1; var win = WinRect(alarm);
+            var lines = new List<string> { "part\ttext\tscreen rectangle" , "work area\t\t" + area, "window (native)\t\t" + win };
+            Label who = null;
+            foreach (var c in info.Item2)
+            {
+                string txt = Ui.UI(() => c.Text).Replace("\n", " | ");
+                var rr = Scr(c);
+                lines.Add(c.GetType().Name + (c.Name != "" ? " " + c.Name : "") + "\t" + txt + "\t" + rr);
+                if (c.Name == "who") who = (Label)c;
+            }
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa10-geometry.tsv"), lines, new UTF8Encoding(false));
+            Ui.Note("QA10 work area " + area + "; alarm window " + win);
+            Capture("qa10-alarm");
+            Ui.Ok(area.Contains(win), "QA10: the alarm window " + win + " is inside the work area " + area);
+            foreach (var c in info.Item2)
+            {
+                var rr = Scr(c);
+                Ui.Ok(win.Contains(rr), "QA10: " + c.GetType().Name + " '" + Ui.UI(() => c.Text).Replace("\n", " | ") + "' " + rr + " is inside the window");
+            }
+            for (int i = 0; i < info.Item2.Count; i++)
+                for (int j = i + 1; j < info.Item2.Count; j++)
+                    if (Scr(info.Item2[i]).IntersectsWith(Scr(info.Item2[j]))) Ui.Ok(false, "QA10: '" + Ui.UI(() => info.Item2[i].Text) + "' and '" + Ui.UI(() => info.Item2[j].Text) + "' overlap");
+            string shown = who == null ? "" : Ui.UI(() => who.Text);
+            Ui.Ok(shown.Replace("\n", " ").TrimEnd().EndsWith("Evening") && !shown.Contains("Morning"), "QA10: the owner line ends in Evening ('" + shown.Replace("\n", " | ") + "')");
+            var sp = who == null ? new[] { "", "" } : Spoken(Ui.UI(() => who.Handle));
+            Ui.Note("QA10 owner: shown '" + shown.Replace("\n", " | ") + "', MSAA '" + sp[0] + "', UI Automation '" + sp[1] + "'");
+            Ui.Ok(sp[0] == fullB && sp[1] == fullB, "QA10: Windows gives the whole name (" + sp[0] + ")");
+            foreach (var b in new[] { "Stop", "Snooze 30 min", "1 h", "2 h" })
+                Ui.Ok(info.Item2.Any(c => c.GetType().Name == "FlatBtn" && Ui.UI(() => c.Text) == (b.EndsWith(" h") ? b : (string)Ui.Call(Ui.T("I18n"), "T", b))), "QA10: the " + b + " button is shown");
+            // one real pointer click on Stop
+            var sb = Ui.UI(() =>
+            {
+                var bt = Ui.Walk(Control.FromHandle(alarm)).First(c => c.GetType().Name == "FlatBtn" && c.Text == (string)Ui.Call(Ui.T("I18n"), "T", "Stop"));
+                var r = bt.RectangleToScreen(bt.ClientRectangle);
+                return Tuple.Create(bt.Handle, new Point(r.X + r.Width / 2, r.Y + r.Height / 2));
+            });
+            Ui.MoveTo(sb.Item2); Thread.Sleep(150);
+            Ui.Ok(WindowFromPoint(sb.Item2) == sb.Item1, "QA10: the Stop button is under the pointer at " + sb.Item2);
+            Mouse(2); Thread.Sleep(80); Mouse(4);
+            Ui.Ok(WaitFor(() => Ui.UI(() => !Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 5000), "QA10: the alarm window closed");
+            Mapping("identity end");
+        }
     }
 }
