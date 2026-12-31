@@ -36,7 +36,7 @@ Juggluco and xDrip+ on Android, and Ottai, also use the Nightscout option, and a
 |---|---|
 | 🩸 **Always-on overlay** | Your reading, trend arrows, change and time since the last reading, with an optional mini chart, on top of everything. Double-click it to open the Dashboard. |
 | 🔔 **Configurable alarms** | Very low, low, high, very high, rising or falling fast, and no data, with sound, overlay animations or both, plus quiet hours and snooze. New installations start at 54, 70, 180 and 250 mg/dL (3.0, 3.9, 10.0 and 13.9 mmol/L); you can change every limit. |
-| 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. People whose names look alike get a short ID, the same on the overlay, in alarm windows and on the People page. |
+| 👨‍👩‍👧 **Several people** | Follow family members, each with their own account, history and alarms. The overlay shows everyone at once. |
 | 📊 **Dashboard and statistics** | History up to a year or all of it, time in range, average, GMI and variability, with exact values when you hover. |
 | 📈 **10 reports** | Readings by day, Readings by date range, GMI by day, Average by hour of day, Glucose profile (AGP), Lows and highs by day, In range by hour of day, In range by day of the week, Daily range and Distribution. |
 | 🩺 **Doctor Visit Report** | A few printed pages for your appointment, previewed page by page. |
