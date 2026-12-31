@@ -504,6 +504,26 @@ namespace GlucoPC
             FittedTags.Set("overlay", map);
         }
 
+        /// <summary>QA-11A: the people with a row of their own on the overlay (besides the main line): everyone running while
+        /// several people are followed and shown on the overlay; nobody otherwise.</summary>
+        internal static List<string> ShownPeople(AppSettings s, IEnumerable<string> running)
+        {
+            return s.MultiEnabled && s.MultiOverlay ? running.ToList() : new List<string>();
+        }
+
+        /// <summary>One frame's names: the main line and each shown person's (others), fitted to their rooms as a group, and the
+        /// IDs that fitting added listed for the People page. With nobody else shown, no ID is listed (QA-11A).</summary>
+        internal static List<NameSlot> FitPeopleNames(AppSettings s, IList<string> others, IDictionary<string, ShownLabel> parts,
+            Func<string, int> roomOf, Func<string, int> measure, Func<string, string> look)
+        {
+            if (others == null || others.Count == 0) { PublishFitted(new List<NameSlot>(), new Dictionary<string, ShownLabel>()); return null; }
+            var slots = new[] { "" }.Concat(others).Select(id => new NameSlot { Id = id, Label = parts[id], Room = roomOf(id) }).ToList();
+            var al = PeopleNames.Aliases(s);
+            FitGroup(slots, measure, look, id => al.ContainsKey(id) ? al[id] : id);
+            PublishFitted(slots, parts);
+            return slots;
+        }
+
         internal static void FitGroup(IList<NameSlot> slots, Func<string, int> measure, Func<string, string> look, Func<string, string> aliasOf)
         {
             foreach (var x in slots) x.Shown = FitRowName(x.Label, measure, x.Room);
@@ -932,7 +952,8 @@ namespace GlucoPC
             if (row3.Count > 0) { if (S.OvClockFirst && S.OvVertical) rows.Insert(0, row3); else rows.Add(row3); }
 
             // several people: the main name in front, then one line per person
-            var others = S.MultiEnabled && S.MultiOverlay ? main.People.ToArray() : new PersonRunner[0];
+            var shownIds = ShownPeople(S, main.People.Select(p => p.P.Id));
+            var others = main.People.Where(p => shownIds.Contains(p.P.Id)).ToArray();
             // whose mini chart: clicking a name on the overlay chooses it; the main person if that person isn't shown any more
             string chartId = MainForm.ViewId(S.OvChartPerson, others.Select(p => p.P.Id), true);
             var chartRun = chartId == "" ? null : others.FirstOrDefault(p => p.P.Id == chartId);
@@ -975,6 +996,7 @@ namespace GlucoPC
                 }
                 FitNames(named, rowParts, limit, gap, small, t => LabelLooks.PathLook(t, fam, fst, fsize));
             }
+            else FitPeopleNames(S, new List<string>(), null, null, null, null); // QA-11A: one row: no overlay IDs
 
             float contentW = 0, contentH = 0;
             var rowH = new List<float>();
@@ -1080,18 +1102,17 @@ namespace GlucoPC
 
         void FitNames(List<Tuple<List<El>, El, string>> named, Dictionary<string, ShownLabel> parts, float limit, float gap, float size, Func<string, string> look)
         {
-            var slots = new List<NameSlot>();
+            var rooms = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var n in named)
             {
                 float w = n.Item1.Sum(e => e.W) + gap * (n.Item1.Count - 1);
                 int room = Math.Max(0, (int)Math.Floor(limit - (w - n.Item2.W)));
                 if (w <= limit) room = Math.Max(room, (int)Math.Ceiling(n.Item2.W) + 1); // a row that fits keeps its name
-                slots.Add(new NameSlot { Id = n.Item3, Label = parts[n.Item3], Room = room });
+                rooms[n.Item3] = room;
             }
-            var al = PeopleNames.Aliases(S);
-            FitGroup(slots, s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), look, id => al.ContainsKey(id) ? al[id] : id);
+            var slots = FitPeopleNames(S, named.Skip(1).Select(n => n.Item3).ToList(), parts, id => rooms[id],
+                s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), look);
             LastNames = slots;
-            PublishFitted(slots, parts);
             for (int i = 0; i < named.Count; i++)
             {
                 if (slots[i].Shown == parts[named[i].Item3].Full) continue;
