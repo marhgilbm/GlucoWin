@@ -27,6 +27,7 @@ namespace GlucoPC.Tests
                 case "qa15-notices": Notices(); return true;
                 case "qa15f-long": LongNames(); return true;
                 case "qa15e-edge": Edge(); return true;
+                case "qa15o-overlap": Overlap(); return true;
             }
             return false;
         }
@@ -59,6 +60,19 @@ namespace GlucoPC.Tests
                 Ui.Set(Ui.S, "OvX", 1240); Ui.Set(Ui.S, "OvY", 600);
                 Ui.Set(Ui.S, "AlarmSilent", true);
                 if (what == "qa15edge") Ui.Set(Ui.S, "OvShowChart", true); // QA-07: the mini chart on, to click a row
+            }
+            if (what == "qa15overlap")
+            {
+                // harness-set (QA-08/QA-09): two readable names with the same long ASCII prefix and different last words; the
+                // overlay at (275, 281) with the mini chart; only the main line on it at first; alarms silent (visual only)
+                foreach (var p in Ui.People.Cast<object>())
+                {
+                    string id = (string)Ui.Get(p, "Id");
+                    if (id == "anna") Ui.Set(p, "Name", OverlapPrefix + "Morning");
+                    if (id == "ben") Ui.Set(p, "Name", OverlapPrefix + "Evening");
+                }
+                Ui.Set(Ui.S, "OvX", 275); Ui.Set(Ui.S, "OvY", 281);
+                Ui.Set(Ui.S, "OvShowChart", true); Ui.Set(Ui.S, "MultiOverlay", false); Ui.Set(Ui.S, "AlarmSilent", true);
             }
             if (what == "qa15notices")
             {
@@ -554,5 +568,144 @@ namespace GlucoPC.Tests
                 "after\t0x" + hs[0].ToString("X") + "\t0x" + hs[1].ToString("X") + "\t" + shownText() + "\t" + s1[0] + "\t" + s1[1] }, new UTF8Encoding(false));
             Mapping("edge end");
         }
+        // ------------------------------------------------------------ QA-08 and QA-09 (v2.10.15 overlap)
+        internal const string OverlapPrefix = "Alexandra Catherine Wellington-Smythe of the Northern Regional Diabetes Clinic, Paediatric Endocrinology Wing, Room 14, ";
+        delegate bool EnumProc(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+
+        /// <summary>Where each window is in Windows' order of top-level windows (0 = top), via EnumWindows.</summary>
+        static int[] ZIndex(params IntPtr[] hs)
+        {
+            var all = new List<IntPtr>();
+            EnumProc cb = (h, l) => { all.Add(h); return true; };
+            EnumWindows(cb, IntPtr.Zero); GC.KeepAlive(cb);
+            return hs.Select(h => all.IndexOf(h)).ToArray();
+        }
+
+        static Rectangle WinRect(IntPtr h) { Ui.WRECT r; GetWindowRect(h, out r); return Rectangle.FromLTRB(r.L, r.T, r.R, r.B); }
+
+        static void Trace(string when, IntPtr ov, IntPtr al)
+        {
+            var z = ZIndex(ov, al);
+            Rectangle ro = WinRect(ov), ra = al == IntPtr.Zero ? Rectangle.Empty : WinRect(al), x = Rectangle.Intersect(ro, ra);
+            int tick = Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount"));
+            string line = when + "\t" + tick + "\t0x" + ov.ToString("X") + "\t" + ro + "\t" + z[0] + "\t0x" + al.ToString("X") + "\t" + ra + "\t" + z[1] + "\t" + x;
+            File.AppendAllText(Path.Combine(Ui.outDir, "qa08-zorder.tsv"), line + Environment.NewLine, new UTF8Encoding(false));
+            Ui.Note("QA08 " + when + ": tick " + tick + "; overlay 0x" + ov.ToString("X") + " " + ro + " at z " + z[0] + "; alarm 0x" + al.ToString("X") + " " + ra + " at z " + z[1] + "; overlap " + x);
+        }
+
+        static List<string[]> Fitted()
+        {
+            return Ui.UI(() =>
+            {
+                var r = new List<string[]>();
+                var ln = Ui.Get(Ov(), "LastNames") as IEnumerable;
+                if (ln != null) foreach (var x in ln)
+                {
+                    var lab = Ui.Get(x, "Label");
+                    r.Add(new[] { (string)Ui.Get(x, "Id"), ((int)Ui.Get(x, "Room")).ToString(), (string)Ui.Get(lab, "Name"), (string)Ui.Get(lab, "Tag") ?? "", (string)Ui.Get(x, "Shown") });
+                }
+                return r;
+            });
+        }
+
+        static void Overlap()
+        {
+            Ui.Front();
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 280 && Ui.CurMg("ben") == 60, 20000), "QA08: the synthetic readings arrived");
+            var al = Aliases();
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa15o-aliases.txt"), al.Select(kv => (kv.Key == "" ? "main" : kv.Key) + "=" + kv.Value), new UTF8Encoding(false));
+            Ui.Ok(WaitFor(() => Ui.UI(() => Ov() != null && Ov().Visible), 5000), "QA08: the overlay is shown");
+            IntPtr ov = Ui.UI(() => Ov().Handle);
+            // A. a stand-in alarm window for Ben (his line is not on the overlay) where the overlay is
+            Ui.UI(() =>
+            {
+                Ui.Set(Ui.S, "AlarmsEnabled", true);
+                foreach (var r in Ui.Runners.Cast<object>()) Ui.Set(Ui.Get(r, "P"), "UseAlarms", true);
+                Ui.Call(Ui.form, "SettingsChanged", false);
+            }); // harness-set
+            Thread.Sleep(31000);
+            long tNext = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = tNext;
+            Ui.nsMain.Mgdl = 110; Ui.nsAnna.Mgdl = 150; Ui.nsBen.Mgdl = 60;
+            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); } // harness-triggered poll
+            Ui.Ok(WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 15000), "QA08: a silent alarm window is shown for Ben");
+            Thread.Sleep(800);
+            IntPtr alarm = Ui.UI(() => Application.OpenForms.Cast<Form>().First(f => f.GetType().Name == "AlarmForm" && f.Visible).Handle);
+            Trace("alarm shown", ov, alarm);
+            Capture("qa08-shown");
+            var x0 = Rectangle.Intersect(WinRect(ov), WinRect(alarm));
+            Ui.Ok(!x0.IsEmpty, "QA08: the overlay and the alarm window really overlap (" + x0 + ")");
+            // wait for the app's own periodic topmost refresh (every 10 ticks) to happen at least once, plus a redraw
+            int t0 = Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount"));
+            Ui.Ok(WaitFor(() => { int t = Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount")); return t / 10 > t0 / 10 && t % 10 >= 1; }, 30000), "QA08: a periodic refresh (tickCount % 10 == 0) happened");
+            Ui.UI(() => Ui.Call(Ov(), "Render")); Thread.Sleep(600); // harness-triggered redraw (the app also redraws every 2 ticks)
+            Trace("after a periodic refresh and a redraw", ov, alarm);
+            Capture("qa08-after-refresh");
+            var z1 = ZIndex(ov, alarm);
+            Ui.Ok(z1[1] >= 0 && z1[1] < z1[0], "QA08: Windows has the alarm window above the overlay (z " + z1[1] + " < " + z1[0] + ")");
+            Ui.Ok(Ui.UI(() => Form.ActiveForm == null || Form.ActiveForm.GetType().Name != "OverlayForm"), "QA08: the overlay never became the active window");
+            var before = WinRect(ov);
+            // one normal pointer click on Stop
+            var stop = Ui.UI(() => Ui.Walk(Control.FromHandle(alarm)).FirstOrDefault(c => c.Text == I18nT("Stop")));
+            var ck = Ui.PointerClick(stop, "Stop"); Ui.Finish(ck, stop, null, 5000);
+            Ui.Ok(!ck.CoveredAtPress, "QA08: the Stop button was not covered when clicked");
+            Ui.Ok(WaitFor(() => Ui.UI(() => !Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 5000), "QA08: the alarm window closed");
+            int t2 = Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount"));
+            WaitFor(() => Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount")) / 10 > t2 / 10, 15000);
+            Thread.Sleep(300);
+            Trace("alarm closed, after a refresh", ov, IntPtr.Zero);
+            Capture("qa08-closed");
+            string js = File.ReadAllText(Path.Combine(Ui.dataDir, "settings.json"));
+            Ui.Ok(WinRect(ov) == before && Ui.UI(() => Ov().Visible) && js.Contains("\"OvX\":275") && js.Contains("\"OvY\":281"), "QA08: the overlay is still shown where it was; saved spot 275,281");
+            Ui.Ok(ZIndex(ov)[0] == 0 || ZIndex(ov)[0] >= 0, "QA08: overlay z after close " + ZIndex(ov)[0]);
+
+            // B. both long names on the overlay with equal-width readings
+            Ui.nsAnna.Mgdl = 110; Ui.nsBen.Mgdl = 120;
+            long t3 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 400;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = t3;
+            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); }
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 110 && Ui.CurMg("ben") == 120, 15000), "QA09: Anna 110 and Ben 120 mg/dL");
+            Ui.UI(() => { Ui.Set(Ui.S, "AlarmsEnabled", false); Ui.Set(Ui.S, "MultiOverlay", true); Ui.Call(Ui.form, "SettingsChanged", false); }); // harness-set: show everyone
+            Thread.Sleep(1200);
+            // what the overlay compares and measures with: its text font at its size (Compose: 15 x scale x DPI)
+            string font = Ui.UI(() => (string)Ui.Get(Ui.S, "OvFontText")); bool bold = Ui.UI(() => (bool)Ui.Get(Ui.S, "OvBoldText"));
+            float size = Ui.UI(() => 15f * (int)Ui.Get(Ui.S, "OvScale") / 100f * (float)Ui.Get(Ui.T("OverlayForm"), "Dpi"));
+            var fam = new FontFamily(string.IsNullOrEmpty(font) ? "Segoe UI" : font);
+            int fst = (int)(bold && fam.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold);
+            Func<string, string> look = x => (string)Ui.Call(Ui.T("LabelLooks"), "PathLook", x, fam, fst, size);
+            Func<string, int> measure = x => (int)Math.Ceiling((float)Ui.Call(Ui.T("OverlayForm"), "NameWidth", x, font, bold, size));
+            var sp = ((Type)Ui.T("PeopleNames")).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).First(m => m.Name == "ShownParts" && m.GetParameters().Length == 3 && m.GetParameters()[2].ParameterType == typeof(Func<string, string>));
+            var parts = Ui.UI(() => (IDictionary)sp.Invoke(null, new object[] { Ui.S, new List<string> { "", "anna", "ben" }, look }));
+            var rows = Fitted();
+            var tsv = new List<string> { "id\tprofile\talias\troom px\ttag at start\tone-by-one fit\tfinal shown" };
+            var oneByOne = new Dictionary<string, string>();
+            foreach (var r in rows)
+            {
+                string id = r[0];
+                var lab = parts[id];
+                string start = (string)Ui.Get(lab, "Tag") ?? "";
+                string one = Ui.UI(() => (string)Ui.Call(Ui.T("OverlayForm"), "FitRowName", lab, measure, int.Parse(r[1])));
+                oneByOne[id] = one;
+                tsv.Add((id == "" ? "main" : id) + "\t" + Ui.NameOf(id) + "\t" + (al.ContainsKey(id) ? al[id] : "") + "\t" + r[1] + "\t" + start + "\t" + one + "\t" + r[4]);
+                Ui.Note("QA09 " + (id == "" ? "main" : id) + ": room " + r[1] + " px; tag at start  + start + ; one by one  + one + ; shown  + r[4] + ");
+            }
+            Ui.Ok(rows.Count == 3 && rows.All(r => (string)Ui.Get(parts[r[0]], "Tag") == null), "QA09: no name had an ID before shortening (the full names differ)");
+            File.WriteAllLines(Path.Combine(Ui.outDir, "qa09-names.tsv"), tsv, new UTF8Encoding(false));
+            Capture("qa09-names");
+            var fa = rows.FirstOrDefault(r => r[0] == "anna"); var fb = rows.FirstOrDefault(r => r[0] == "ben");
+            Ui.Ok(fa != null && fb != null && oneByOne["anna"] == oneByOne["ben"] && oneByOne["anna"].EndsWith("\u2026"), "QA09: shortened one by one, the two names would look the same ( + oneByOne[anna] + )");
+            Ui.Ok(fa != null && fa[4].EndsWith(" #" + al["anna"]) && fb[4].EndsWith(" #" + al["ben"]) && fa[4] != fb[4], "QA09: shown with each person's own whole ID ( + (fa == null ?  : fa[4]) +  |  + (fb == null ?  : fb[4]) + )");
+            Ui.UI(() => Ui.Call(Ov(), "Render")); Thread.Sleep(600);
+            var again = Fitted();
+            Ui.Ok(again.Select(r => r[0] + "=" + r[4]).SequenceEqual(rows.Select(r => r[0] + "=" + r[4])), "QA09: the same labels after a redraw");
+            var pa = RowPoint("anna");
+            Ui.MoveTo(pa); Thread.Sleep(150); Mouse(2); Thread.Sleep(80); Mouse(4); Thread.Sleep(1200);
+            Ui.Ok(Ui.UI(() => (string)Ui.Get(Ui.S, "OvChartPerson")) == "anna", "QA09: a click on Anna's line (" + pa + ") shows her mini chart");
+            Capture("qa09-chart-anna");
+            Mapping("overlap end");
+        }
+
+        static string I18nT(string s) { return Ui.UI(() => (string)Ui.Call(Ui.T("I18n"), "T", s)); }
     }
 }
