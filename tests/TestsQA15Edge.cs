@@ -96,6 +96,11 @@ namespace GlucoPC.Tests
             string setBitmap = sb < 0 ? "" : ov.Substring(sb, Math.Min(1600, ov.Length - sb));
             Ok(setBitmap.Contains("PlaceOverlay(") && !setBitmap.Contains("S.OvX =") && !setBitmap.Contains("S.Save()"), "QA07: the shown position comes from PlaceOverlay and is never saved there");
             Ok(ov.Contains("FitRowName(") && ov.Contains("EndPress(S,"), "QA07: the overlay fits row names and ends a press through the tested code");
+            Ok(!setBitmap.Contains("new Point(Left, Top)"), "QA07: a redraw during a drag keeps the window where Windows has it, not at a stale WinForms spot");
+            // the press compares where Windows shows the window (WinForms' Left/Top is not updated by UpdateLayeredWindow)
+            int md = ov.IndexOf("protected override void OnMouseDown(", StringComparison.Ordinal);
+            string down = md < 0 ? "" : ov.Substring(md, Math.Min(2400, ov.Length - md));
+            Ok(down.Contains("var before = ShownOrigin();") && down.Contains("EndPress(S, before, ShownOrigin())") && ov.Contains("GetWindowRect(Handle, out"), "QA07: a press compares the shown origin Windows reports, before and after");
             Ok(ov.Contains("SystemEvents.DisplaySettingsChanged +=") && ov.Contains("SystemEvents.DisplaySettingsChanged -="), "QA07: a display change redraws the overlay (and the handler is removed)");
         }
     }

@@ -470,6 +470,17 @@ namespace GlucoPC
             return new Point(x - margin, y - margin);
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out WinRect r);
+        struct WinRect { public int L, T, R, B; }
+        /// <summary>Where the visible box is on the screen, as Windows has the window: UpdateLayeredWindow moves the window
+        /// without updating WinForms' Left/Top, so those can still hold an earlier spot.</summary>
+        Point WindowAt()
+        {
+            WinRect r;
+            return GetWindowRect(Handle, out r) ? new Point(r.L, r.T) : new Point(Left, Top);
+        }
+        Point ShownOrigin() { var w = WindowAt(); return new Point(w.X + fxMargin, w.Y + fxMargin); }
+
         static Rectangle[] WorkAreas() { return Screen.AllScreens.Select(sc => sc.WorkingArea).ToArray(); }
 
         static readonly Dictionary<string, FontFamily> nameFamilies = new Dictionary<string, FontFamily>();
@@ -572,12 +583,12 @@ namespace GlucoPC
             }
             if (e.Button == MouseButtons.Left && (!S.OvLocked || AdjustMode))
             {
-                var before = new Point(Left + fxMargin, Top + fxMargin); // QA-07: where it is shown, maybe moved in from an edge
+                var before = ShownOrigin(); // QA-07: where it is shown, maybe moved in from an edge
                 Native.ReleaseCapture();
                 dragging = true;
                 Native.SendMessage(Handle, 0xA1, new IntPtr(2), IntPtr.Zero); // drag like a caption
                 dragging = false;
-                if (EndPress(S, before, new Point(Left + fxMargin, Top + fxMargin))) Render(); // a drag: saved, then kept inside
+                if (EndPress(S, before, ShownOrigin())) Render(); // a drag: saved, then kept inside
                 else PickChartPerson(e.Location); // not moved: a click
             }
             else if (e.Button == MouseButtons.Left) PickChartPerson(e.Location); // locked: every click is a click
@@ -1114,7 +1125,7 @@ namespace GlucoPC
                 var size = new Native.SIZE(bmp.Width, bmp.Height);
                 var src = new Native.POINT(0, 0);
                 // QA-07: the saved spot, moved in as little as needed to keep the visible box on its monitor (not saved)
-                var at = dragging ? new Point(Left, Top) : PlaceOverlay(new Point(S.OvX, S.OvY), bmp.Size, fxMargin, WorkAreas());
+                var at = dragging ? WindowAt() : PlaceOverlay(new Point(S.OvX, S.OvY), bmp.Size, fxMargin, WorkAreas());
                 var top = new Native.POINT(at.X, at.Y);
                 var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = opacity, AlphaFormat = 1 };
                 Native.UpdateLayeredWindow(Handle, screenDc, ref top, ref size, memDc, ref src, 0, ref blend, 2);
