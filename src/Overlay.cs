@@ -1056,6 +1056,9 @@ namespace GlucoPC
         /// the start of the line when the main person has no name).</summary>
         /// <summary>QA-07 and QA-09: every row's name fitted to the room its row leaves on the monitor (the other parts of
         /// the row stay whole), all together, so two people never end up looking the same; changed names are redrawn.</summary>
+        /// <summary>The names fitted at the last redraw (diagnostics for the Windows test harness; nothing in the app reads it).</summary>
+        internal IList<NameSlot> LastNames;
+
         void FitNames(List<Tuple<List<El>, El, string>> named, Dictionary<string, ShownLabel> parts, float limit, float gap, float size, Func<string, string> look)
         {
             var slots = new List<NameSlot>();
@@ -1068,6 +1071,7 @@ namespace GlucoPC
             }
             var al = PeopleNames.Aliases(S);
             FitGroup(slots, s => (int)Math.Ceiling(NameWidth(s, S.OvFontText, S.OvBoldText, size)), look, id => al.ContainsKey(id) ? al[id] : id);
+            LastNames = slots;
             for (int i = 0; i < named.Count; i++)
             {
                 if (slots[i].Shown == parts[named[i].Item3].Full) continue;
