@@ -94,6 +94,7 @@ namespace GlucoPC.Tests
                     Ok(lines.Any(l => l.Contains(" #" + al[rest[0].Id] + " \u00B7 ")), w + "the generated ID stays whole in its line");
                     Ok(lines.All(l => TextRenderer.MeasureText(l, lbl.Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width <= lbl.MaximumSize.Width), w + "each line fits the width");
                     Ok(lbl.AccessibilityObject.Name == tagged && box.AccessibleName == tagged, w + "a screen reader gets every other alarm in full");
+                    Ok(string.IsNullOrEmpty(f.WhoTip.GetToolTip(lbl)) && string.IsNullOrEmpty(f.WhoTip.GetToolTip(box)), w + "no hover tip with every name (it would cover the window and its buttons)");
                     bool clipped = lbl.PreferredSize.Height > box.ClientSize.Height;
                     if (area.Height < 500) Ok(clipped && box.AutoScroll && box.VerticalScroll.Maximum >= lbl.PreferredSize.Height - 1, w + "the other alarms scroll inside the space left (" + box.ClientSize.Height + " of " + lbl.PreferredSize.Height + ")");
                     else Ok(!clipped, w + "with room, the other alarms are shown whole without scrolling");

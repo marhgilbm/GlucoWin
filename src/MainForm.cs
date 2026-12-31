@@ -3464,7 +3464,7 @@ namespace GlucoPC
         }
 
         /// <summary>QA-10A: the other alarms: each on its own line with its name shortened in the middle (start, last word and any
-        /// ID kept) to the part's width; the whole text for screen readers and on hover; the part as tall as its lines, or the
+        /// ID kept) to the part's width; the whole text for screen readers; the part as tall as its lines, or the
         /// height left (othersHeight) with a scroll bar.</summary>
         void ShowOthers(string text)
         {
@@ -3476,7 +3476,8 @@ namespace GlucoPC
             others.AccessibleName = othersFull;
             othersBox.AccessibleName = othersFull;
             othersBox.AccessibleRole = AccessibleRole.Grouping;
-            WhoTip.SetToolTip(others, shown.Replace("\n", " ") == othersFull ? null : othersFull);
+            // no hover tip with every name: with many alarms it covered the window and its buttons; each line keeps its
+            // distinguishing ending, and screen readers get the whole text
             othersBox.Visible = othersFull != "";
             var pref = others.GetPreferredSize(new Size(width, 0));
             bool scroll = pref.Height > othersHeight;
