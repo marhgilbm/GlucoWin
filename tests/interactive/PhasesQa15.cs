@@ -569,7 +569,7 @@ namespace GlucoPC.Tests
             Mapping("edge end");
         }
         // ------------------------------------------------------------ QA-08 and QA-09 (v2.10.15 overlap)
-        internal const string OverlapPrefix = "Alexandra Catherine Wellington-Smythe of the Northern Regional Diabetes Clinic, Paediatric Endocrinology Wing, Room 14, ";
+        internal const string OverlapPrefix = "Alexandra Catherine Wellington-Smythe of the Northern Regional Diabetes Clinic, Paediatric Endocrinology Wing, Room 14, Continuous Glucose Monitoring Follow-up Group, Weekend and Holiday Cover, ";
         delegate bool EnumProc(IntPtr h, IntPtr l);
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
 
@@ -582,6 +582,36 @@ namespace GlucoPC.Tests
             return hs.Select(h => all.IndexOf(h)).ToArray();
         }
 
+        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+
+        /// <summary>The visible top-level windows above this one, top first: handle, class and process id (native calls only).</summary>
+        static string Above(IntPtr w)
+        {
+            var all = new List<IntPtr>();
+            EnumProc cb = (h, l) => { all.Add(h); return true; };
+            EnumWindows(cb, IntPtr.Zero); GC.KeepAlive(cb);
+            int me = all.IndexOf(w); var parts = new List<string>();
+            for (int i = 0; i < Math.Max(0, me); i++)
+            {
+                if (!IsWindowVisible(all[i])) continue;
+                var sb = new StringBuilder(128); GetClassName(all[i], sb, 128); uint pid; GetWindowThreadProcessId(all[i], out pid);
+                parts.Add(i + ":0x" + all[i].ToString("X") + " " + sb + (pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id ? " (this GlucoWin)" : " (pid " + pid + ")"));
+            }
+            return parts.Count == 0 ? "none" : string.Join("; ", parts);
+        }
+
+        /// <summary>New synthetic readings for main, Anna and Ben, half a second old, then each source polled once.</summary>
+        static void Fresh(int main, int anna, int ben)
+        {
+            long tn = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
+            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = tn;
+            Ui.nsMain.Mgdl = main; Ui.nsAnna.Mgdl = anna; Ui.nsBen.Mgdl = ben;
+            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); } // harness-triggered poll
+        }
+
         static Rectangle WinRect(IntPtr h) { Ui.WRECT r; GetWindowRect(h, out r); return Rectangle.FromLTRB(r.L, r.T, r.R, r.B); }
 
         static void Trace(string when, IntPtr ov, IntPtr al)
@@ -591,6 +621,7 @@ namespace GlucoPC.Tests
             int tick = Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount"));
             string line = when + "\t" + tick + "\t0x" + ov.ToString("X") + "\t" + ro + "\t" + z[0] + "\t0x" + al.ToString("X") + "\t" + ra + "\t" + z[1] + "\t" + x;
             File.AppendAllText(Path.Combine(Ui.outDir, "qa08-zorder.tsv"), line + Environment.NewLine, new UTF8Encoding(false));
+            Ui.Note("QA08 " + when + ": windows above the overlay: " + Above(ov));
             Ui.Note("QA08 " + when + ": tick " + tick + "; overlay 0x" + ov.ToString("X") + " " + ro + " at z " + z[0] + "; alarm 0x" + al.ToString("X") + " " + ra + " at z " + z[1] + "; overlap " + x);
         }
 
@@ -617,7 +648,11 @@ namespace GlucoPC.Tests
             File.WriteAllLines(Path.Combine(Ui.outDir, "qa15o-aliases.txt"), al.Select(kv => (kv.Key == "" ? "main" : kv.Key) + "=" + kv.Value), new UTF8Encoding(false));
             Ui.Ok(WaitFor(() => Ui.UI(() => Ov() != null && Ov().Visible), 5000), "QA08: the overlay is shown");
             IntPtr ov = Ui.UI(() => Ov().Handle);
-            // A. a stand-in alarm window for Ben (his line is not on the overlay) where the overlay is
+            // A. a stand-in alarm window for Ben (his line is not on the overlay) where the overlay is.
+            // First the new readings with alarms still off (Anna 280 -> 150), so the only alarm afterwards is Ben's.
+            Thread.Sleep(31000);
+            Fresh(110, 150, 60);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 150 && Ui.CurMg("ben") == 60 && Ui.CurMg("") == 110, 15000), "QA08: main 110, Anna 150, Ben 60 with alarms off");
             Ui.UI(() =>
             {
                 Ui.Set(Ui.S, "AlarmsEnabled", true);
@@ -625,10 +660,7 @@ namespace GlucoPC.Tests
                 Ui.Call(Ui.form, "SettingsChanged", false);
             }); // harness-set
             Thread.Sleep(31000);
-            long tNext = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 500;
-            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = tNext;
-            Ui.nsMain.Mgdl = 110; Ui.nsAnna.Mgdl = 150; Ui.nsBen.Mgdl = 60;
-            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); } // harness-triggered poll
+            Fresh(110, 150, 60); // the same values, newer: Ben is still low
             Ui.Ok(WaitFor(() => Ui.UI(() => Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 15000), "QA08: a silent alarm window is shown for Ben");
             Thread.Sleep(800);
             IntPtr alarm = Ui.UI(() => Application.OpenForms.Cast<Form>().First(f => f.GetType().Name == "AlarmForm" && f.Visible).Handle);
@@ -646,10 +678,18 @@ namespace GlucoPC.Tests
             Ui.Ok(z1[1] >= 0 && z1[1] < z1[0], "QA08: Windows has the alarm window above the overlay (z " + z1[1] + " < " + z1[0] + ")");
             Ui.Ok(Ui.UI(() => Form.ActiveForm == null || Form.ActiveForm.GetType().Name != "OverlayForm"), "QA08: the overlay never became the active window");
             var before = WinRect(ov);
-            // one normal pointer click on Stop
-            var stop = Ui.UI(() => Ui.Walk(Control.FromHandle(alarm)).FirstOrDefault(c => c.Text == I18nT("Stop")));
-            var ck = Ui.PointerClick(stop, "Stop"); Ui.Finish(ck, stop, null, 5000);
-            Ui.Ok(!ck.CoveredAtPress, "QA08: the Stop button was not covered when clicked");
+            // one normal pointer click on Stop (no window brought forward first)
+            Ui.Ok(Ui.UI(() => { var f = Control.FromHandle(alarm) as Form; return f != null && !f.IsDisposed && f.Visible; }), "QA08: the same alarm window is still open before the click");
+            var sb = Ui.UI(() =>
+            {
+                var b = Ui.Walk(Control.FromHandle(alarm)).First(c => c.GetType().Name == "FlatBtn" && c.Text == (string)Ui.Call(Ui.T("I18n"), "T", "Stop"));
+                var r = b.RectangleToScreen(b.ClientRectangle);
+                return Tuple.Create(b.Handle, new Point(r.X + r.Width / 2, r.Y + r.Height / 2));
+            });
+            Ui.MoveTo(sb.Item2); Thread.Sleep(150);
+            IntPtr under = WindowFromPoint(sb.Item2);
+            Ui.Ok(under == sb.Item1, "QA08: the Stop button is what is under the pointer at " + sb.Item2 + " (0x" + under.ToString("X") + ")");
+            Mouse(2); Thread.Sleep(80); Mouse(4);
             Ui.Ok(WaitFor(() => Ui.UI(() => !Application.OpenForms.Cast<Form>().Any(f => f.GetType().Name == "AlarmForm" && f.Visible)), 5000), "QA08: the alarm window closed");
             int t2 = Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount"));
             WaitFor(() => Ui.UI(() => (int)Ui.Get(Ui.form, "tickCount")) / 10 > t2 / 10, 15000);
@@ -658,13 +698,15 @@ namespace GlucoPC.Tests
             Capture("qa08-closed");
             string js = File.ReadAllText(Path.Combine(Ui.dataDir, "settings.json"));
             Ui.Ok(WinRect(ov) == before && Ui.UI(() => Ov().Visible) && js.Contains("\"OvX\":275") && js.Contains("\"OvY\":281"), "QA08: the overlay is still shown where it was; saved spot 275,281");
-            Ui.Ok(ZIndex(ov)[0] == 0 || ZIndex(ov)[0] >= 0, "QA08: overlay z after close " + ZIndex(ov)[0]);
+            Ui.Note("QA08 overlay z after the alarm closed: " + ZIndex(ov)[0] + " (" + Above(ov) + ")");
 
             // B. both long names on the overlay with equal-width readings
-            Ui.nsAnna.Mgdl = 110; Ui.nsBen.Mgdl = 120;
-            long t3 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 400;
-            foreach (var s in new[] { Ui.nsMain, Ui.nsAnna, Ui.nsBen }) s.ValueTime = t3;
-            foreach (var id in new[] { "", "anna", "ben" }) { var w = id; new Thread(() => Ui.Poll(w)) { IsBackground = true }.Start(); }
+            // the same step for both (+10 mg/dL) so the change and trend text are as wide: 100 -> 110 and 110 -> 120
+            Thread.Sleep(31000);
+            Fresh(110, 100, 110);
+            Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 100 && Ui.CurMg("ben") == 110, 15000), "QA09: Anna 100 and Ben 110 mg/dL first");
+            Thread.Sleep(31000);
+            Fresh(110, 110, 120);
             Ui.Ok(WaitFor(() => Ui.CurMg("anna") == 110 && Ui.CurMg("ben") == 120, 15000), "QA09: Anna 110 and Ben 120 mg/dL");
             Ui.UI(() => { Ui.Set(Ui.S, "AlarmsEnabled", false); Ui.Set(Ui.S, "MultiOverlay", true); Ui.Call(Ui.form, "SettingsChanged", false); }); // harness-set: show everyone
             Thread.Sleep(1200);
@@ -688,14 +730,14 @@ namespace GlucoPC.Tests
                 string one = Ui.UI(() => (string)Ui.Call(Ui.T("OverlayForm"), "FitRowName", lab, measure, int.Parse(r[1])));
                 oneByOne[id] = one;
                 tsv.Add((id == "" ? "main" : id) + "\t" + Ui.NameOf(id) + "\t" + (al.ContainsKey(id) ? al[id] : "") + "\t" + r[1] + "\t" + start + "\t" + one + "\t" + r[4]);
-                Ui.Note("QA09 " + (id == "" ? "main" : id) + ": room " + r[1] + " px; tag at start  + start + ; one by one  + one + ; shown  + r[4] + ");
+                Ui.Note("QA09 " + (id == "" ? "main" : id) + ": room " + r[1] + " px; tag at start '" + start + "'; one by one '" + one + "'; shown '" + r[4] + "'");
             }
             Ui.Ok(rows.Count == 3 && rows.All(r => (string)Ui.Get(parts[r[0]], "Tag") == null), "QA09: no name had an ID before shortening (the full names differ)");
             File.WriteAllLines(Path.Combine(Ui.outDir, "qa09-names.tsv"), tsv, new UTF8Encoding(false));
             Capture("qa09-names");
             var fa = rows.FirstOrDefault(r => r[0] == "anna"); var fb = rows.FirstOrDefault(r => r[0] == "ben");
-            Ui.Ok(fa != null && fb != null && oneByOne["anna"] == oneByOne["ben"] && oneByOne["anna"].EndsWith("\u2026"), "QA09: shortened one by one, the two names would look the same ( + oneByOne[anna] + )");
-            Ui.Ok(fa != null && fa[4].EndsWith(" #" + al["anna"]) && fb[4].EndsWith(" #" + al["ben"]) && fa[4] != fb[4], "QA09: shown with each person's own whole ID ( + (fa == null ?  : fa[4]) +  |  + (fb == null ?  : fb[4]) + )");
+            Ui.Ok(fa != null && fb != null && oneByOne["anna"] == oneByOne["ben"] && oneByOne["anna"].EndsWith("\u2026"), "QA09: shortened one by one, the two names would look the same ('" + oneByOne["anna"] + "')");
+            Ui.Ok(fa != null && fa[4].EndsWith(" #" + al["anna"]) && fb[4].EndsWith(" #" + al["ben"]) && fa[4] != fb[4], "QA09: shown with each person's own whole ID ('" + (fa == null ? "" : fa[4]) + "' | '" + (fb == null ? "" : fb[4]) + "')");
             Ui.UI(() => Ui.Call(Ov(), "Render")); Thread.Sleep(600);
             var again = Fitted();
             Ui.Ok(again.Select(r => r[0] + "=" + r[4]).SequenceEqual(rows.Select(r => r[0] + "=" + r[4])), "QA09: the same labels after a redraw");
