@@ -3295,7 +3295,10 @@ namespace GlucoPC
             var lay = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
             lay.Controls.Add(new Label { Text = "", Font = Theme.Icon(26f), ForeColor = Theme.Danger, AutoSize = true });
             if (!string.IsNullOrEmpty(who))
-                lay.Controls.Add(whoLabel = new Label { Name = "who", Text = who, Font = Theme.Semi(13f), ForeColor = Theme.Accent, AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
+            {
+                lay.Controls.Add(whoLabel = new WhoText { Name = "who", Font = Theme.Semi(13f), ForeColor = Theme.Accent, AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
+                ShowWho(who, who);
+            }
             lay.Controls.Add(new Label { Text = I18n.T("Alarm: {0}", AlarmTypes.Name(type)), Font = Theme.Semi(18f), AutoSize = true, Margin = new Padding(3, Theme.S(6), 3, 0) });
             string v = Gl.Fmt(r.Mgdl, s.UseMmol) + " " + Gl.Unit(s.UseMmol) + "  " + Gl.ArrowChar(r.Rate) + "   " + Gl.FmtDelta(r.Delta, s.UseMmol);
             if (type == AlarmTypes.Obsolete) v = I18n.T("No new data since {0} ({1})", Gl.T(r.Time), Gl.Ago(r.Time, Gl.Now()));
@@ -3322,12 +3325,28 @@ namespace GlucoPC
 
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitle(this); }
 
-        Label whoLabel;
+        /// <summary>The alarm's person label: tells accessibility clients (Narrator...) when its name changes.</summary>
+        sealed class WhoText : Label
+        {
+            public void NameChanged() { if (IsHandleCreated) AccessibilityNotifyClients(AccessibleEvents.NameChange, -1); }
+        }
+
+        WhoText whoLabel;
+
+        /// <summary>The one place the person label changes: what is shown (maybe shortened) and what a screen reader says
+        /// (always the current whole label, never an earlier one), with "&" shown and spoken as typed.</summary>
+        void ShowWho(string shown, string full)
+        {
+            whoLabel.UseMnemonic = false;
+            whoLabel.Text = shown;
+            whoLabel.AccessibleName = full;
+            whoLabel.NameChanged();
+        }
         /// <summary>The alarm's person was renamed while it is shown (MP-02 follow-up).</summary>
         public void SetName(string name)
         {
             if (IsDisposed || whoLabel == null || string.IsNullOrEmpty(name)) return;
-            whoLabel.Text = name;
+            ShowWho(name, name);
         }
 
         /// <summary>QA-06: the person's label with its generated ID: shortened to the window's text width before the whole ID
@@ -3335,12 +3354,10 @@ namespace GlucoPC
         public void SetWho(ShownLabel who)
         {
             if (IsDisposed || whoLabel == null || who == null) return;
-            if (who.Tag == null) { whoLabel.Text = who.Full; return; }
+            if (who.Tag == null) { ShowWho(who.Full, who.Full); return; }
             var f = whoLabel.Font;
-            whoLabel.UseMnemonic = false;
-            whoLabel.AccessibleName = who.Full;
-            whoLabel.Text = LabelLooks.FitTagged(who.Name, who.Tag,
-                s => TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, Theme.S(420));
+            ShowWho(LabelLooks.FitTagged(who.Name, who.Tag,
+                s => TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width, Theme.S(420)), who.Full);
         }
         internal Label WhoLabel { get { return whoLabel; } }
 
